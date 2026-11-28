@@ -6,15 +6,21 @@ plus the training-only SafetySupervisor supplies risk-triggered interventions.
 from __future__ import annotations
 import numpy as np
 from src.agents.sota_env import SotaGymEnv
-from src.navigation.r1_temporal_authority import R1TemporalDrivingAgent
-from src.safety.supervisor import SafetySupervisor
+R1TemporalDrivingAgent = None
+SafetySupervisor = None
 
 
 class EGPOExpertEnv(SotaGymEnv):
     def __init__(self,config,seeds,budget,base,lateral,c0,backend_factory=None):
         super().__init__(config,seeds,budget,backend_factory=backend_factory)
-        self.teacher=R1TemporalDrivingAgent(base,lateral,c0)
-        self.supervisor=SafetySupervisor(ttc_threshold_s=1.8,risk_threshold=.68)
+        teacher_cls=R1TemporalDrivingAgent
+        supervisor_cls=SafetySupervisor
+        if teacher_cls is None:
+            from src.navigation.r1_temporal_authority import R1TemporalDrivingAgent as teacher_cls
+        if supervisor_cls is None:
+            from src.safety.supervisor import SafetySupervisor as supervisor_cls
+        self.teacher=teacher_cls(base,lateral,c0)
+        self.supervisor=supervisor_cls(ttc_threshold_s=1.8,risk_threshold=.68)
         self.current_state=None
         self.teacher_calls=0
         self.total_takeovers=0

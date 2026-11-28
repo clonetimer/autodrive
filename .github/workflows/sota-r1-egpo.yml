@@ -22,7 +22,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - run: python -m pip install "numpy>=1.26,<3" "pytest>=8,<9" gymnasium==1.2.3 stable-baselines3==2.7.1
+      - run: python -m pip install "numpy>=1.26,<3" "pytest>=8,<9" gymnasium==1.2.3 stable-baselines3==2.7.1 PyYAML
       - run: python -m pytest --noconftest -q tests/test_sota_egpo.py tests/test_sota_pid_sac.py
       - run: python scripts/run_sota_egpo.py --plan-only --output reports/sota_egpo_plan.json
   compare:
