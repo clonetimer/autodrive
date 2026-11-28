@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from collections import Counter, defaultdict
 import io
+from importlib import import_module
 from pathlib import Path
 import pickle
 import numpy as np
@@ -16,15 +17,24 @@ from src.utils.logger import sha256
 
 class NumericalScenarioUnpickler(pickle.Unpickler):
     def find_class(self, module, name):
+        # In NumPy 1.26 a partial numpy._core namespace can exist without
+        # multiarray or numeric. Import the actual submodules, not attributes
+        # on that namespace. Resolve only these two trusted numerical modules.
+        try:
+            multiarray = import_module('numpy._core.multiarray')
+            numeric = import_module('numpy._core.numeric')
+        except ImportError:
+            multiarray = import_module('numpy.core.multiarray')
+            numeric = import_module('numpy.core.numeric')
         permitted = {
             ('numpy', 'ndarray'): np.ndarray,
             ('numpy', 'dtype'): np.dtype,
-            ('numpy.core.multiarray', '_reconstruct'): np._core.multiarray._reconstruct,
-            ('numpy._core.multiarray', '_reconstruct'): np._core.multiarray._reconstruct,
-            ('numpy.core.multiarray', 'scalar'): np._core.multiarray.scalar,
-            ('numpy._core.multiarray', 'scalar'): np._core.multiarray.scalar,
-            ('numpy.core.numeric', '_frombuffer'): np._core.numeric._frombuffer,
-            ('numpy._core.numeric', '_frombuffer'): np._core.numeric._frombuffer,
+            ('numpy.core.multiarray', '_reconstruct'): multiarray._reconstruct,
+            ('numpy._core.multiarray', '_reconstruct'): multiarray._reconstruct,
+            ('numpy.core.multiarray', 'scalar'): multiarray.scalar,
+            ('numpy._core.multiarray', 'scalar'): multiarray.scalar,
+            ('numpy.core.numeric', '_frombuffer'): numeric._frombuffer,
+            ('numpy._core.numeric', '_frombuffer'): numeric._frombuffer,
             ('collections', 'defaultdict'): defaultdict,
             ('builtins', 'int'): int,
             ('builtins', 'set'): set,
@@ -145,3 +155,54 @@ def inspect_directory(directory: str | Path) -> dict:
             'real_metadrive_steps': 0, 'closed_loop_evaluated': False,
             'note': 'Supplied MetaDrive assets include converted Waymo examples. This is data validation, '
                     'not a new Waymo download, model training, or real MetaDrive execution.'}
+
+
+def scenario_index_count(directory: str | Path) -> int:
+    """Count the scenarios accepted by MetaDrive 0.4.3 before engine startup.
+
+    Its ScenarioDataManager slices the summary using a positive count; -1
+    corrupts the lookup by inserting None. Handle the official summary/mapping
+    contract and legacy flat sd_*.pkl / numeric .pkl datasets. Never count
+    metadata pickles as scenarios. The simulator still requires trusted
+    numerical scenario data; this is an index check, not a pickle sandbox.
+    """
+    directory = Path(directory).resolve()
+    if not directory.is_dir():
+        raise FileNotFoundError(f'Scenario dataset directory not found: {directory}')
+
+    def scenario_name(name):
+        return (isinstance(name, str) and Path(name).name == name
+                and '/' not in name and chr(92) not in name
+                and name.endswith('.pkl')
+                and (name.startswith('sd_') or name[:-4].isdigit()))
+
+    summary_file = directory / 'dataset_summary.pkl'
+    if summary_file.is_file():
+        summary = numerical_load(summary_file)
+        if not isinstance(summary, dict):
+            raise ValueError('Dataset summary must be a mapping')
+        names = list(summary)
+        mapping_file = directory / 'dataset_mapping.pkl'
+        mapping = numerical_load(mapping_file) if mapping_file.is_file() else {}
+        if not isinstance(mapping, dict):
+            raise ValueError('Dataset mapping must be a mapping')
+        if not mapping:
+            mapping = {name: '' for name in names}
+        if set(mapping) != set(names):
+            raise ValueError('Dataset mapping and summary disagree')
+    else:
+        names = sorted(p.name for p in directory.iterdir()
+                       if p.is_file() and scenario_name(p.name))
+        mapping = {name: '' for name in names}
+        if (directory / 'dataset_mapping.pkl').exists():
+            raise ValueError('Dataset mapping requires dataset summary')
+    if not names:
+        raise ValueError('Dataset contains no indexed scenarios')
+    for name in names:
+        folder = mapping[name]
+        if not scenario_name(name) or not isinstance(folder, str):
+            raise ValueError('Invalid scenario filename or mapping')
+        path = (directory / folder / name).resolve()
+        if not path.is_relative_to(directory) or not path.is_file():
+            raise ValueError(f'Invalid or missing indexed scenario: {name}')
+    return len(names)

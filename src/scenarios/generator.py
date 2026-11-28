@@ -98,6 +98,13 @@ SPLITS = {
     'authority_train': (47000, 47999),
     'validation16': (48000, 48199),
     'release19': (49000, 49199),
+    # R1 curriculum development; separate from frozen v4.2 domains.
+    'r1_train': (50000, 52999),
+    'r1_validation': (53000, 53399),
+    'r1_release': (54000, 54599),
+    'r1_rebuild_bc': (55000, 55999),
+    'r1_rebuild_curve': (56000, 56999),
+    'r1_rebuild_dev': (57000, 57399),
 }
 
 

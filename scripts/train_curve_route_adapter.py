@@ -141,6 +141,7 @@ def main():
     p.add_argument('--max-correction',type=float,default=.18); p.add_argument('--teacher-blend',type=float,default=.5)
     p.add_argument('--max-stage-steps',type=int,default=420); p.add_argument('--stage-timeout',type=float,default=120)
     p.add_argument('--ttc-threshold',type=float,default=1.8); p.add_argument('--risk-threshold',type=float,default=.68)
+    p.add_argument('--initialization-seed', type=int, default=None)
     p.add_argument('--resume', action='store_true', help='resume fingerprint-compatible completed DAgger stages')
     p.add_argument('--worker-spec-json',help=argparse.SUPPRESS); p.add_argument('--worker-output',help=argparse.SUPPRESS)
     p.add_argument('--adapter',help=argparse.SUPPRESS); p.add_argument('--mix-beta',type=float,help=argparse.SUPPRESS)
@@ -157,6 +158,8 @@ def main():
     if args.resume and (root/'iterations.json').is_file():
         completed=json.loads((root/'iterations.json').read_text())
         if not isinstance(completed,list): raise RuntimeError('Invalid iterations.json')
+    if args.initialization_seed is not None:
+        torch.manual_seed(args.initialization_seed)
     model=CurveRouteAdapter(CurveRouteAdapterConfig(state_dim,args.hidden_size,args.max_correction))
     parts=[]; iterations=[]; adapter_path=None; started=time.time()
     for it in range(args.iterations):
@@ -218,6 +221,8 @@ def main():
               'unique_training_seeds':sorted(set(map(int,arrays['seed']))),'split':args.split,'stages':list(STAGES),
               'teacher':'fixed_policy_visible_pure_pursuit','teacher_blend':args.teacher_blend,
               'base_model_sha256':sha256(args.base_model),'elapsed_seconds':time.time()-started}
+    if args.initialization_seed is not None:
+        training['initialization_seed'] = args.initialization_seed
     artifact=save_curve_route_adapter(final,model,base_model=args.base_model,training=training,dataset=arrays)
     np.savez_compressed(root/'dataset.npz',**arrays)
     result={**training,'artifact':artifact,'final_fit':iterations[-1]['fit'],'status':'curve_route_adapter_trained_not_safety_certified'}
