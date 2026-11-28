@@ -61,3 +61,22 @@ def test_matched_initialization_and_inference_contract(condition,tmp_path):
     assert action[0]==a[0,0].item() and 0<=diag["r1_future_collision_10"]<=1
     b.write_bytes(b"wrong")
     with pytest.raises(ValueError,match="hash"):load_future(p,b,lat)
+
+
+def test_optimizer_path_and_diagnostic_metrics():
+    import sys
+    from pathlib import Path
+    sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"scripts"))
+    from src.agents.r1_future_risk_fit import fit
+    a=dataset()
+    a.update(lateral_action=np.zeros((30,2),np.float32),
+        teacher_longitudinal=np.zeros(30,np.float32),
+        counterfactual_safety_severity=np.zeros(30,np.float32),
+        counterfactual_safety_intervention=np.zeros(30,bool))
+    model=FutureRiskAdapter(FutureRiskConfig(state_dim=27,condition_control=True))
+    before=model.risk_head.bias.detach().clone()
+    report=fit(model,a,1,11)
+    assert not torch.equal(before,model.risk_head.bias)
+    assert report["diagnostic_holdout"]["samples"]==15
+    assert report["diagnostic_holdout"]["steering_passthrough_max_abs_error"]==0
+    assert set(report["diagnostic_holdout"]["forecast"])==set(LABELS)

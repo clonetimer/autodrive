@@ -113,7 +113,7 @@ def fit(model,arrays,epochs,seed):
             if not torch.isfinite(norm):raise FloatingPointError("nonfinite gradient")
             opt.step()
     model.eval()
-    reference=(y[train]*mask[train]).sum(0)/mask[train].sum(0).clip(min=1)
+    reference=(y[train]*mask[train]).sum(0)/np.maximum(mask[train].sum(0),1)
     def evaluate(idx):
         predictions=[];errors=[];steering_error=0.
         with torch.no_grad():
