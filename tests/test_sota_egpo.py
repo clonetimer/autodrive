@@ -1,0 +1,102 @@
+import sys
+from pathlib import Path
+from types import SimpleNamespace
+import numpy as np
+import gymnasium as gym
+import pytest
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"scripts"))
+from src.agents.sota_pid_sac import CostReplayBuffer,CostAwareSAC
+from src.agents.sota_egpo_env import EGPOExpertEnv
+from run_sota_egpo import protocol
+
+
+def test_replay_keeps_expert_action_and_learner_proposal():
+    obs=gym.spaces.Box(-5,5,(62,),dtype=np.float32)
+    act=gym.spaces.Box(-1,1,(2,),dtype=np.float32)
+    b=CostReplayBuffer(16,obs,act,device="cpu")
+    proposal=np.array([[.7,.5]],np.float32);expert=np.array([[-.2,-.8]],np.float32)
+    b.add(np.zeros((1,62),np.float32),np.ones((1,62),np.float32),proposal,
+        np.array([1.]),np.array([False]),[{"costs":[0.,0.,.01],"takeover":True,
+        "proposal_action":proposal[0].tolist(),"executed_action":expert[0].tolist()}])
+    assert np.allclose(b.actions[0,0],expert[0])
+    assert np.allclose(b.proposal_actions[0,0],proposal[0])
+    assert b.takeovers[0,0,0]==1
+    s=b.sample(1)
+    assert s.takeovers.shape==(1,1) and s.takeovers.item()==1
+
+
+class FakeBackend:
+    def __init__(self,cfg):self._last_snapshots={"agent0":object()};self.t=0
+    def reset(self,seed):
+        self.t=0
+        return {"agent0":np.zeros(62,np.float32)},{"agent0":{"backend":"metadrive","scenario_seed":seed}}
+    def step(self,actions):
+        self.t+=1;self._last_snapshots={"agent0":object()}
+        a=np.asarray(actions["agent0"],np.float32)
+        info={"backend":"metadrive","scenario_seed":61000,"safety_intervention":False,
+            "route_assist_intervention":False,"applied_action":a,"progress":.01,
+            "collision":False,"out_of_road":False,"success":False,"route_completion":.1,
+            "risk":{"front_risk":0.,"rear_risk":0.,"ttc_s":None}}
+        return {"agent0":np.zeros(62,np.float32)},{"agent0":0.},{"agent0":self.t==1},{"agent0":False},{"agent0":info}
+    def close(self):pass
+
+
+def test_egpo_env_records_training_only_takeover(monkeypatch):
+    import src.agents.sota_egpo_env as mod
+    class Teacher:
+        def __init__(self,*a):pass
+        def reset(self):pass
+        def predict(self,state,deterministic=True):return np.array([.2,.3],np.float32)
+    class Supervisor:
+        def __init__(self,**kw):pass
+        def reset(self):pass
+        def decide(self,action,snapshot):return SimpleNamespace(intervened=True,
+            applied=np.array([-.2,-.3],np.float32),reason="test")
+    monkeypatch.setattr(mod,"R1TemporalDrivingAgent",Teacher)
+    monkeypatch.setattr(mod,"SafetySupervisor",Supervisor)
+    cfg=SimpleNamespace(backend="metadrive",observation="state",state_schema_version=4,
+        neighbors=6,num_agents=1,dataset=None,safety_supervisor=False,route_assist=False)
+    env=EGPOExpertEnv(cfg,[61000],4,"base","curve","c0",backend_factory=lambda c:FakeBackend(c))
+    env.reset()
+    obs,reward,terminated,truncated,info=env.step(np.array([.7,.5],np.float32))
+    assert terminated and not truncated and info["takeover"] is True
+    assert info["proposal_action"]==[.7,.5] and info["executed_action"]==[-.2,-.3]
+    assert env.teacher_calls==env.total_takeovers==1
+    assert env.episodes[-1]["takeover_count"]==1 and env.episodes[-1]["takeover_rate"]==1.
+    env.close()
+
+
+class TinyTakeoverEnv(gym.Env):
+    def __init__(self):
+        self.observation_space=gym.spaces.Box(-5,5,(62,),dtype=np.float32)
+        self.action_space=gym.spaces.Box(-1,1,(2,),dtype=np.float32);self.t=0
+    def reset(self,*,seed=None,options=None):
+        super().reset(seed=seed);self.t=0
+        return np.zeros(62,np.float32),{}
+    def step(self,action):
+        self.t+=1
+        proposal=np.asarray(action,np.float32);executed=-proposal
+        return np.full(62,self.t/100,np.float32),.01,self.t%8==0,False,{
+            "costs":np.array([float(self.t%8==0),0.,.001],np.float32),
+            "takeover":True,"proposal_action":proposal.tolist(),"executed_action":executed.tolist()}
+
+
+def test_conservative_critic_path_trains_with_takeover_data():
+    env=TinyTakeoverEnv()
+    m=CostAwareSAC("MlpPolicy",env,device="cpu",seed=9,policy_kwargs=dict(net_arch=[32,32]),
+        buffer_size=128,learning_starts=4,batch_size=4,train_freq=(1,"step"),gradient_steps=1,
+        tau=.01,verbose=0,replay_buffer_class=CostReplayBuffer)
+    m.set_conservative_alpha(3.0);m.set_cost_multipliers([.2,.3,.4])
+    m.learn(total_timesteps=24)
+    assert m.conservative_alpha==3.0 and m.conservative_updates>0 and m.conservative_samples>0
+    assert m.replay_buffer.takeovers.sum()==24
+    assert np.allclose(m.replay_buffer.actions,-m.replay_buffer.proposal_actions)
+
+
+def test_protocol_labels_non_exact_adaptation_and_sealed_domains():
+    p=protocol()
+    assert p["adaptation"]["original_expert_gaussian_likelihood_replaced"] is True
+    assert p["adaptation"]["conservative_alpha"]==3.0
+    assert p["teacher_calls_per_arm"]==32000
+    assert p["dev_domain"]==[64000,64026] and p["final_reserved"]==[65000,65314]
+    assert p["final_accessed"] is False and p["r1_holdout_accessed"] is False

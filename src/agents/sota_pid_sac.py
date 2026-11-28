@@ -23,6 +23,8 @@ class CostReplaySamples:
     dones: th.Tensor
     rewards: th.Tensor
     costs: th.Tensor
+    takeovers: th.Tensor
+    proposal_actions: th.Tensor
 
 
 class CostReplayBuffer(ReplayBuffer):
@@ -33,6 +35,8 @@ class CostReplayBuffer(ReplayBuffer):
             raise ValueError("cost replay requires explicit next-observation storage")
         self.cost_dim=cost_dim
         self.costs=np.zeros((self.buffer_size,self.n_envs,cost_dim),dtype=np.float32)
+        self.takeovers=np.zeros((self.buffer_size,self.n_envs,1),dtype=np.float32)
+        self.proposal_actions=np.zeros((self.buffer_size,self.n_envs,self.action_dim),dtype=np.float32)
 
     def add(self,obs,next_obs,action,reward,done,infos):
         if any("costs" not in i for i in infos):
@@ -40,8 +44,16 @@ class CostReplayBuffer(ReplayBuffer):
         costs=np.asarray([i["costs"] for i in infos],dtype=np.float32)
         if costs.shape!=(self.n_envs,self.cost_dim) or not np.isfinite(costs).all() or (costs<0).any():
             raise ValueError("each real transition must include a finite nonnegative cost vector")
+        raw=np.asarray(action,dtype=np.float32).reshape((self.n_envs,self.action_dim))
+        proposals=np.asarray([i.get("proposal_action",raw[k]) for k,i in enumerate(infos)],dtype=np.float32)
+        executed=np.asarray([i.get("executed_action",raw[k]) for k,i in enumerate(infos)],dtype=np.float32)
+        takeover=np.asarray([i.get("takeover",False) for i in infos],dtype=np.float32).reshape(self.n_envs,1)
+        if proposals.shape!=raw.shape or executed.shape!=raw.shape or not np.isfinite(proposals).all() or not np.isfinite(executed).all() or not np.isin(takeover,[0.,1.]).all():
+            raise ValueError("invalid proposal/executed action or takeover flag")
         self.costs[self.pos]=costs
-        super().add(obs,next_obs,action,reward,done,infos)
+        self.takeovers[self.pos]=takeover
+        self.proposal_actions[self.pos]=proposals
+        super().add(obs,next_obs,executed,reward,done,infos)
 
     def _get_samples(self,batch_inds,env=None):
         env_indices=np.random.randint(0,high=self.n_envs,size=(len(batch_inds),))
@@ -53,6 +65,8 @@ class CostReplayBuffer(ReplayBuffer):
             (self.dones[batch_inds,env_indices]*(1-self.timeouts[batch_inds,env_indices])).reshape(-1,1),
             self._normalize_reward(self.rewards[batch_inds,env_indices].reshape(-1,1),env),
             self.costs[batch_inds,env_indices,:],
+            self.takeovers[batch_inds,env_indices,:],
+            self.proposal_actions[batch_inds,env_indices,:],
         )
         tensors=[self.to_torch(x) for x in data]
         return CostReplaySamples(*tensors)
@@ -88,6 +102,9 @@ class CostAwareSAC(SAC):
         self.cost_critic_target.load_state_dict(self.cost_critic.state_dict())
         self.cost_critic_optimizer=th.optim.Adam(self.cost_critic.parameters(),lr=self.lr_schedule(1))
         self.cost_multipliers=th.zeros(self.cost_dim,dtype=th.float32,device=self.device)
+        self.conservative_alpha=0.0
+        self.conservative_updates=0
+        self.conservative_samples=0
 
     def _excluded_save_params(self):
         return super()._excluded_save_params()+["cost_critic","cost_critic_target"]
@@ -97,6 +114,12 @@ class CostAwareSAC(SAC):
         state_dicts.extend(["cost_critic","cost_critic_target","cost_critic_optimizer"])
         variables.append("cost_multipliers")
         return state_dicts,variables
+
+    def set_conservative_alpha(self,value):
+        value=float(value)
+        if not np.isfinite(value) or value<0:
+            raise ValueError("conservative alpha must be finite and nonnegative")
+        self.conservative_alpha=value
 
     def set_cost_multipliers(self,values):
         x=np.asarray(values,dtype=np.float32)
@@ -135,6 +158,14 @@ class CostAwareSAC(SAC):
                 target_c=data.costs+(1-data.dones)*self.gamma*next_c
             current_r=self.critic(data.observations,data.actions)
             reward_loss=.5*sum(F.mse_loss(q,target_r) for q in current_r)
+            if self.conservative_alpha>0:
+                newbie_r=self.critic(data.observations,data.proposal_actions)
+                takeover=data.takeovers.reshape(-1,1)
+                if bool(takeover.any()):
+                    conservative=sum((takeover*(q_exec-q_new)).mean() for q_exec,q_new in zip(current_r,newbie_r))
+                    reward_loss=reward_loss-self.conservative_alpha*conservative
+                    self.conservative_updates+=1
+                    self.conservative_samples+=int(takeover.sum().item())
             self.critic.optimizer.zero_grad();reward_loss.backward();self.critic.optimizer.step()
             current_c1,current_c2=self.cost_critic(data.observations,data.actions)
             cost_loss=.5*(F.mse_loss(current_c1,target_c)+F.mse_loss(current_c2,target_c))
