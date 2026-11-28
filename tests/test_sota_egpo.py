@@ -5,7 +5,7 @@ import numpy as np
 import gymnasium as gym
 import pytest
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"scripts"))
-from src.agents.sota_pid_sac import CostReplayBuffer,CostAwareSAC
+from src.agents.sota_pid_sac import EGPOCostReplayBuffer,EGPOCostAwareSAC
 from src.agents.sota_egpo_env import EGPOExpertEnv
 from run_sota_egpo import protocol
 
@@ -13,10 +13,10 @@ from run_sota_egpo import protocol
 def test_replay_keeps_expert_action_and_learner_proposal():
     obs=gym.spaces.Box(-5,5,(62,),dtype=np.float32)
     act=gym.spaces.Box(-1,1,(2,),dtype=np.float32)
-    b=CostReplayBuffer(16,obs,act,device="cpu")
+    b=EGPOCostReplayBuffer(16,obs,act,device="cpu")
     proposal=np.array([[.7,.5]],np.float32);expert=np.array([[-.2,-.8]],np.float32)
     b.add(np.zeros((1,62),np.float32),np.ones((1,62),np.float32),proposal,
-        np.array([1.]),np.array([False]),[{"costs":[0.,0.,.01],"takeover":True,
+        np.array([1.]),np.array([False]),[{"costs":[0.,0.,.01,1.],"takeover":True,
         "proposal_action":proposal[0].tolist(),"executed_action":expert[0].tolist()}])
     assert np.allclose(b.actions[0,0],expert[0])
     assert np.allclose(b.proposal_actions[0,0],proposal[0])
@@ -50,8 +50,12 @@ def test_egpo_env_records_training_only_takeover(monkeypatch):
     class Supervisor:
         def __init__(self,**kw):pass
         def reset(self):pass
-        def decide(self,action,snapshot):return SimpleNamespace(intervened=True,
-            applied=np.array([-.2,-.3],np.float32),reason="test")
+        def decide(self,action,snapshot):
+            applied=np.asarray(action,np.float32).copy()
+            intervened=bool(applied[1]>.4)
+            if intervened:applied[1]=0.0
+            return SimpleNamespace(intervened=intervened,applied=applied,
+                reason="student_risky" if intervened else "none")
     monkeypatch.setattr(mod,"R1TemporalDrivingAgent",Teacher)
     monkeypatch.setattr(mod,"SafetySupervisor",Supervisor)
     cfg=SimpleNamespace(backend="metadrive",observation="state",state_schema_version=4,
@@ -60,9 +64,13 @@ def test_egpo_env_records_training_only_takeover(monkeypatch):
     env.reset()
     obs,reward,terminated,truncated,info=env.step(np.array([.7,.5],np.float32))
     assert terminated and not truncated and info["takeover"] is True
-    assert np.allclose(info["proposal_action"],[.7,.5]) and np.allclose(info["executed_action"],[-.2,-.3])
-    assert env.teacher_calls==env.total_takeovers==1
+    assert np.allclose(info["proposal_action"],[.7,.5]) and np.allclose(info["expert_action"],[.2,.3])
+    assert np.allclose(info["executed_action"],[.2,.3])
+    assert info["expert_filter_intervened"] is False and info["takeover_start"] is True
+    assert info["takeover_cost"]==1.0 and len(info["costs"])==4
+    assert env.teacher_calls==env.total_takeovers==env.total_takeover_starts==1
     assert env.episodes[-1]["takeover_count"]==1 and env.episodes[-1]["takeover_rate"]==1.
+    assert env.episodes[-1]["costs"][3]==1.0 and env.episodes[-1]["takeover_cost"]==1.0
     env.close()
 
 
@@ -77,15 +85,15 @@ class TinyTakeoverEnv(gym.Env):
         self.t+=1
         proposal=np.asarray(action,np.float32);executed=-proposal
         return np.full(62,self.t/100,np.float32),.01,self.t%8==0,False,{
-            "costs":np.array([float(self.t%8==0),0.,.001],np.float32),
+            "costs":np.array([float(self.t%8==0),0.,.001,1.],np.float32),
             "takeover":True,"proposal_action":proposal.tolist(),"executed_action":executed.tolist()}
 
 
 def test_conservative_critic_path_trains_with_takeover_data():
     env=TinyTakeoverEnv()
-    m=CostAwareSAC("MlpPolicy",env,device="cpu",seed=9,policy_kwargs=dict(net_arch=[32,32]),
+    m=EGPOCostAwareSAC("MlpPolicy",env,device="cpu",seed=9,policy_kwargs=dict(net_arch=[32,32]),
         buffer_size=128,learning_starts=4,batch_size=4,train_freq=(1,"step"),gradient_steps=1,
-        tau=.01,verbose=0,replay_buffer_class=CostReplayBuffer)
+        tau=.01,verbose=0,replay_buffer_class=EGPOCostReplayBuffer)
     m.set_conservative_alpha(3.0);m.set_cost_multipliers([.2,.3,.4])
     m.learn(total_timesteps=24)
     assert m.conservative_alpha==3.0 and m.conservative_updates>0 and m.conservative_samples>0
@@ -97,7 +105,10 @@ def test_protocol_labels_non_exact_adaptation_and_sealed_domains():
     p=protocol()
     assert p["adaptation"]["original_expert_gaussian_likelihood_replaced"] is True
     assert p["adaptation"]["conservative_alpha"]==3.0
+    assert p["adaptation"]["takeover_cost_limit_per_episode"]==2.0
+    assert p["cost_names"][-1]=="takeover_start"
     assert p["teacher_calls_per_arm"]==32000
+    assert p["cost_budgets"]==[.05,.05,.04,2.0]
     assert p["dev_domain"]==[64000,64026] and p["final_reserved"]==[65000,65314]
     assert p["final_accessed"] is False and p["r1_holdout_accessed"] is False
 
