@@ -94,9 +94,10 @@ def test_conservative_critic_path_trains_with_takeover_data():
     m=EGPOCostAwareSAC("MlpPolicy",env,device="cpu",seed=9,policy_kwargs=dict(net_arch=[32,32]),
         buffer_size=128,learning_starts=4,batch_size=4,train_freq=(1,"step"),gradient_steps=1,
         tau=.01,verbose=0,replay_buffer_class=EGPOCostReplayBuffer)
-    m.set_conservative_alpha(3.0);m.set_cost_multipliers([.2,.3,.4])
+    m.set_conservative_alpha(3.0);m.set_cost_multipliers([.2,.3,.4,.5])
     m.learn(total_timesteps=24)
     assert m.conservative_alpha==3.0 and m.conservative_updates>0 and m.conservative_samples>0
+    assert m.cost_dim==4 and m.replay_buffer.costs.shape[-1]==4
     assert m.replay_buffer.takeovers.sum()==24
     assert np.allclose(m.replay_buffer.actions,-m.replay_buffer.proposal_actions)
 

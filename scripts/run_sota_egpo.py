@@ -66,7 +66,7 @@ def eval_worker(a):
 def smoke_worker(a):
     import _bootstrap,torch
     from stable_baselines3.common.vec_env import DummyVecEnv
-    from src.agents.sota_pid_sac import EGPOCostAwareSAC,EGPOEGPOCostReplayBuffer
+    from src.agents.sota_pid_sac import EGPOCostAwareSAC,EGPOCostReplayBuffer
     from src.agents.sota_egpo_env import EGPOExpertEnv
     base,lateral,c0=verify_c0(Path(a.models).resolve(),a.seed)
     p=profile_plan(a.seed,0)
@@ -78,7 +78,7 @@ def smoke_worker(a):
         model=EGPOCostAwareSAC("MlpPolicy",env,device="cpu",seed=a.seed+900000,
             learning_rate=3e-4,gamma=.99,policy_kwargs=dict(net_arch=[128,128],activation_fn=torch.nn.ReLU),
             buffer_size=1000,learning_starts=32,batch_size=32,train_freq=(1,"step"),
-            gradient_steps=1,tau=.005,verbose=0,replay_buffer_class=CostReplayBuffer)
+            gradient_steps=1,tau=.005,verbose=0,replay_buffer_class=EGPOCostReplayBuffer)
         model.set_conservative_alpha(ALPHA)
         model.learn(total_timesteps=400,progress_bar=False)
         check(model.num_timesteps==raw.world_steps==raw.teacher_calls==model.replay_buffer.size()==400
@@ -100,7 +100,7 @@ def run(a):
     root=Path(a.output).resolve()
     check(not root.exists() or not any(root.iterdir()),"output must be empty")
     root.mkdir(parents=True,exist_ok=True)
-    result=dict(schema="sota_r1_egpo_arm_v1",status="running",method=METHOD,seed=a.seed,
+    result=dict(schema="sota_r1_egpo_arm_v2",status="running",method=METHOD,seed=a.seed,
         protocol=protocol(),teacher_hashes=[sha(base),sha(lateral),sha(c0)],segments=[],suites={},
         actual_training_steps=0,teacher_calls=0,takeovers=0,takeover_starts=0,expert_filter_interventions=0,final_accessed=False,r1_holdout_accessed=False)
     write(root/"result.json",result)
@@ -127,18 +127,18 @@ def run(a):
             env=DummyVecEnv([lambda raw=raw:raw]);out=root/f"segment_{j:02d}";out.mkdir()
             try:
                 if previous is None:
-                    model=CostAwareSAC("MlpPolicy",env,device="cpu",seed=seed,learning_rate=3e-4,gamma=.99,
+                    model=EGPOCostAwareSAC("MlpPolicy",env,device="cpu",seed=seed,learning_rate=3e-4,gamma=.99,
                         policy_kwargs=dict(net_arch=[128,128],activation_fn=torch.nn.ReLU),buffer_size=200000,
                         learning_starts=1000,batch_size=128,train_freq=(1,"step"),gradient_steps=1,tau=.005,
-                        verbose=0,replay_buffer_class=CostReplayBuffer)
+                        verbose=0,replay_buffer_class=EGPOCostReplayBuffer)
                 else:
                     prev=Path(previous);old=read(prev/"result.json")
                     check(old["status"]=="complete" and old["segment"]==j-1 and
                         old["model_sha256"]==sha(prev/"model.zip") and old["replay_sha256"]==sha(prev/"replay.pkl"),
                         "previous checkpoint mismatch")
-                    model=CostAwareSAC.load(prev/"model.zip",env=env,device="cpu")
+                    model=EGPOCostAwareSAC.load(prev/"model.zip",env=env,device="cpu")
                     model.load_replay_buffer(prev/"replay.pkl")
-                    check(isinstance(model.replay_buffer,CostReplayBuffer) and
+                    check(isinstance(model.replay_buffer,EGPOCostReplayBuffer) and
                         model.replay_buffer.size()==old["cumulative_steps"],"replay restore mismatch")
                     model.set_random_seed(seed)
                 model.set_cost_multipliers(controller.multipliers);model.set_conservative_alpha(ALPHA)
@@ -160,7 +160,9 @@ def run(a):
                 rec=dict(status="complete",method=METHOD,seed=a.seed,segment=j,profile=p,rng_seed=seed,
                     world_steps=raw.world_steps,teacher_calls=raw.teacher_calls,takeovers=raw.total_takeovers,
                     takeover_rate=raw.total_takeovers/max(1,raw.teacher_calls),episodes=raw.episodes,
-                    complete_episode_count=len(complete),pid_updates=trace,cumulative_steps=model.num_timesteps,
+                    complete_episode_count=len(complete),takeover_starts=raw.total_takeover_starts,
+                    expert_filter_interventions=raw.total_expert_filter_interventions,
+                    pid_updates=trace,cumulative_steps=model.num_timesteps,
                     optimizer_updates=model._n_updates-nu,actor_change_l1=ac,cost_critic_change_l1=cc,
                     conservative_updates=model.conservative_updates-cu,conservative_samples=model.conservative_samples-cs,
                     lambda_after=controller.multipliers.tolist(),elapsed_seconds=elapsed,
@@ -214,7 +216,7 @@ def summarize(paths):
             and r["teacher_hashes"]==list((*PAIRS[r["seed"]],C0_HASH[r["seed"]]))
             and r["actual_training_steps"]==r["teacher_calls"]==BUDGET and len(r["segments"])==10
             and r["smoke"]["status"]=="passed" and r["smoke"]["world_steps"]==r["smoke"]["teacher_calls"]==400
-            and r["smoke"]["reused"] is False and r["takeover_starts"]>0
+            and r["smoke"]["reused"] is False and r["smoke"]["cost_dim"]==4 and r["takeover_starts"]>0
             and not r["final_accessed"] and not r["r1_holdout_accessed"],"incomplete EGPO result")
         for seg in r["segments"]:
             check(seg["world_steps"]==seg["teacher_calls"]==SEGMENT_STEPS and
@@ -230,7 +232,7 @@ def summarize(paths):
         total_takeover_starts=sum(r["takeover_starts"] for r in rows),
         total_expert_filter_interventions=sum(r["expert_filter_interventions"] for r in rows),
         mean_takeover_rate=float(np.mean([r["takeover_rate"] for r in rows])),final_accessed=False,
-        claim_boundary="EGPO-style adapted risk-triggered takeover with substituted C0 expert; not exact EGPO reproduction")
+        claim_boundary="EGPO-style adapted learner-triggered C0 takeover with a four-cost SAC-PID controller; not exact EGPO reproduction")
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
