@@ -85,3 +85,12 @@ supervisor to filter the C0 expert action, and a fourth cost channel charging
 one unit per contiguous takeover start (original EGPO episode cost_limit=2).
 A new three-seed run is required after corrected Windows/Ubuntu tests pass.
 The earlier run is not pooled.
+
+
+## SOTA split manifest correction
+The repository source of truth in `src/scenarios/generator.py` defines
+`sota_dev=(64000,64399)` and `sota_final=(65000,65599)`. This PR's
+27 development scenarios are only the consumed pilot subset
+`64000..64026`; they are not the full development reserve. The final
+holdout is the full 600-seed range `65000..65599`, still sealed and
+never used for training, tuning, checkpoint selection, or smoke tests.

@@ -37,7 +37,7 @@ def protocol():
         teacher_source_run=46147803653,teacher_source_arm="c0",
         teacher_hashes={str(s):list((*PAIRS[s],C0_HASH[s])) for s in SEEDS},
         state_dim=62,action_dim=2,dt=.1,substeps=5,train_domain=[61000,63999],
-        dev_domain=[64000,64026],final_reserved=[65000,65314],budget=BUDGET,
+        dev_domain=[64000,64399],dev_scenarios_used=[64000,64026],final_reserved=[65000,65599],budget=BUDGET,
         teacher_calls_per_arm=BUDGET,smoke_steps_per_arm=400,smoke_reuse=False,cost_names=["collision","offroad","near_conflict","takeover_start"],cost_budgets=LIMITS.tolist(),profile_order=[0,5,1,6,2,7,3,8,4,9],
         reward="10*route_progress + 2*success - 2*first_collision - 2*first_offroad - .002/step",
         runtime_teacher_or_supervisor=False,final_accessed=False,r1_holdout_accessed=False,
