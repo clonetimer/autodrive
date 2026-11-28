@@ -25,6 +25,7 @@ jobs:
       - run: python -m pytest --noconftest -q tests/test_sota_pid_sac.py
       - run: python scripts/run_sota_pid_sac.py --plan-only --output reports/sota_pid_plan.json
   compare:
+    if: github.event_name == 'workflow_dispatch' || (github.event.pull_request.draft == false && github.head_ref == 'feat/sota-r1-pid-sac')
     needs: unit
     strategy:
       fail-fast: false
@@ -91,7 +92,7 @@ jobs:
           if-no-files-found: warn
   aggregate:
     needs: compare
-    if: always()
+    if: always() && (github.event_name == 'workflow_dispatch' || (github.event.pull_request.draft == false && github.head_ref == 'feat/sota-r1-pid-sac'))
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
