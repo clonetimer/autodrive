@@ -57,3 +57,15 @@ or missing entries and update old unit tests, including NumPy 1.26/2.x
 compatibility for the numerical unpickler. Do not change the three official
 scene hashes, 90-step limit, target speed, model weights, or scoring rules.
 Rerun all nine arms. New real performance is unverified until complete.
+
+
+## Second failure and repair
+Run 46146655413 failed before engine construction. Verified failure
+artifact 15263529270 (ZIP SHA-256
+05e83186b949c19e48ae105fd30f548fab6385e0af05e612695983e09ad17ddf):
+`NumericalScenarioUnpickler.find_class` raised AttributeError because
+NumPy 1.26 exposes a partial `numpy._core` namespace but not the required
+multiarray attribute. Import the two actual numerical submodules with an
+explicit legacy fallback; retain the exact reduction whitelist and object
+checks. Add a regression test with genuine ndarray/scalar summary metadata.
+No test-scene or score changes. Rerun #11; still not a driving result.
