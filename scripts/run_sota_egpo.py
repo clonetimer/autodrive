@@ -24,7 +24,7 @@ def protocol():
             takeover_data_discard=False,cost_critic="three-channel twin critic",pid=PID_CFG),
         state_dim=62,action_dim=2,dt=.1,substeps=5,train_domain=[61000,63999],
         dev_domain=[64000,64026],final_reserved=[65000,65314],budget=BUDGET,
-        teacher_calls_per_arm=BUDGET,cost_budgets=LIMITS.tolist(),profile_order=[0,5,1,6,2,7,3,8,4,9],
+        teacher_calls_per_arm=BUDGET,smoke_steps_per_arm=400,smoke_reuse=False,cost_budgets=LIMITS.tolist(),profile_order=[0,5,1,6,2,7,3,8,4,9],
         reward="10*route_progress + 2*success - 2*first_collision - 2*first_offroad - .002/step",
         runtime_teacher_or_supervisor=False,final_accessed=False,r1_holdout_accessed=False,
         prior_stage01_matrix_sha256=STAGE01_JSON_SHA)
@@ -49,6 +49,32 @@ def eval_worker(a):
     evaluate(lambda name,seed:Agent(),e,list(spec.seeds),output=a.output,label="sota_egpo_adapted")
     sys.stdout.flush();sys.stderr.flush();os._exit(0)
 
+def smoke_worker(a):
+    import _bootstrap,torch
+    from stable_baselines3.common.vec_env import DummyVecEnv
+    from src.agents.sota_pid_sac import CostAwareSAC,CostReplayBuffer
+    from src.agents.sota_egpo_env import EGPOExpertEnv
+    base,lateral,c0=verify_r1(Path(a.models).resolve(),a.seed)
+    p=profile_plan(a.seed,0)
+    torch.set_num_threads(1)
+    raw=EGPOExpertEnv(config(a.seed,p["map"],p["density"],p["speed"],p["horizon"]),
+        p["seed_pool"],400,base,lateral,c0)
+    env=DummyVecEnv([lambda:raw])
+    try:
+        model=CostAwareSAC("MlpPolicy",env,device="cpu",seed=a.seed+900000,
+            learning_rate=3e-4,gamma=.99,policy_kwargs=dict(net_arch=[128,128],activation_fn=torch.nn.ReLU),
+            buffer_size=1000,learning_starts=32,batch_size=32,train_freq=(1,"step"),
+            gradient_steps=1,tau=.005,verbose=0,replay_buffer_class=CostReplayBuffer)
+        model.set_conservative_alpha(ALPHA)
+        model.learn(total_timesteps=400,progress_bar=False)
+        check(model.num_timesteps==raw.world_steps==raw.teacher_calls==model.replay_buffer.size()==400
+            and model._n_updates>0,"real EGPO smoke budget/update mismatch")
+        write(a.output,dict(status="passed",world_steps=raw.world_steps,teacher_calls=raw.teacher_calls,
+            takeovers=raw.total_takeovers,optimizer_updates=model._n_updates,
+            conservative_updates=model.conservative_updates,conservative_samples=model.conservative_samples,
+            reused=False))
+    finally:env.close()
+
 def run(a):
     import _bootstrap,torch
     from stable_baselines3.common.vec_env import DummyVecEnv
@@ -70,6 +96,13 @@ def run(a):
         d=read(root/"doctor.json")
         check(d["smoke_test"]=="passed" and d["real_steps_executed"]>0 and
             d["metadrive"]["source_version"]==d["metadrive"]["assets_version"]=="0.4.3","real simulator required")
+        subprocess.run([sys.executable,str(Path(__file__).resolve()),"--smoke-run","--seed",str(a.seed),
+            "--models",str(Path(a.models).resolve()),"--output",str(root/"egpo_smoke.json")],
+            cwd=ROOT,check=True,timeout=600)
+        smoke=read(root/"egpo_smoke.json")
+        check(smoke["status"]=="passed" and smoke["world_steps"]==smoke["teacher_calls"]==400
+            and smoke["reused"] is False,"real EGPO smoke required")
+        result["smoke"]=smoke;write(root/"result.json",result)
         torch.set_num_threads(1)
         for j in range(10):
             p=profile_plan(a.seed,j);seed=a.seed+10000*j
@@ -162,6 +195,8 @@ def summarize(paths):
     for r in rows:
         check(r["status"]=="development_comparison_complete" and r["protocol"]==protocol()
             and r["actual_training_steps"]==r["teacher_calls"]==BUDGET and len(r["segments"])==10
+            and r["smoke"]["status"]=="passed" and r["smoke"]["world_steps"]==r["smoke"]["teacher_calls"]==400
+            and r["smoke"]["reused"] is False
             and not r["final_accessed"] and not r["r1_holdout_accessed"],"incomplete EGPO result")
         for seg in r["segments"]:
             check(seg["world_steps"]==seg["teacher_calls"]==SEGMENT_STEPS and
@@ -173,7 +208,7 @@ def summarize(paths):
     agg={s:score([e for r in rows for e in r["suites"][s]["episodes"]]) for s in STAGES}
     return dict(status="development_egpo_adapted_matrix_complete",aggregate=agg,arms=rows,
         unique_development_scenarios=27,new_rollouts=81,total_new_training_steps=3*BUDGET,
-        total_teacher_calls=3*BUDGET,total_takeovers=sum(r["takeovers"] for r in rows),
+        total_teacher_calls=3*BUDGET,smoke_world_steps=1200,smoke_teacher_calls=1200,total_takeovers=sum(r["takeovers"] for r in rows),
         mean_takeover_rate=float(np.mean([r["takeover_rate"] for r in rows])),final_accessed=False,
         claim_boundary="EGPO-style adapted risk-triggered takeover with substituted C0 expert; not exact EGPO reproduction")
 
@@ -181,10 +216,11 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--method",default=METHOD,choices=[METHOD]);p.add_argument("--seed",type=int,choices=SEEDS)
     p.add_argument("--models");p.add_argument("--output",required=True);p.add_argument("--eval-spec")
-    p.add_argument("--model");p.add_argument("--model-sha");p.add_argument("--plan-only",action="store_true")
+    p.add_argument("--smoke-run",action="store_true");p.add_argument("--model");p.add_argument("--model-sha");p.add_argument("--plan-only",action="store_true")
     p.add_argument("--summarize",nargs="+");a=p.parse_args()
     if a.plan_only:write(a.output,protocol())
-    elif a.eval_spec:worker_eval(a)
+    elif a.smoke_run:smoke_worker(a)
+    elif a.eval_spec:eval_worker(a)
     elif a.summarize:
         r=summarize(a.summarize);write(a.output,r);print(json.dumps(r["aggregate"],indent=2))
     else:run(a)

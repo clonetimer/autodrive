@@ -100,3 +100,15 @@ def test_protocol_labels_non_exact_adaptation_and_sealed_domains():
     assert p["teacher_calls_per_arm"]==32000
     assert p["dev_domain"]==[64000,64026] and p["final_reserved"]==[65000,65314]
     assert p["final_accessed"] is False and p["r1_holdout_accessed"] is False
+
+
+def test_cli_dispatches_eval_and_smoke_workers(monkeypatch):
+    import run_sota_egpo as runner
+    called=[]
+    monkeypatch.setattr(runner,"eval_worker",lambda a:called.append("eval"))
+    monkeypatch.setattr(runner,"smoke_worker",lambda a:called.append("smoke"))
+    monkeypatch.setattr(sys,"argv",["run_sota_egpo.py","--eval-spec","{}","--output","unused"])
+    runner.main()
+    monkeypatch.setattr(sys,"argv",["run_sota_egpo.py","--smoke-run","--output","unused"])
+    runner.main()
+    assert called==["eval","smoke"]
