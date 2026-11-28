@@ -25,6 +25,7 @@ jobs:
       - run: python -m pytest --noconftest -q tests/test_sota_pid_sac.py
       - run: python scripts/run_sota_pid_sac.py --plan-only --output reports/sota_pid_plan.json
   compare:
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.draft == false
     needs: unit
     strategy:
       fail-fast: false
@@ -90,6 +91,7 @@ jobs:
           retention-days: 90
           if-no-files-found: warn
   aggregate:
+    if: always() && (github.event_name == 'workflow_dispatch' || github.event.pull_request.draft == false)
     needs: compare
     if: always()
     runs-on: ubuntu-latest
