@@ -43,3 +43,23 @@ stalls, comfort, inference and all three lineages. No formal holdout,
 no training on R1 validation/release. Model promotion prohibited.
 100k/200k classic extension, PID-Lagrangian, EGPO and CAT remain separate
 tasks. No claim of superiority over current SOTA.
+
+
+## SOTA-R1/05B — predeclared matched imitation budget extension
+
+Independent from-scratch BC and DAgger runs at 100k and 200k actual world
+steps and labels per lineage. Same teacher hash pairs, initialization,
+62D/2D interface, ten profiles, disjoint round seed subsets, beta schedule
+and 40 epochs per cumulative round as the primary 32k implementation.
+Scale each original round proportion exactly: per profile 3125/3125/3750
+or 6250/6250/7500. Fixed epochs are not fixed gradient steps across tiers;
+report actual optimizer updates and resources. No archive300 refit repeat,
+no frozen R1 reevaluation. Six arms per tier, 600k/1.2M planned new
+world steps and teacher labels, 162 dev rollouts per tier. Aggregate
+rejects missing arms, wrong protocol, seed sets or round/profile budgets.
+Only the existing 27 development cases are used. Entire final 65000..65599
+and R1 holdouts stay sealed. Draft PR runs unit/plan only; 100k formal
+execution requires ready state and passing units; 200k is later explicit
+dispatch. Original 32k workflow remains available only via explicit
+dispatch for formal training, not automatically on this PR.
+No performance outcome is implied by this implementation.

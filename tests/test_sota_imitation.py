@@ -33,3 +33,31 @@ def test_digest_depends_on_teacher_and_states():
     h=m.dataset_digest(a)
     a["target"][1,1]=.1
     assert m.dataset_digest(a)!=h
+
+
+@pytest.mark.parametrize("budget,round_steps",[(32000,(1000,1000,1200)),(100000,(3125,3125,3750)),(200000,(6250,6250,7500))])
+def test_budget_ladder_preserves_pools_and_round_fractions(budget,round_steps):
+    for seed in m.SEEDS:
+        ps=[m.plan(seed,r,j,budget) for r in range(3) for j in range(10)]
+        assert sum(p["steps"] for p in ps)==budget
+        for p in ps:
+            assert p["steps"]==round_steps[p["round"]]
+            assert p["seed_pool"]==m.plan(seed,p["round"],p["profile"])["seed_pool"]
+        pool=[s for p in ps for s in p["seed_pool"]]
+        assert len(pool)==len(set(pool))==1000
+        assert all(61000<=s<=63999 for s in pool)
+    p=m.protocol(budget)
+    assert p["budget_world_steps"]==p["teacher_calls_per_online_arm"]==budget
+    assert p["round_steps"]==list(round_steps)
+    assert p["dagger_beta"]==[1.,.5,.2]
+    assert p["methods"]==(["bc","dagger","archive300"] if budget==32000 else ["bc","dagger"])
+    if budget!=32000:
+        assert p["final_reserved"]==[65000,65599]
+        assert "archive300_source_run" not in p
+
+
+def test_reject_unregistered_budget_and_missing_arms():
+    with pytest.raises(ValueError,match="unregistered imitation budget"):
+        m.protocol(64000)
+    with pytest.raises(ValueError,match="all six online arms required"):
+        m.summarize([],None,100000)

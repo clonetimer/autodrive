@@ -28,17 +28,24 @@ METHODS=("bc","dagger","archive300")
 ROUNDS=3
 BUDGET=32000
 STEPS=(1000,1000,1200)
+BUDGET_ROUNDS={32000:STEPS,100000:(3125,3125,3750),200000:(6250,6250,7500)}
+
+
+def active_methods(budget):
+    check(budget in BUDGET_ROUNDS,"unregistered imitation budget")
+    return METHODS if budget==BUDGET else METHODS[:2]
 BETA=(1.,.5,.2)
 ARCHIVED_STEPS={101:133501,202:131361,303:131244}
 STAGE01_JSON_SHA="ce9d1689636d45c6c2fd7f7193a938a60a5094279289152d0a6bb25b0f5285c6"
 
 
-def plan(seed,rnd,profile):
+def plan(seed,rnd,profile,budget=BUDGET):
+    active_methods(budget)
     check(seed in SEEDS and rnd in range(3) and profile in range(10),"unregistered collection arm")
     p=profile_plan(seed,profile)
     pool=p["seed_pool"]
     lo,hi=((0,30),(30,60),(60,100))[rnd]
-    return {**p,"seed_pool":pool[lo:hi],"steps":STEPS[rnd],"round":rnd,"profile":profile}
+    return {**p,"seed_pool":pool[lo:hi],"steps":BUDGET_ROUNDS[budget][rnd],"round":rnd,"profile":profile}
 
 
 def beta_for(method,rnd):
@@ -46,18 +53,25 @@ def beta_for(method,rnd):
     return 1. if method=="bc" else BETA[rnd]
 
 
-def protocol():
-    return dict(schema="sota_r1_imitation_v1",methods=list(METHODS),seeds=list(SEEDS),
+def protocol(budget=BUDGET):
+    p=dict(schema="sota_r1_imitation_v1",methods=list(active_methods(budget)),seeds=list(SEEDS),
         teacher="frozen rebuilt base+curve, pre-step stateful SafetySupervisor (ttc=1.8,risk=.68)",
         teacher_hashes={str(k):list(v) for k,v in PAIRS.items()},state_dim=62,
         train_domain=[61000,63999],dev_domain=[64000,64026],final_reserved=[65000,65314],
-        rounds=3,round_steps=list(STEPS),bc_beta=[1.,1.,1.],dagger_beta=list(BETA),
+        rounds=3,round_steps=list(BUDGET_ROUNDS[budget]),bc_beta=[1.,1.,1.],dagger_beta=list(BETA),
         dagger_mixture="Bernoulli teacher/learner full-action selection per step",
-        budget_world_steps=BUDGET,teacher_calls_per_online_arm=BUDGET,
+        budget_world_steps=budget,teacher_calls_per_online_arm=budget,
         network=[128,128],epochs_per_round=40,batch_size=512,lr=.0003,
         archive300_source_run=46142768852,archive300_transition_counts={str(k):v for k,v in ARCHIVED_STEPS.items()},
         archive300_fit_split="same seed-disjoint _split_indices as GPL",new_teacher_calls_archive300=0,
         prior_matrix_sha256=STAGE01_JSON_SHA,final_accessed=False,r1_holdout_accessed=False)
+    if budget!=BUDGET:
+        for key in ("archive300_source_run","archive300_transition_counts","archive300_fit_split","new_teacher_calls_archive300","prior_matrix_sha256"):
+            p.pop(key)
+        p.update(schema="sota_r1_imitation_budget_v2",final_reserved=[65000,65599],
+            initialization="independent from scratch per budget",archive_refit="reuse previous receipt, do not retrain",
+            fit_budget="fixed 40 epochs per round; gradient updates scale with labels and are recorded")
+    return p
 
 
 def dataset_digest(arrays):
@@ -96,7 +110,7 @@ def collect(a):
     from src.navigation.learned_route_adapter import LearnedRouteAdapterAgent
     from src.navigation.sota_imitation import ImitationActor,load_actor
     from src.safety.supervisor import SafetySupervisor
-    p=plan(a.seed,a.round,a.profile);beta=beta_for(a.method,a.round)
+    p=plan(a.seed,a.round,a.profile,a.budget);beta=beta_for(a.method,a.round)
     base,lateral,_=verify_r1(a.models,a.seed)
     torch.set_num_threads(1);torch.manual_seed(30000+a.seed)
     if a.round==0:
@@ -198,7 +212,7 @@ def run(a):
     check(not root.exists() or not any(root.iterdir()),"choose empty output")
     root.mkdir(parents=True,exist_ok=True)
     report=dict(schema="sota_r1_imitation_arm_v1",status="running",lineage=a.seed,method=a.method,
-        protocol=protocol(),teacher_hashes=list(PAIRS[a.seed]),rounds=[],suites={},
+        protocol=protocol(a.budget),teacher_hashes=list(PAIRS[a.seed]),rounds=[],suites={},
         final_accessed=False,r1_holdout_accessed=False,actual_training_steps=0,new_teacher_calls=0)
     write(root/"result.json",report)
     try:
@@ -231,12 +245,12 @@ def run(a):
                     npz=out/f"profile_{profile}.npz"
                     cmd=[sys.executable,str(Path(__file__).resolve()),"--collect","--seed",str(a.seed),
                          "--method",a.method,"--round",str(rnd),"--profile",str(profile),
-                         "--models",str(Path(a.models).resolve()),"--output",str(npz)]
+                         "--models",str(Path(a.models).resolve()),"--output",str(npz),"--budget",str(a.budget)]
                     if path:cmd+=["--previous",str(path)]
                     with npz.with_suffix(".log").open("w",encoding="utf-8") as log:
-                        subprocess.run(cmd,cwd=ROOT,stdout=log,stderr=subprocess.STDOUT,check=True,timeout=360,
+                        subprocess.run(cmd,cwd=ROOT,stdout=log,stderr=subprocess.STDOUT,check=True,timeout=max(360,360*a.budget//BUDGET),
                             env={**os.environ,"OMP_NUM_THREADS":"1","MKL_NUM_THREADS":"1"})
-                    r=read(npz.with_suffix(".json"));p=plan(a.seed,rnd,profile)
+                    r=read(npz.with_suffix(".json"));p=plan(a.seed,rnd,profile,a.budget)
                     check(r["status"]=="complete" and r["plan"]==p and r["lineage"]==a.seed and r["method"]==a.method
                           and r["beta"]==beta_for(a.method,rnd) and r["teacher_hashes"]==list(PAIRS[a.seed])
                           and r["data_sha256"]==sha(npz) and r["previous_sha256"]==(sha(path) if path else None)
@@ -268,7 +282,7 @@ def run(a):
             check(report["training_labels"]==ARCHIVED_STEPS[a.seed] and report["actual_training_steps"]==report["new_teacher_calls"]==0,
                   "archive exposure mismatch")
         else:
-            check(report["actual_training_steps"]==report["new_teacher_calls"]==report["training_labels"]==BUDGET,"budget mismatch")
+            check(report["actual_training_steps"]==report["new_teacher_calls"]==report["training_labels"]==a.budget,"budget mismatch")
         evaluate_student(root,a,path,report)
         report["status"]="development_evaluated_not_promoted"
         write(root/"result.json",report)
@@ -277,7 +291,9 @@ def run(a):
         report.update(status="blocked_or_failed",error=str(exc));write(root/"result.json",report);raise
 
 
-def summarize(paths,prior):
+def summarize(paths,prior,budget=BUDGET):
+    if budget!=BUDGET:
+        return summarize_budget(paths,budget)
     check(sha(prior)==STAGE01_JSON_SHA,"previous matrix identity mismatch")
     baseline=read(prior)
     check(baseline["status"]=="development_matrix_complete" and baseline["total_new_training_steps"]==288000
@@ -310,6 +326,42 @@ def summarize(paths,prior):
         claim_boundary="BC/DAgger equal new interaction and expert queries; archive300 matches R1 longitudinal collection labels/split but not architecture/other historical exposure; development only")
 
 
+def summarize_budget(paths,budget):
+    methods=active_methods(budget)
+    check(budget!=BUDGET,"use legacy summary for 32k")
+    rows=[read(p) for p in paths]
+    check(len(rows)==6 and {(r["lineage"],r["method"]) for r in rows}=={(s,m) for s in SEEDS for m in methods},"all six online arms required")
+    agg={}
+    for r in rows:
+        check(r["status"]=="development_evaluated_not_promoted" and r["protocol"]==protocol(budget)
+              and r["teacher_hashes"]==list(PAIRS[r["lineage"]]) and r["final_accessed"] is False and r["r1_holdout_accessed"] is False,"invalid arm")
+        check(r["actual_training_steps"]==r["new_teacher_calls"]==r["training_labels"]==budget,"incorrect resources")
+        check(len(r["rounds"])==3,"missing rounds")
+        cumulative=0
+        for i,rd in enumerate(r["rounds"]):
+            expected=10*BUDGET_ROUNDS[budget][i];cumulative+=expected
+            check(rd["round"]==i and rd["new_world_steps"]==rd["new_teacher_calls"]==expected
+                  and rd["cumulative_labels"]==rd["fit_samples"]==cumulative and len(rd["collection"])==10,"incorrect round resources")
+            for j,receipt in enumerate(rd["collection"]):
+                p=plan(r["lineage"],i,j,budget)
+                check(receipt["status"]=="complete" and receipt["plan"]==p and receipt["method"]==r["method"]
+                      and receipt["lineage"]==r["lineage"] and receipt["teacher_hashes"]==r["teacher_hashes"]
+                      and receipt["world_steps"]==receipt["teacher_calls"]==receipt["samples"]==p["steps"],"invalid profile receipt")
+        for suite in STAGES:
+            eps=r["suites"][suite]["episodes"];start,n=(64000,15) if suite=="capability" else (64015,12)
+            check(len(eps)==n and {e["seed"] for e in eps}==set(range(start,start+n)) and score(eps)==r["suites"][suite]["metrics"],"incorrect evaluation set")
+    for m in methods:
+        agg[m]={}
+        for suite in STAGES:
+            ep=[e for r in rows if r["method"]==m for e in r["suites"][suite]["episodes"]]
+            agg[m][suite]=score(ep)
+            for key in ("jerk_rms_mps3","stall_time_fraction","inference_p95_ms"):
+                agg[m][suite]["mean_episode_"+key]=statistics.fmean(e[key] for e in ep)
+    return dict(status="development_imitation_budget_complete",budget=budget,aggregate=agg,arms=rows,
+        unique_development_scenarios=27,new_rollouts=162,total_new_training_steps=6*budget,new_teacher_calls=6*budget,
+        final_accessed=False,r1_holdout_accessed=False,claim_boundary="matched BC/DAgger new world steps and teacher labels; development only")
+
+
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--seed",type=int,choices=SEEDS);p.add_argument("--method",choices=METHODS)
@@ -317,12 +369,14 @@ def main():
     p.add_argument("--collect",action="store_true");p.add_argument("--round",type=int);p.add_argument("--profile",type=int)
     p.add_argument("--previous");p.add_argument("--eval-spec");p.add_argument("--model");p.add_argument("--model-sha")
     p.add_argument("--plan-only",action="store_true");p.add_argument("--summarize",nargs="+");p.add_argument("--prior")
+    p.add_argument("--budget",type=int,choices=tuple(BUDGET_ROUNDS),default=BUDGET)
     a=p.parse_args()
-    if a.plan_only:write(a.output,protocol())
+    if a.method and a.method not in active_methods(a.budget):p.error("archive300 is only part of the original 32k protocol")
+    if a.plan_only:write(a.output,protocol(a.budget))
     elif a.collect:collect(a)
     elif a.eval_spec:eval_worker(a)
     elif a.summarize:
-        r=summarize(a.summarize,a.prior);write(a.output,r);print(json.dumps(r["aggregate"],indent=2))
+        r=summarize(a.summarize,a.prior,a.budget);write(a.output,r);print(json.dumps(r["aggregate"],indent=2))
     else:run(a)
 
 

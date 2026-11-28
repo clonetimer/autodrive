@@ -1,0 +1,122 @@
+name: SOTA-R1 matched imitation budget ladder
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - 'scripts/run_sota_imitation.py'
+      - 'src/navigation/sota_imitation.py'
+      - 'tests/test_sota_imitation.py'
+      - '.github/workflows/sota-r1-imitation-budget-ladder.yml'
+  workflow_dispatch:
+    inputs:
+      budget:
+        type: choice
+        options: ['100000', '200000']
+        default: '200000'
+        required: true
+env:
+  BUDGET: ${{ inputs.budget || '100000' }}
+permissions:
+  contents: read
+  actions: read
+jobs:
+  unit:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install "numpy>=1.26,<3" "pytest>=8,<9"
+      - run: python -m pytest --noconftest -q tests/test_sota_imitation.py
+      - run: python scripts/run_sota_imitation.py --budget ${{ env.BUDGET }} --plan-only --output reports/sota_imitation_plan.json
+  compare:
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.draft == false
+    needs: unit
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        seed: [101,202,303]
+        method: [bc,dagger]
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    env:
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install verified MetaDrive wheel and CPU dependencies
+        run: |
+          mkdir -p external/r1-inputs
+          python -m pip install --upgrade pip wheel setuptools
+          python -m pip download --only-binary=:all: --no-deps --dest external/r1-inputs metadrive-simulator==0.4.3
+          echo 'c6f8a42baac939a0af53a8e1cd9d48ec2bf0051917e7c19083e156a6506493d9  external/r1-inputs/metadrive_simulator-0.4.3-py3-none-any.whl' | sha256sum -c -
+          python -m pip install --index-url https://download.pytorch.org/whl/cpu torch==2.5.1
+          python -m pip install numpy==1.26.4 opencv-python==4.10.0.84 gymnasium==1.2.3 PyYAML pillow packaging pettingzoo tensorboard pytest stable-baselines3==2.7.1 external/r1-inputs/metadrive_simulator-0.4.3-py3-none-any.whl
+          python -m pip check
+          mkdir -p reports/r1_runtime
+          python -m pip freeze > reports/r1_runtime/pip-freeze.txt
+      - name: Verify and stage matching public assets
+        run: |
+          curl --fail --location --retry 3 --output external/r1-inputs/assets.zip https://github.com/metadriverse/metadrive/releases/download/MetaDrive-0.4.3/assets.zip
+          echo '4f0da9f5143a1258131c5b55f77bdf170c0f9bce8a9f18dd41b3678df779eac9  external/r1-inputs/assets.zip' | sha256sum -c -
+          python - <<'PY'
+          import importlib.util, pathlib, zipfile
+          from src.utils.metadrive_assets import asset_inventory
+          from src.utils.logger import save_json
+          from src.datasets.download import safe_extract_zip
+          p = pathlib.Path("external/r1-inputs/assets.zip")
+          inventory = asset_inventory(p, "0.4.3")
+          target = pathlib.Path(importlib.util.find_spec("metadrive").origin).parent
+          safe_extract_zip(p, target)
+          assert (target / "assets/version.txt").read_text().strip() == "0.4.3"
+          save_json(inventory, "reports/r1_runtime/assets.json")
+          PY
+      - uses: actions/download-artifact@v4
+        with:
+          name: r1-frozen-46147803653-${{ matrix.seed }}-mixed300
+          run-id: 46147803653
+          github-token: ${{ github.token }}
+          path: r1_archive
+      - name: Equal teacher-budget independent online imitation, raw evaluation
+        env:
+          LINEAGE: ${{ matrix.seed }}
+          METHOD: ${{ matrix.method }}
+        run: python scripts/run_sota_imitation.py --seed "$LINEAGE" --method "$METHOD" --models r1_archive/experiments/r1_validation/models --budget "$BUDGET" --output experiments/sota_imitation
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sota-imitation-budget-${{ github.run_id }}-${{ matrix.seed }}-${{ matrix.method }}
+          path: |
+            reports/r1_runtime/
+            experiments/sota_imitation/
+          retention-days: 90
+          if-no-files-found: warn
+  aggregate:
+    needs: compare
+    if: always() && needs.compare.result != 'skipped'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install numpy==1.26.4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: sota-imitation-budget-${{ github.run_id }}-*
+          path: imitation_artifacts
+      - run: python scripts/run_sota_imitation.py --summarize imitation_artifacts/*/experiments/sota_imitation/result.json --budget ${{ env.BUDGET }} --output reports/sota_imitation_matrix.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sota-imitation-budget-matrix-${{ github.run_id }}
+          path: reports/sota_imitation_matrix.json
+          retention-days: 90
