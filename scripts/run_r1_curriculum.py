@@ -150,7 +150,11 @@ def execute(args, plan):
     if root.exists() and any(root.iterdir()):
         raise FileExistsError("Choose a new output directory; this R1 pilot has no resume")
     root.mkdir(parents=True, exist_ok=True)
-    checks = preflight(args.base_model, args.lateral_adapter)
+    if getattr(args, 'rebuilt_baseline', None):
+        from run_r1_curriculum_comparison import rebuilt_preflight
+        checks = rebuilt_preflight(args.rebuilt_baseline, args.base_model, args.lateral_adapter)
+    else:
+        checks = preflight(args.base_model, args.lateral_adapter)
     write_json(root/"preflight.json", checks)
     if checks["status"] == "blocked":
         raise RuntimeError("Pinned weights or MetaDrive 0.4.3 missing; see preflight.json")
