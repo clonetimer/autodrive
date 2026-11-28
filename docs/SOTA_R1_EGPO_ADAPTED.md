@@ -53,3 +53,18 @@ samples, PID multipliers, critic/actor updates, replay/checkpoint hashes.
 No teacher, supervisor or takeover at evaluation. Compare with SOTA-R1/03
 SAC-PID and SOTA-R1/01 SAC/R1; no final domain or R1 holdout access.
 No performance claim until complete.
+
+## Execution repair — 2026-11-29
+Run 46164412914 passed the two OS unit jobs and all three simulator doctor
+smokes (40 steps each), but each EGPO smoke failed during teacher loading:
+the workflow staged mixed300 (v4.2 gated adapter), while the predeclared
+C0 teacher requires the R1 temporal-authority format. The earlier shared
+verify_r1 helper validated mixed300 rather than C0. Correct the artifact
+selector and use an explicit lineage-specific C0 triple-hash check in both
+smoke and formal training; aggregate checks the teacher hash again. Do not
+change the checkpoint format, loader checks, or experiment budgets. The
+failed run is retained; no EGPO formal training or development results
+were produced. Only archived model files are used, not validation episodes.
+Note that BC/DAgger use the base+curve teacher plus supervisor, whereas this
+EGPO adaptation uses C0 (including its longitudinal adapter) plus supervisor;
+these expert resources are not identical despite matched call counts.

@@ -74,7 +74,7 @@ jobs:
           PY
       - uses: actions/download-artifact@v4
         with:
-          name: r1-frozen-46147803653-${{ matrix.seed }}-mixed300
+          name: r1-frozen-46147803653-${{ matrix.seed }}-c0
           run-id: 46147803653
           github-token: ${{ github.token }}
           path: r1_archive

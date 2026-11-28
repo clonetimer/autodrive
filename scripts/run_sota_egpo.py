@@ -5,7 +5,8 @@ from pathlib import Path
 import numpy as np
 from run_r1_rebuild import read,write
 from r1_authority_audit import sha
-from run_sota_sb3 import ROOT,SEEDS,SEGMENT_STEPS,profile_plan,eval_specs,config,verify_eval,verify_r1
+from run_sota_sb3 import ROOT,SEEDS,SEGMENT_STEPS,profile_plan,eval_specs,config,verify_eval
+from run_r1_frozen_validation import C0_HASH,PAIRS
 from run_sota_imitation import STAGE01_JSON_SHA
 from summarize_r1_rebuild import check,score,STAGES
 
@@ -15,6 +16,15 @@ BUDGET=32000
 ALPHA=3.0
 METHOD="egpo_adapted"
 
+
+def verify_c0(models,seed):
+    """Bind EGPO to the predeclared C0 teacher, never the mixed300 candidate."""
+    check(seed in SEEDS,"invalid teacher lineage")
+    p=Path(models)
+    files=(p/"base.pt",p/"curve.pt",p/"longitudinal.pt")
+    check(tuple(sha(x) for x in files)==(*PAIRS[seed],C0_HASH[seed]),"frozen C0 teacher hash mismatch")
+    return files
+
 def protocol():
     return dict(schema="sota_r1_egpo_adapted_v1",method=METHOD,seeds=list(SEEDS),
         source_repository="https://github.com/decisionforce/EGPO",source_license="MIT",
@@ -22,6 +32,8 @@ def protocol():
         adaptation=dict(expert="frozen R1 C0 teacher",takeover_trigger="SafetySupervisor intervention",
             original_expert_gaussian_likelihood_replaced=True,conservative_alpha=ALPHA,
             takeover_data_discard=False,cost_critic="three-channel twin critic",pid=PID_CFG),
+        teacher_source_run=46147803653,teacher_source_arm="c0",
+        teacher_hashes={str(s):list((*PAIRS[s],C0_HASH[s])) for s in SEEDS},
         state_dim=62,action_dim=2,dt=.1,substeps=5,train_domain=[61000,63999],
         dev_domain=[64000,64026],final_reserved=[65000,65314],budget=BUDGET,
         teacher_calls_per_arm=BUDGET,smoke_steps_per_arm=400,smoke_reuse=False,cost_budgets=LIMITS.tolist(),profile_order=[0,5,1,6,2,7,3,8,4,9],
@@ -54,7 +66,7 @@ def smoke_worker(a):
     from stable_baselines3.common.vec_env import DummyVecEnv
     from src.agents.sota_pid_sac import CostAwareSAC,CostReplayBuffer
     from src.agents.sota_egpo_env import EGPOExpertEnv
-    base,lateral,c0=verify_r1(Path(a.models).resolve(),a.seed)
+    base,lateral,c0=verify_c0(Path(a.models).resolve(),a.seed)
     p=profile_plan(a.seed,0)
     torch.set_num_threads(1)
     raw=EGPOExpertEnv(config(a.seed,p["map"],p["density"],p["speed"],p["horizon"]),
@@ -81,7 +93,7 @@ def run(a):
     from src.agents.sota_pid_sac import CostAwareSAC,CostReplayBuffer,PIDLagrange
     from src.agents.sota_egpo_env import EGPOExpertEnv
     check(a.seed in SEEDS and a.method==METHOD,"invalid arm")
-    base,lateral,c0=verify_r1(Path(a.models).resolve(),a.seed)
+    base,lateral,c0=verify_c0(Path(a.models).resolve(),a.seed)
     root=Path(a.output).resolve()
     check(not root.exists() or not any(root.iterdir()),"output must be empty")
     root.mkdir(parents=True,exist_ok=True)
@@ -194,6 +206,7 @@ def summarize(paths):
         "all three EGPO-adapted lineages required")
     for r in rows:
         check(r["status"]=="development_comparison_complete" and r["protocol"]==protocol()
+            and r["teacher_hashes"]==list((*PAIRS[r["seed"]],C0_HASH[r["seed"]]))
             and r["actual_training_steps"]==r["teacher_calls"]==BUDGET and len(r["segments"])==10
             and r["smoke"]["status"]=="passed" and r["smoke"]["world_steps"]==r["smoke"]["teacher_calls"]==400
             and r["smoke"]["reused"] is False

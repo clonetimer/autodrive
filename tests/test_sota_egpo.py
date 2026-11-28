@@ -112,3 +112,22 @@ def test_cli_dispatches_eval_and_smoke_workers(monkeypatch):
     monkeypatch.setattr(sys,"argv",["run_sota_egpo.py","--smoke-run","--output","unused"])
     runner.main()
     assert called==["eval","smoke"]
+
+
+def test_c0_teacher_provenance_rejects_mixed300_and_wrong_lineage(monkeypatch,tmp_path):
+    import run_sota_egpo as runner
+    from run_r1_frozen_validation import FROZEN
+    for seed in runner.SEEDS:
+        hashes=dict(zip(("base.pt","curve.pt","longitudinal.pt"),(*runner.PAIRS[seed],runner.C0_HASH[seed])))
+        monkeypatch.setattr(runner,"sha",lambda p:hashes[p.name])
+        assert runner.verify_c0(tmp_path,seed)==tuple(tmp_path/n for n in hashes)
+        assert runner.protocol()["teacher_hashes"][str(seed)]==list(hashes.values())
+        hashes["longitudinal.pt"]=FROZEN[seed]
+        with pytest.raises(ValueError,match="frozen C0 teacher hash mismatch"):
+            runner.verify_c0(tmp_path,seed)
+        hashes["longitudinal.pt"]=runner.C0_HASH[next(s for s in runner.SEEDS if s!=seed)]
+        with pytest.raises(ValueError,match="frozen C0 teacher hash mismatch"):
+            runner.verify_c0(tmp_path,seed)
+    workflow=(runner.ROOT/".github/workflows/sota-r1-egpo.yml").read_text(encoding="utf-8")
+    assert "name: r1-frozen-46147803653-${{ matrix.seed }}-c0" in workflow
+    assert "name: r1-frozen-46147803653-${{ matrix.seed }}-mixed300" not in workflow
