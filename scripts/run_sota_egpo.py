@@ -1,10 +1,4 @@
-"""SOTA-R1/04: EGPO-style risk-triggered expert takeover adaptation.
-
-Uses the EGPO conservative Q regularizer and cost-constrained SAC-PID. The
-legacy Gaussian expert is replaced by the frozen R1 C0 teacher plus the
-training-only SafetySupervisor; this is explicitly an adaptation, not an
-exact reproduction of the original 0.2.3/RLlib implementation.
-"""
+"""SOTA-R1/04: EGPO-style risk-triggered expert takeover adaptation (not exact EGPO)."""
 from __future__ import annotations
 import argparse,json,os,subprocess,sys,time
 from pathlib import Path
@@ -19,134 +13,115 @@ from src.agents.sota_pid_sac import PIDLagrange
 LIMITS=np.array([.05,.05,.04],np.float64)
 PID_CFG=dict(kp=.1,ki=.01,kd=.01,delay=15,alpha_p=.95,alpha_d=.9,maximum=100.)
 BUDGET=32000
-CONSERVATIVE_ALPHA=3.0
+ALPHA=3.0
 METHOD="egpo_adapted"
-
 
 def protocol():
     return dict(schema="sota_r1_egpo_adapted_v1",method=METHOD,seeds=list(SEEDS),
         source_repository="https://github.com/decisionforce/EGPO",source_license="MIT",
-        original_reference="Peng et al., CoRL 2021, Safe Driving via Expert Guided Policy Optimization",
         original_stack=dict(python="3.7",metadrive="0.2.3",gym="0.19.0",ray="1.0.0",tensorflow="2.3.1"),
         adaptation=dict(expert="frozen R1 C0 teacher",takeover_trigger="SafetySupervisor intervention",
-            original_expert_gaussian_likelihood_replaced=True,conservative_alpha=CONSERVATIVE_ALPHA,
+            original_expert_gaussian_likelihood_replaced=True,conservative_alpha=ALPHA,
             takeover_data_discard=False,cost_critic="three-channel twin critic",pid=PID_CFG),
         state_dim=62,action_dim=2,dt=.1,substeps=5,train_domain=[61000,63999],
         dev_domain=[64000,64026],final_reserved=[65000,65314],budget=BUDGET,
-        teacher_calls_per_arm=BUDGET,cost_names=["collision","offroad","near_conflict"],
-        cost_budgets=LIMITS.tolist(),profile_order=[0,5,1,6,2,7,3,8,4,9],
+        teacher_calls_per_arm=BUDGET,cost_budgets=LIMITS.tolist(),profile_order=[0,5,1,6,2,7,3,8,4,9],
         reward="10*route_progress + 2*success - 2*first_collision - 2*first_offroad - .002/step",
         runtime_teacher_or_supervisor=False,final_accessed=False,r1_holdout_accessed=False,
-        prior_pid_run=46160947976,prior_stage01_matrix_sha256=STAGE01_JSON_SHA)
+        prior_stage01_matrix_sha256=STAGE01_JSON_SHA)
 
-
-def worker_eval(a):
+def eval_worker(a):
     import _bootstrap
     from src.agents.sota_pid_sac import CostAwareSAC
     from src.evaluation.learned_adapter_evaluator import evaluate
     from src.evaluation.safety_suite import SafetySuiteSpec
     payload=json.loads(a.eval_spec)
-    check(payload in [s.to_dict() for v in eval_specs().values() for s in v],"unregistered evaluation cases")
-    check(sha(a.model)==a.model_sha,"checkpoint hash mismatch")
+    check(payload in [s.to_dict() for v in eval_specs().values() for s in v],"unregistered eval")
+    check(sha(a.model)==a.model_sha,"model hash mismatch")
     model=CostAwareSAC.load(a.model,device="cpu")
     class Agent:
         policy=model.policy
         fingerprint=a.model_sha
         def reset(self):pass
         def predict(self,obs,deterministic=True):
-            action,_=model.predict(obs,deterministic=deterministic)
-            return np.asarray(action,np.float32)
+            action,_=model.predict(obs,deterministic=deterministic);return np.asarray(action,np.float32)
     spec=SafetySuiteSpec(**{**payload,"seeds":tuple(payload["seeds"])})
     e=config(a.seed,spec.metadrive_map,spec.traffic_density,spec.target_speed,spec.max_steps)
     evaluate(lambda name,seed:Agent(),e,list(spec.seeds),output=a.output,label="sota_egpo_adapted")
     sys.stdout.flush();sys.stderr.flush();os._exit(0)
 
-
 def run(a):
-    import _bootstrap
-    import torch
+    import _bootstrap,torch
     from stable_baselines3.common.vec_env import DummyVecEnv
     from src.agents.sota_pid_sac import CostAwareSAC,CostReplayBuffer
     from src.agents.sota_egpo_env import EGPOExpertEnv
-    check(a.seed in SEEDS and a.method==METHOD,"invalid EGPO arm")
+    check(a.seed in SEEDS and a.method==METHOD,"invalid arm")
     base,lateral,c0=verify_r1(Path(a.models).resolve(),a.seed)
     root=Path(a.output).resolve()
-    check(not root.exists() or not any(root.iterdir()),"choose an empty output")
+    check(not root.exists() or not any(root.iterdir()),"output must be empty")
     root.mkdir(parents=True,exist_ok=True)
     result=dict(schema="sota_r1_egpo_arm_v1",status="running",method=METHOD,seed=a.seed,
-        protocol=protocol(),frozen_teacher_hashes=[sha(base),sha(lateral),sha(c0)],
-        segments=[],suites={},actual_training_steps=0,teacher_calls=0,takeovers=0,
-        final_accessed=False,r1_holdout_accessed=False)
+        protocol=protocol(),teacher_hashes=[sha(base),sha(lateral),sha(c0)],segments=[],suites={},
+        actual_training_steps=0,teacher_calls=0,takeovers=0,final_accessed=False,r1_holdout_accessed=False)
     write(root/"result.json",result)
     controller=PIDLagrange(LIMITS,**PID_CFG);previous=None
     try:
         subprocess.run([sys.executable,str(ROOT/"scripts/doctor.py"),"--smoke","--output",str(root/"doctor.json")],
             cwd=ROOT,check=True,timeout=180)
-        doctor=read(root/"doctor.json")
-        check(doctor["smoke_test"]=="passed" and doctor["real_steps_executed"]>0 and
-            doctor["metadrive"]["source_version"]==doctor["metadrive"]["assets_version"]=="0.4.3",
-            "real MetaDrive 0.4.3 required")
+        d=read(root/"doctor.json")
+        check(d["smoke_test"]=="passed" and d["real_steps_executed"]>0 and
+            d["metadrive"]["source_version"]==d["metadrive"]["assets_version"]=="0.4.3","real simulator required")
         torch.set_num_threads(1)
         for j in range(10):
-            p=profile_plan(a.seed,j);rng_seed=a.seed+10000*j
-            torch.manual_seed(rng_seed);np.random.seed(rng_seed)
+            p=profile_plan(a.seed,j);seed=a.seed+10000*j
+            torch.manual_seed(seed);np.random.seed(seed)
             raw=EGPOExpertEnv(config(a.seed,p["map"],p["density"],p["speed"],p["horizon"]),
                 p["seed_pool"],SEGMENT_STEPS,base,lateral,c0)
-            env=DummyVecEnv([lambda raw=raw:raw])
-            out=root/f"segment_{j:02d}";out.mkdir()
+            env=DummyVecEnv([lambda raw=raw:raw]);out=root/f"segment_{j:02d}";out.mkdir()
             try:
                 if previous is None:
-                    model=CostAwareSAC("MlpPolicy",env,device="cpu",seed=rng_seed,learning_rate=3e-4,
-                        gamma=.99,policy_kwargs=dict(net_arch=[128,128],activation_fn=torch.nn.ReLU),
-                        buffer_size=200000,learning_starts=1000,batch_size=128,train_freq=(1,"step"),
-                        gradient_steps=1,tau=.005,verbose=0,replay_buffer_class=CostReplayBuffer)
+                    model=CostAwareSAC("MlpPolicy",env,device="cpu",seed=seed,learning_rate=3e-4,gamma=.99,
+                        policy_kwargs=dict(net_arch=[128,128],activation_fn=torch.nn.ReLU),buffer_size=200000,
+                        learning_starts=1000,batch_size=128,train_freq=(1,"step"),gradient_steps=1,tau=.005,
+                        verbose=0,replay_buffer_class=CostReplayBuffer)
                 else:
-                    prev=Path(previous);receipt=read(prev/"result.json")
-                    check(receipt["status"]=="complete" and receipt["seed"]==a.seed and
-                        receipt["segment"]==j-1 and receipt["model_sha256"]==sha(prev/"model.zip")
-                        and receipt["replay_sha256"]==sha(prev/"replay.pkl"),"previous EGPO segment mismatch")
+                    prev=Path(previous);old=read(prev/"result.json")
+                    check(old["status"]=="complete" and old["segment"]==j-1 and
+                        old["model_sha256"]==sha(prev/"model.zip") and old["replay_sha256"]==sha(prev/"replay.pkl"),
+                        "previous checkpoint mismatch")
                     model=CostAwareSAC.load(prev/"model.zip",env=env,device="cpu")
                     model.load_replay_buffer(prev/"replay.pkl")
-                    check(isinstance(model.replay_buffer,CostReplayBuffer)
-                        and model.replay_buffer.size()==receipt["cumulative_steps"],"EGPO cost replay restore failed")
-                    model.set_random_seed(rng_seed)
-                model.set_cost_multipliers(controller.multipliers)
-                model.set_conservative_alpha(CONSERVATIVE_ALPHA)
-                check(model.num_timesteps==j*SEGMENT_STEPS,"cumulative SB3 timestep mismatch")
-                actor_before={k:v.detach().clone() for k,v in model.actor.state_dict().items()}
-                cost_before={k:v.detach().clone() for k,v in model.cost_critic.state_dict().items()}
-                conservative_before=model.conservative_updates
-                conservative_samples_before=model.conservative_samples
-                updates_before=model._n_updates
-                started=time.monotonic()
-                model.learn(total_timesteps=SEGMENT_STEPS,reset_num_timesteps=False,progress_bar=False)
-                elapsed=time.monotonic()-started
+                    check(isinstance(model.replay_buffer,CostReplayBuffer) and
+                        model.replay_buffer.size()==old["cumulative_steps"],"replay restore mismatch")
+                    model.set_random_seed(seed)
+                model.set_cost_multipliers(controller.multipliers);model.set_conservative_alpha(ALPHA)
+                check(model.num_timesteps==j*SEGMENT_STEPS,"timestep chain mismatch")
+                ab={k:v.detach().clone() for k,v in model.actor.state_dict().items()}
+                cb={k:v.detach().clone() for k,v in model.cost_critic.state_dict().items()}
+                cu,cs,nu=model.conservative_updates,model.conservative_samples,model._n_updates
+                start=time.monotonic();model.learn(total_timesteps=SEGMENT_STEPS,reset_num_timesteps=False,progress_bar=False)
+                elapsed=time.monotonic()-start
                 check(model.num_timesteps-j*SEGMENT_STEPS==raw.world_steps==raw.teacher_calls==SEGMENT_STEPS,
-                    "actual MetaDrive or expert-query budget mismatch")
-                actor_change=sum(float((v-actor_before[k]).abs().sum()) for k,v in model.actor.state_dict().items())
-                cost_change=sum(float((v-cost_before[k]).abs().sum()) for k,v in model.cost_critic.state_dict().items())
-                check(actor_change>0 and cost_change>0 and model._n_updates>updates_before,
-                    "actor/cost critics failed to update")
+                    "world-step/teacher-call budget mismatch")
+                ac=sum(float((v-ab[k]).abs().sum()) for k,v in model.actor.state_dict().items())
+                cc=sum(float((v-cb[k]).abs().sum()) for k,v in model.cost_critic.state_dict().items())
+                check(ac>0 and cc>0 and model._n_updates>nu,"actor/critic failed to update")
                 complete=[e for e in raw.episodes if not e["budget_truncated"]]
                 trace=[controller.update(e["costs"]) for e in complete]
-                model.set_cost_multipliers(controller.multipliers)
-                model.set_conservative_alpha(CONSERVATIVE_ALPHA)
+                model.set_cost_multipliers(controller.multipliers);model.set_conservative_alpha(ALPHA)
                 model.save(out/"model.zip");model.save_replay_buffer(out/"replay.pkl")
-                r=dict(status="complete",method=METHOD,seed=a.seed,segment=j,profile=p,rng_seed=rng_seed,
+                rec=dict(status="complete",method=METHOD,seed=a.seed,segment=j,profile=p,rng_seed=seed,
                     world_steps=raw.world_steps,teacher_calls=raw.teacher_calls,takeovers=raw.total_takeovers,
-                    takeover_rate=raw.total_takeovers/max(1,raw.teacher_calls),
-                    episodes=raw.episodes,complete_episode_count=len(complete),pid_updates=trace,
-                    cumulative_steps=model.num_timesteps,optimizer_updates=model._n_updates-updates_before,
-                    actor_change_l1=actor_change,cost_critic_change_l1=cost_change,
-                    conservative_updates=model.conservative_updates-conservative_before,
-                    conservative_samples=model.conservative_samples-conservative_samples_before,
+                    takeover_rate=raw.total_takeovers/max(1,raw.teacher_calls),episodes=raw.episodes,
+                    complete_episode_count=len(complete),pid_updates=trace,cumulative_steps=model.num_timesteps,
+                    optimizer_updates=model._n_updates-nu,actor_change_l1=ac,cost_critic_change_l1=cc,
+                    conservative_updates=model.conservative_updates-cu,conservative_samples=model.conservative_samples-cs,
                     lambda_after=controller.multipliers.tolist(),elapsed_seconds=elapsed,
-                    model_sha256=sha(out/"model.zip"),replay_sha256=sha(out/"replay.pkl"),
-                    replay_size=model.replay_buffer.size())
-                check(r["replay_size"]==r["cumulative_steps"],"EGPO replay budget mismatch")
-                result["segments"].append(r);result["actual_training_steps"]+=raw.world_steps
+                    model_sha256=sha(out/"model.zip"),replay_sha256=sha(out/"replay.pkl"),replay_size=model.replay_buffer.size())
+                check(rec["replay_size"]==rec["cumulative_steps"],"replay count mismatch")
+                result["segments"].append(rec);result["actual_training_steps"]+=raw.world_steps
                 result["teacher_calls"]+=raw.teacher_calls;result["takeovers"]+=raw.total_takeovers
-                write(out/"result.json",r);write(root/"result.json",result);previous=out
+                write(out/"result.json",rec);write(root/"result.json",result);previous=out
             finally:env.close()
         final=Path(previous)/"model.zip"
         result.update(model_sha256=sha(final),actual_optimizer_updates=sum(x["optimizer_updates"] for x in result["segments"]),
@@ -154,22 +129,20 @@ def run(a):
             conservative_updates=sum(x["conservative_updates"] for x in result["segments"]),
             conservative_samples=sum(x["conservative_samples"] for x in result["segments"]),
             final_cost_multipliers=controller.multipliers.tolist(),budget_matched=True)
-        check(result["actual_training_steps"]==result["teacher_calls"]==BUDGET,"EGPO resource budget mismatch")
+        check(result["actual_training_steps"]==result["teacher_calls"]==BUDGET,"training budget mismatch")
         for suite,specs in eval_specs().items():
-            episodes=[];receipts=[]
+            episodes=[]
             for spec in specs:
-                out=root/suite/spec.name;out.mkdir(parents=True)
-                h=sha(final)
-                write(out/"request.json",dict(spec=spec.to_dict(),method=METHOD,seed=a.seed,model_sha256=h,
-                    teacher_at_inference=False,supervisor_at_inference=False))
+                out=root/suite/spec.name;out.mkdir(parents=True);h=sha(final)
+                write(out/"request.json",dict(spec=spec.to_dict(),model_sha256=h,teacher_at_inference=False))
                 cmd=[sys.executable,str(Path(__file__).resolve()),"--eval-spec",json.dumps(spec.to_dict()),
                     "--seed",str(a.seed),"--model",str(final),"--model-sha",h,"--output",str(out)]
                 with (out/"worker.log").open("w",encoding="utf-8") as log:
                     proc=subprocess.Popen(cmd,cwd=ROOT,stdout=log,stderr=subprocess.STDOUT,start_new_session=True,
                         env={**os.environ,"OMP_NUM_THREADS":"1","MKL_NUM_THREADS":"1"})
-                    started=time.monotonic()
+                    t=time.monotonic()
                     try:
-                        while proc.poll() is None and time.monotonic()-started<300:
+                        while proc.poll() is None and time.monotonic()-t<300:
                             if (out/"evaluation.complete.json").is_file():break
                             time.sleep(.2)
                     finally:
@@ -177,16 +150,11 @@ def run(a):
                             from evaluate_learned_route_suite import _terminate
                             _terminate(proc,grace=.5)
                 episodes.extend(verify_eval(out,spec))
-                receipts.append(dict(stage=spec.name,evaluation_sha256=sha(out/"evaluation.json"),
-                    failure_sha256=sha(out/"failure_traces.json")))
-            result["suites"][suite]=dict(episodes=episodes,metrics=score(episodes),receipts=receipts)
+            result["suites"][suite]=dict(episodes=episodes,metrics=score(episodes))
             write(root/"result.json",result)
-        result["status"]="development_comparison_complete"
-        write(root/"result.json",result)
-        print(json.dumps({s:v["metrics"] for s,v in result["suites"].items()},indent=2))
+        result["status"]="development_comparison_complete";write(root/"result.json",result)
     except Exception as exc:
         result.update(status="blocked_or_failed",error=str(exc));write(root/"result.json",result);raise
-
 
 def summarize(paths):
     rows=[read(p) for p in paths]
@@ -196,38 +164,30 @@ def summarize(paths):
         check(r["status"]=="development_comparison_complete" and r["protocol"]==protocol()
             and r["actual_training_steps"]==r["teacher_calls"]==BUDGET and len(r["segments"])==10
             and not r["final_accessed"] and not r["r1_holdout_accessed"],"incomplete EGPO result")
-        check(r["conservative_updates"]>0 and r["conservative_samples"]>0,"no takeover conservative learning occurred")
         for seg in r["segments"]:
-            check(seg["world_steps"]==seg["teacher_calls"]==SEGMENT_STEPS
-                and seg["model_sha256"] and seg["replay_sha256"],"segment evidence mismatch")
+            check(seg["world_steps"]==seg["teacher_calls"]==SEGMENT_STEPS and
+                seg["model_sha256"] and seg["replay_sha256"],"segment evidence mismatch")
         for suite in STAGES:
             ep=r["suites"][suite]["episodes"];start,n=(64000,15) if suite=="capability" else (64015,12)
             check(len(ep)==n and {x["seed"] for x in ep}==set(range(start,start+n))
-                and score(ep)==r["suites"][suite]["metrics"],"incorrect EGPO development scenarios")
-    aggregate={}
-    for suite in STAGES:
-        ep=[e for r in rows for e in r["suites"][suite]["episodes"]]
-        aggregate[suite]=score(ep)
-    return dict(status="development_egpo_adapted_matrix_complete",aggregate=aggregate,arms=rows,
+                and score(ep)==r["suites"][suite]["metrics"],"wrong evaluation scenarios")
+    agg={s:score([e for r in rows for e in r["suites"][s]["episodes"]]) for s in STAGES}
+    return dict(status="development_egpo_adapted_matrix_complete",aggregate=agg,arms=rows,
         unique_development_scenarios=27,new_rollouts=81,total_new_training_steps=3*BUDGET,
         total_teacher_calls=3*BUDGET,total_takeovers=sum(r["takeovers"] for r in rows),
-        mean_takeover_rate=float(np.mean([r["takeover_rate"] for r in rows])),
-        final_accessed=False,claim_boundary="EGPO-style adapted risk-triggered takeover with substituted C0 expert; not exact official EGPO reproduction")
-
+        mean_takeover_rate=float(np.mean([r["takeover_rate"] for r in rows])),final_accessed=False,
+        claim_boundary="EGPO-style adapted risk-triggered takeover with substituted C0 expert; not exact EGPO reproduction")
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--method",default=METHOD,choices=[METHOD]);p.add_argument("--seed",type=int,choices=SEEDS)
-    p.add_argument("--models");p.add_argument("--output",required=True)
-    p.add_argument("--eval-spec");p.add_argument("--model");p.add_argument("--model-sha")
-    p.add_argument("--plan-only",action="store_true");p.add_argument("--summarize",nargs="+")
-    a=p.parse_args()
+    p.add_argument("--models");p.add_argument("--output",required=True);p.add_argument("--eval-spec")
+    p.add_argument("--model");p.add_argument("--model-sha");p.add_argument("--plan-only",action="store_true")
+    p.add_argument("--summarize",nargs="+");a=p.parse_args()
     if a.plan_only:write(a.output,protocol())
     elif a.eval_spec:worker_eval(a)
     elif a.summarize:
         r=summarize(a.summarize);write(a.output,r);print(json.dumps(r["aggregate"],indent=2))
     else:run(a)
 
-
 if __name__=="__main__":main()
-

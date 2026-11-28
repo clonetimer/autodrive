@@ -92,7 +92,6 @@ jobs:
           retention-days: 90
           if-no-files-found: warn
   aggregate:
-    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.draft == false
     needs: compare
     if: always() && (github.event_name == 'workflow_dispatch' || github.event.pull_request.draft == false)
     runs-on: ubuntu-latest
