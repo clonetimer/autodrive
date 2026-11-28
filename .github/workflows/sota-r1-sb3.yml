@@ -25,6 +25,7 @@ jobs:
       - run: python -m pytest --noconftest -q tests/test_sota_sb3.py
       - run: python scripts/run_sota_sb3.py --plan-only --output reports/sota_plan.json
   compare:
+    if: github.event_name == 'workflow_dispatch'
     needs: unit
     strategy:
       fail-fast: false
@@ -92,7 +93,7 @@ jobs:
           if-no-files-found: warn
   aggregate:
     needs: compare
-    if: always()
+    if: always() && needs.compare.result != 'skipped'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
