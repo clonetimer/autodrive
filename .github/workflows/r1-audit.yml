@@ -7,6 +7,8 @@ on:
       - 'scripts/run_r1_curriculum.py'
       - 'tests/test_r1_curriculum.py'
       - 'src/scenarios/generator.py'
+      - 'scripts/run_r1_rebuild.py'
+      - 'tests/test_r1_rebuild.py'
       - '.github/workflows/r1-audit.yml'
   workflow_dispatch:
 permissions:
@@ -23,4 +25,4 @@ jobs:
         with:
           python-version: '3.11'
       - run: python -m pip install "numpy>=1.26,<3" "pytest>=8,<9"
-      - run: python -m pytest --noconftest -q tests/test_r1_authority_audit.py tests/test_r1_curriculum.py
+      - run: python -m pytest --noconftest -q tests/test_r1_authority_audit.py tests/test_r1_curriculum.py tests/test_r1_rebuild.py

@@ -152,7 +152,7 @@ def _stage_committed(stage_dir: Path, expected: dict) -> bool:
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--model', required=True)
-    p.add_argument('--split', choices=['validation', 'validation2', 'validation3', 'validation4', 'validation5', 'validation6', 'release5', 'release6', 'release7', 'release8', 'release9', 'release10', 'validation7', 'release11', 'validation8', 'release12', 'validation9', 'release13', 'validation10', 'release14', 'validation11', 'release15', 'validation12', 'release16', 'validation13', 'joint_train', 'validation14', 'longitudinal_train', 'validation15', 'authority_train', 'validation16'], default='validation')
+    p.add_argument('--split', choices=['validation', 'validation2', 'validation3', 'validation4', 'validation5', 'validation6', 'release5', 'release6', 'release7', 'release8', 'release9', 'release10', 'validation7', 'release11', 'validation8', 'release12', 'validation9', 'release13', 'validation10', 'release14', 'validation11', 'release15', 'validation12', 'release16', 'validation13', 'joint_train', 'validation14', 'longitudinal_train', 'validation15', 'authority_train', 'validation16', 'r1_rebuild_dev'], default='validation')
     p.add_argument('--suite', choices=['safety', 'path', 'capability', 'interaction'], default='safety')
     p.add_argument('--seeds-per-stage', type=int, default=10)
     p.add_argument('--focus-stages', default='',
