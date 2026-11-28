@@ -60,7 +60,7 @@ def test_egpo_env_records_training_only_takeover(monkeypatch):
     env.reset()
     obs,reward,terminated,truncated,info=env.step(np.array([.7,.5],np.float32))
     assert terminated and not truncated and info["takeover"] is True
-    assert info["proposal_action"]==[.7,.5] and info["executed_action"]==[-.2,-.3]
+    assert np.allclose(info["proposal_action"],[.7,.5]) and np.allclose(info["executed_action"],[-.2,-.3])
     assert env.teacher_calls==env.total_takeovers==1
     assert env.episodes[-1]["takeover_count"]==1 and env.episodes[-1]["takeover_rate"]==1.
     env.close()
