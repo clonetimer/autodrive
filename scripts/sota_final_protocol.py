@@ -7,7 +7,10 @@ explicitly authorized phase after candidate and analysis freeze.
 from __future__ import annotations
 import argparse
 import json
+import sys
 from pathlib import Path
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
 from src.scenarios.generator import SPLITS, split_seeds, split_seed_block
 
 
