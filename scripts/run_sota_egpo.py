@@ -8,7 +8,6 @@ from r1_authority_audit import sha
 from run_sota_sb3 import ROOT,SEEDS,SEGMENT_STEPS,profile_plan,eval_specs,config,verify_eval,verify_r1
 from run_sota_imitation import STAGE01_JSON_SHA
 from summarize_r1_rebuild import check,score,STAGES
-from src.agents.sota_pid_sac import PIDLagrange
 
 LIMITS=np.array([.05,.05,.04],np.float64)
 PID_CFG=dict(kp=.1,ki=.01,kd=.01,delay=15,alpha_p=.95,alpha_d=.9,maximum=100.)
@@ -53,7 +52,7 @@ def eval_worker(a):
 def run(a):
     import _bootstrap,torch
     from stable_baselines3.common.vec_env import DummyVecEnv
-    from src.agents.sota_pid_sac import CostAwareSAC,CostReplayBuffer
+    from src.agents.sota_pid_sac import CostAwareSAC,CostReplayBuffer,PIDLagrange
     from src.agents.sota_egpo_env import EGPOExpertEnv
     check(a.seed in SEEDS and a.method==METHOD,"invalid arm")
     base,lateral,c0=verify_r1(Path(a.models).resolve(),a.seed)
