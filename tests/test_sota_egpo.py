@@ -110,7 +110,8 @@ def test_protocol_labels_non_exact_adaptation_and_sealed_domains():
     assert p["cost_names"][-1]=="takeover_start"
     assert p["teacher_calls_per_arm"]==32000
     assert p["cost_budgets"]==[.05,.05,.04,2.0]
-    assert p["dev_domain"]==[64000,64399] and p["dev_scenarios_used"]==[64000,64026]\n    assert p["final_reserved"]==[65000,65599]
+    assert p["dev_domain"]==[64000,64399] and p["dev_scenarios_used"]==[64000,64026]
+    assert p["final_reserved"]==[65000,65599]
     assert p["final_accessed"] is False and p["r1_holdout_accessed"] is False
 
 
