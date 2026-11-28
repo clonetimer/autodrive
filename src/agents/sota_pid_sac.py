@@ -232,3 +232,14 @@ class PIDLagrange:
         self.history.append(self.cost_d.copy())
         return dict(error=delta.tolist(),proportional=self.delta_p.tolist(),integral=self.integral.tolist(),
                     derivative=derivative.tolist(),multipliers=self.multipliers.tolist())
+
+
+class EGPOCostReplayBuffer(CostReplayBuffer):
+    """EGPO replay: three driving costs plus takeover-start cost."""
+    def __init__(self, *args, cost_dim: int = 4, **kwargs):
+        super().__init__(*args, cost_dim=cost_dim, **kwargs)
+
+
+class EGPOCostAwareSAC(CostAwareSAC):
+    """Four-cost SAC-PID backbone for the EGPO-style adaptation."""
+    cost_dim = 4
