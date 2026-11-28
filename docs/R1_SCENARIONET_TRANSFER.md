@@ -41,3 +41,19 @@ source recordings or use unverified user-supplied pickles. Only verified
 official example files are accepted by this runner. The original frozen
 v4.2 and R1 formal validation/release domains remain unopened.
 R1-09 larger authorized source/log-disjoint traffic set remains open.
+
+
+## Compatibility failure and repair (2026-11-28)
+First run 46145261091 failed all nine arms at the initial ScenarioEnv reset.
+Failure artifact 15263099376, scenario_0.log: ScenarioDataManager.__init__
+(line 52) attempted self.mapping[None] and raised KeyError: None.
+The project wrapper supplied num_scenarios=-1; inspection of the exact
+uploaded 0.4.3 wheel shows the manager slices the summary using this value
+and inserts None. The old contract test even required the invalid sentinel.
+This is a simulator-integration failure, not a model-driving result.
+Resolve a positive scenario count from the trusted numerical summary and
+mapping (or legacy flat files) before engine construction. Reject empty
+or missing entries and update old unit tests, including NumPy 1.26/2.x
+compatibility for the numerical unpickler. Do not change the three official
+scene hashes, 90-step limit, target speed, model weights, or scoring rules.
+Rerun all nine arms. New real performance is unverified until complete.

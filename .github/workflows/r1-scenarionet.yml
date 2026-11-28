@@ -4,6 +4,10 @@ on:
     paths:
       - 'scripts/run_r1_scenarionet.py'
       - 'tests/test_r1_scenarionet.py'
+      - 'src/envs/metadrive_wrapper.py'
+      - 'src/datasets/scenarionet_inspect.py'
+      - 'tests/test_v22_metadrive_contract.py'
+      - 'tests/test_v22_scenarionet.py'
       - '.github/workflows/r1-scenarionet.yml'
   workflow_dispatch:
 permissions:
@@ -55,7 +59,7 @@ jobs:
           save_json(inventory, "reports/r1_runtime/assets.json")
           PY
       - name: Dataset and protocol contracts
-        run: python -m pytest --noconftest -q tests/test_r1_scenarionet.py
+        run: python -m pytest --noconftest -q tests/test_r1_scenarionet.py tests/test_v22_metadrive_contract.py tests/test_v22_scenarionet.py
       - uses: actions/download-artifact@v4
         with:
           name: r1-rebuilt-baseline-46129461060-${{ matrix.seed }}

@@ -84,7 +84,11 @@ def simulator_config(config: EnvConfig) -> dict:
         for key in ('map', 'traffic_density', 'start_seed', 'out_of_road_done'):
             result.pop(key)
         # ScenarioEnv rejects unknown keys and uses its own off-road termination.
-        result.update(data_directory=str(Path(config.dataset).resolve()), num_scenarios=-1,
+        # 0.4.3 has no -1/all-scenes sentinel in ScenarioDataManager.
+        # Resolve an actual positive index count before creating the engine.
+        from src.datasets.scenarionet_inspect import scenario_index_count
+        count = scenario_index_count(config.dataset)
+        result.update(data_directory=str(Path(config.dataset).resolve()), num_scenarios=count,
             crash_vehicle_done=True, crash_object_done=True, crash_human_done=True,
             start_scenario_index=0, reactive_traffic=False)
     elif config.num_agents > 1:
