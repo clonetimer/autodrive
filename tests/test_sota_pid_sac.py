@@ -24,7 +24,7 @@ def test_pid_matches_smoothed_omnisafe_update_and_integral_control():
     assert np.allclose(p.multipliers,expected)
     i=IntegralLagrange(LIMITS,lr=.035)
     i.update(c)
-    assert np.allclose(i.multipliers,.035*delta.clip(min=-1e9))
+    assert np.allclose(i.multipliers,.035*np.maximum(delta,0))
 
 
 def test_cost_replay_buffer_roundtrip_and_shape():

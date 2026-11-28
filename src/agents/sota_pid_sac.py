@@ -95,6 +95,7 @@ class CostAwareSAC(SAC):
     def _get_torch_save_params(self):
         state_dicts,variables=super()._get_torch_save_params()
         state_dicts.extend(["cost_critic","cost_critic_target","cost_critic_optimizer"])
+        variables.append("cost_multipliers")
         return state_dicts,variables
 
     def set_cost_multipliers(self,values):
