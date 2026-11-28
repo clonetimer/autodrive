@@ -56,9 +56,20 @@ class EGPOExpertEnv(SotaGymEnv):
         snapshot = self.env._last_snapshots["agent0"]
         # The trigger must inspect the learner proposal, not the expert action.
         student_decision = self.trigger_supervisor.decide(proposal, snapshot)
-        expert_decision = self.teacher_supervisor.decide(expert, snapshot)
         takeover = bool(student_decision.intervened)
-        executed = np.asarray(expert_decision.applied if takeover else proposal, np.float32)
+        if takeover:
+            # Advance the expert filter's state only while its action is
+            # actually executed; do not evolve a counterfactual filter state.
+            expert_decision = self.teacher_supervisor.decide(expert, snapshot)
+            expert_applied = np.asarray(expert_decision.applied, np.float32)
+            expert_filter_intervened = bool(expert_decision.intervened)
+            expert_filter_reason = expert_decision.reason
+        else:
+            self.teacher_supervisor.reset()
+            expert_applied = expert.copy()
+            expert_filter_intervened = False
+            expert_filter_reason = "not_executed"
+        executed = expert_applied if takeover else proposal
         takeover_start = bool(takeover and not self._was_takeover)
         self._was_takeover = takeover
 
@@ -70,7 +81,7 @@ class EGPOExpertEnv(SotaGymEnv):
         if takeover_start:
             self.total_takeover_starts += 1
             self.episode_takeover_starts += 1
-        if expert_decision.intervened:
+        if expert_filter_intervened:
             self.total_expert_filter_interventions += 1
             self.episode_expert_filter_interventions += 1
 
@@ -81,12 +92,12 @@ class EGPOExpertEnv(SotaGymEnv):
             takeover_start=takeover_start,
             proposal_action=proposal.tolist(),
             expert_action=expert.tolist(),
-            expert_executed_action=expert_decision.applied.tolist(),
+            expert_executed_action=expert_applied.tolist(),
             executed_action=executed.tolist(),
             takeover_cost=takeover_cost,
             takeover_reason=student_decision.reason if takeover else "none",
-            expert_filter_intervened=bool(expert_decision.intervened),
-            expert_filter_reason=expert_decision.reason,
+            expert_filter_intervened=expert_filter_intervened,
+            expert_filter_reason=expert_filter_reason,
         ))
         self.current_state = obs.copy()
         if terminated or truncated:

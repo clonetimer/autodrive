@@ -37,7 +37,7 @@ class FakeBackend:
             "route_assist_intervention":False,"applied_action":a,"progress":.01,
             "collision":False,"out_of_road":False,"success":False,"route_completion":.1,
             "risk":{"front_risk":0.,"rear_risk":0.,"ttc_s":None}}
-        return {"agent0":np.zeros(62,np.float32)},{"agent0":0.},{"agent0":self.t==1},{"agent0":False},{"agent0":info}
+        return {"agent0":np.zeros(62,np.float32)},{"agent0":0.},{"agent0":self.t==2},{"agent0":False},{"agent0":info}
     def close(self):pass
 
 
@@ -48,9 +48,10 @@ def test_egpo_env_records_training_only_takeover(monkeypatch):
         def reset(self):pass
         def predict(self,state,deterministic=True):return np.array([.2,.3],np.float32)
     class Supervisor:
-        def __init__(self,**kw):pass
-        def reset(self):pass
+        def __init__(self,**kw):self.calls=0
+        def reset(self):self.calls=0
         def decide(self,action,snapshot):
+            self.calls+=1
             applied=np.asarray(action,np.float32).copy()
             intervened=bool(applied[1]>.4)
             if intervened:applied[1]=0.0
@@ -62,14 +63,18 @@ def test_egpo_env_records_training_only_takeover(monkeypatch):
         neighbors=6,num_agents=1,dataset=None,safety_supervisor=False,route_assist=False)
     env=EGPOExpertEnv(cfg,[61000],4,"base","curve","c0",backend_factory=lambda c:FakeBackend(c))
     env.reset()
+    _,_,terminated,truncated,first=env.step(np.array([.7,.2],np.float32))
+    assert not terminated and not truncated and first["takeover"] is False
+    assert env.teacher_supervisor.calls==0
     obs,reward,terminated,truncated,info=env.step(np.array([.7,.5],np.float32))
     assert terminated and not truncated and info["takeover"] is True
     assert np.allclose(info["proposal_action"],[.7,.5]) and np.allclose(info["expert_action"],[.2,.3])
     assert np.allclose(info["executed_action"],[.2,.3])
     assert info["expert_filter_intervened"] is False and info["takeover_start"] is True
     assert info["takeover_cost"]==1.0 and len(info["costs"])==4
-    assert env.teacher_calls==env.total_takeovers==env.total_takeover_starts==1
-    assert env.episodes[-1]["takeover_count"]==1 and env.episodes[-1]["takeover_rate"]==1.
+    assert env.teacher_supervisor.calls==1
+    assert env.teacher_calls==2 and env.total_takeovers==env.total_takeover_starts==1
+    assert env.episodes[-1]["takeover_count"]==1 and env.episodes[-1]["takeover_rate"]==.5
     assert env.episodes[-1]["costs"][3]==1.0 and env.episodes[-1]["takeover_cost"]==1.0
     env.close()
 
