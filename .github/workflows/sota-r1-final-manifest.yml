@@ -1,0 +1,25 @@
+name: SOTA-R1 sealed final manifest (plan only)
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - 'scripts/sota_final_protocol.py'
+      - 'tests/test_sota_final_protocol.py'
+      - 'docs/SOTA_R1_FINAL_EVALUATION_PROTOCOL.md'
+      - '.github/workflows/sota-r1-final-manifest.yml'
+permissions:
+  contents: read
+jobs:
+  plan-only:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install "numpy>=1.26,<3" "pytest>=8,<9" PyYAML
+      - run: python -m pytest --noconftest -q tests/test_sota_final_protocol.py
+      - run: python scripts/sota_final_protocol.py --plan-only --output reports/sota_final_manifest.json
