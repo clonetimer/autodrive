@@ -40,3 +40,25 @@ the uploaded archives. Checkpoints and evidence are stored as CI artifacts
 (90-day retention); download and archive externally to avoid another lost baseline.
 No native fallback. The workflow is a real execution attempt, not a test result
 until the completed report and logs are inspected.
+
+## Pilot execution receipt (2026-11-28)
+- Actions run 46128977434, source PR head 8ffd640; real MetaDrive job passed.
+- Artifact 15257226937, SHA-256 806a80542702afb8d2cb7c45cdef1004665bc736c85465cb59a6f324ecd99726,
+  downloaded and ZIP CRC checked; all three checkpoint hashes independently verified.
+- 40 real doctor steps, 2048 actual PPO world steps, parameter L1 change 26.431496,
+  500 capability transitions / 5 scenarios and 240 curve transitions.
+- Raw development results: base vs base+curve, capability success 0/5 vs 0/5,
+  interaction success 0/4 vs 0/4; all 18 policy rollouts off-road, zero collisions.
+  Mean route completion: capability 0.2187486 vs 0.2645222, interaction
+  0.1809545 vs 0.2781546. The pilot is not a usable driving baseline.
+- Research workflow now uses three independent source seeds, each 32768 PPO
+  steps, 30 capability collection scenarios, 12 curve collection scenarios;
+  same 15 capability and 12 interaction development scenarios for paired
+  comparisons across models and lineages. This is 27 unique scenario IDs,
+  not 81 independent scenarios. All lineages reported, no best-seed cherry-picking.
+- New summary audits frozen checkpoint hashes, runtime-assist flags, complete
+  stage markers, and paired episode counts. CI success only establishes that
+  the experiment ran and was audited, not that performance is adequate.
+- Next: recover route tracking on the development domain before proceeding
+  with curriculum and risk-aware improvements. Historical v4.2 and R1 holdouts
+  remain unopened; do not promote a weak rebuilt pilot.

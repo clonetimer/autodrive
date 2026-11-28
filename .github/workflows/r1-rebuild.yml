@@ -4,6 +4,7 @@ on:
     paths:
       - '.github/workflows/r1-rebuild.yml'
       - 'scripts/run_r1_rebuild.py'
+      - 'scripts/summarize_r1_rebuild.py'
       - 'scripts/train_curve_route_adapter.py'
       - 'scripts/evaluate_learned_route_suite.py'
       - 'src/scenarios/generator.py'
@@ -23,6 +24,10 @@ permissions:
   contents: read
 jobs:
   real-metadrive:
+    strategy:
+      fail-fast: false
+      matrix:
+        seed: ${{ fromJSON(github.event_name == 'workflow_dispatch' && format('[{0}]', inputs.seed) || '[101,202,303]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 120
     env:
@@ -62,16 +67,39 @@ jobs:
           PY
       - name: Run true simulator and rebuild baseline
         env:
-          REBUILD_MODE: ${{ inputs.mode || 'pilot' }}
-          REBUILD_SEED: ${{ inputs.seed || '101' }}
+          REBUILD_MODE: ${{ github.event_name == 'pull_request' && 'research' || inputs.mode }}
+          REBUILD_SEED: ${{ matrix.seed }}
         run: python scripts/run_r1_rebuild.py --mode "$REBUILD_MODE" --seed "$REBUILD_SEED" --output experiments/r1_rebuild --execute
+      - name: Audit actual raw driving metrics and model hashes
+        run: python scripts/summarize_r1_rebuild.py experiments/r1_rebuild --output reports/r1_runtime/baseline_summary.json
       - name: Preserve evidence and new weights even on failure
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: r1-rebuilt-baseline-${{ github.run_id }}
+          name: r1-rebuilt-baseline-${{ github.run_id }}-${{ matrix.seed }}
           path: |
             reports/r1_runtime/
             experiments/r1_rebuild/
           retention-days: 90
           if-no-files-found: warn
+  aggregate:
+    needs: real-metadrive
+    if: always() && github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: r1-rebuilt-baseline-${{ github.run_id }}-*
+          path: r1_artifacts
+      - name: Audit all three research lineages
+        run: python scripts/summarize_r1_rebuild.py r1_artifacts/*/experiments/r1_rebuild --require-matrix --output reports/r1_matrix.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r1-matrix-summary-${{ github.run_id }}
+          path: reports/r1_matrix.json
+          retention-days: 90
