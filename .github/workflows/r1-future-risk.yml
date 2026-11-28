@@ -1,0 +1,113 @@
+name: R1 explicit future risk ablation
+on:
+  pull_request:
+    paths:
+      - 'src/navigation/r1_future_risk.py'
+      - 'src/agents/r1_future_risk_fit.py'
+      - 'scripts/run_r1_future_risk.py'
+      - 'tests/test_r1_future_risk.py'
+      - '.github/workflows/r1-future-risk.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  compare:
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        seed: [101,202,303]
+        arm: [F,FC]
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install verified MetaDrive wheel and CPU dependencies
+        run: |
+          mkdir -p external/r1-inputs
+          python -m pip install --upgrade pip wheel setuptools
+          python -m pip download --only-binary=:all: --no-deps --dest external/r1-inputs metadrive-simulator==0.4.3
+          echo 'c6f8a42baac939a0af53a8e1cd9d48ec2bf0051917e7c19083e156a6506493d9  external/r1-inputs/metadrive_simulator-0.4.3-py3-none-any.whl' | sha256sum -c -
+          python -m pip install --index-url https://download.pytorch.org/whl/cpu torch==2.5.1
+          python -m pip install numpy==1.26.4 opencv-python==4.10.0.84 gymnasium==1.2.3 PyYAML pillow packaging pettingzoo tensorboard pytest external/r1-inputs/metadrive_simulator-0.4.3-py3-none-any.whl
+          python -m pip check
+          mkdir -p reports/r1_runtime
+          python -m pip freeze > reports/r1_runtime/pip-freeze.txt
+      - name: Verify and stage matching public assets
+        run: |
+          curl --fail --location --retry 3 --output external/r1-inputs/assets.zip https://github.com/metadriverse/metadrive/releases/download/MetaDrive-0.4.3/assets.zip
+          echo '4f0da9f5143a1258131c5b55f77bdf170c0f9bce8a9f18dd41b3678df779eac9  external/r1-inputs/assets.zip' | sha256sum -c -
+          python - <<'PY'
+          import importlib.util, pathlib, zipfile
+          from src.utils.metadrive_assets import asset_inventory
+          from src.utils.logger import save_json
+          from src.datasets.download import safe_extract_zip
+          p = pathlib.Path("external/r1-inputs/assets.zip")
+          inventory = asset_inventory(p, "0.4.3")
+          target = pathlib.Path(importlib.util.find_spec("metadrive").origin).parent
+          safe_extract_zip(p, target)
+          assert (target / "assets/version.txt").read_text().strip() == "0.4.3"
+          save_json(inventory, "reports/r1_runtime/assets.json")
+          PY
+      - name: Architecture contract tests
+        run: python -m pytest --noconftest -q tests/test_r1_future_risk.py
+      - uses: actions/download-artifact@v4
+        with:
+          name: r1-rebuilt-baseline-46129461060-${{ matrix.seed }}
+          run-id: 46129461060
+          github-token: ${{ github.token }}
+          path: baseline_archive
+      - uses: actions/download-artifact@v4
+        with:
+          name: r1-curriculum-46131274369-${{ matrix.seed }}-mixed
+          run-id: 46131274369
+          github-token: ${{ github.token }}
+          path: mixed_archive
+      - uses: actions/download-artifact@v4
+        with:
+          name: r1-temporal-46134868419-${{ matrix.seed }}-C0
+          run-id: 46134868419
+          github-token: ${{ github.token }}
+          path: c0_archive
+      - name: Fixed-data forecast supervision and real raw closed-loop evaluation
+        env:
+          LINEAGE: ${{ matrix.seed }}
+          ARM: ${{ matrix.arm }}
+        run: python scripts/run_r1_future_risk.py --baseline baseline_archive/experiments/r1_rebuild --mixed mixed_archive/experiments/r1_compare --c0-root c0_archive/experiments/r1_temporal --seed "$LINEAGE" --arm "$ARM" --output experiments/r1_future
+      - name: Preserve evidence and weights
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: r1-future-${{ github.run_id }}-${{ matrix.seed }}-${{ matrix.arm }}
+          path: |
+            reports/r1_runtime/
+            experiments/r1_future/
+          retention-days: 90
+          if-no-files-found: warn
+  aggregate:
+    needs: compare
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: r1-future-${{ github.run_id }}-*
+          path: future_artifacts
+      - run: python scripts/run_r1_future_risk.py --summarize future_artifacts/*/experiments/r1_future/result.json --output reports/r1_future_matrix.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r1-future-matrix-${{ github.run_id }}
+          path: reports/r1_future_matrix.json
+          retention-days: 90
