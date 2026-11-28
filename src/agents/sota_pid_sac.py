@@ -35,7 +35,9 @@ class CostReplayBuffer(ReplayBuffer):
         self.costs=np.zeros((self.buffer_size,self.n_envs,cost_dim),dtype=np.float32)
 
     def add(self,obs,next_obs,action,reward,done,infos):
-        costs=np.asarray([i.get("costs") for i in infos],dtype=np.float32)
+        if any("costs" not in i for i in infos):
+            raise ValueError("missing per-transition costs")
+        costs=np.asarray([i["costs"] for i in infos],dtype=np.float32)
         if costs.shape!=(self.n_envs,self.cost_dim) or not np.isfinite(costs).all() or (costs<0).any():
             raise ValueError("each real transition must include a finite nonnegative cost vector")
         self.costs[self.pos]=costs
