@@ -83,3 +83,12 @@ def test_legacy_dataset_has_positive_count(tmp_path):
     for name in ('0.pkl', '1.pkl', 'notes.pkl'):
         (tmp_path / name).write_bytes(pickle.dumps({}))
     assert simulator_config(EnvConfig(backend='metadrive', dataset=str(tmp_path)))['num_scenarios'] == 2
+
+
+def test_summary_with_numeric_metadata_uses_real_numpy_modules(tmp_path):
+    name = 'sd_a.pkl'
+    (tmp_path / name).write_bytes(pickle.dumps({}))
+    (tmp_path / 'dataset_summary.pkl').write_bytes(
+        pickle.dumps({name: {'ts': np.arange(91, dtype=np.float64)*.1,
+                              'length': np.int64(91)}}, protocol=4))
+    assert simulator_config(EnvConfig(backend='metadrive', dataset=str(tmp_path)))['num_scenarios'] == 1

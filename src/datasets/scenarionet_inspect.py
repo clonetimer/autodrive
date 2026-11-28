@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from collections import Counter, defaultdict
 import io
+from importlib import import_module
 from pathlib import Path
 import pickle
 import numpy as np
@@ -16,19 +17,24 @@ from src.utils.logger import sha256
 
 class NumericalScenarioUnpickler(pickle.Unpickler):
     def find_class(self, module, name):
-        # NumPy 1.26 exposes core; NumPy 2.x uses _core.
-        core = getattr(np, '_core', None)
-        if core is None:
-            core = np.core
+        # In NumPy 1.26 a partial numpy._core namespace can exist without
+        # multiarray or numeric. Import the actual submodules, not attributes
+        # on that namespace. Resolve only these two trusted numerical modules.
+        try:
+            multiarray = import_module('numpy._core.multiarray')
+            numeric = import_module('numpy._core.numeric')
+        except ImportError:
+            multiarray = import_module('numpy.core.multiarray')
+            numeric = import_module('numpy.core.numeric')
         permitted = {
             ('numpy', 'ndarray'): np.ndarray,
             ('numpy', 'dtype'): np.dtype,
-            ('numpy.core.multiarray', '_reconstruct'): core.multiarray._reconstruct,
-            ('numpy._core.multiarray', '_reconstruct'): core.multiarray._reconstruct,
-            ('numpy.core.multiarray', 'scalar'): core.multiarray.scalar,
-            ('numpy._core.multiarray', 'scalar'): core.multiarray.scalar,
-            ('numpy.core.numeric', '_frombuffer'): core.numeric._frombuffer,
-            ('numpy._core.numeric', '_frombuffer'): core.numeric._frombuffer,
+            ('numpy.core.multiarray', '_reconstruct'): multiarray._reconstruct,
+            ('numpy._core.multiarray', '_reconstruct'): multiarray._reconstruct,
+            ('numpy.core.multiarray', 'scalar'): multiarray.scalar,
+            ('numpy._core.multiarray', 'scalar'): multiarray.scalar,
+            ('numpy.core.numeric', '_frombuffer'): numeric._frombuffer,
+            ('numpy._core.numeric', '_frombuffer'): numeric._frombuffer,
             ('collections', 'defaultdict'): defaultdict,
             ('builtins', 'int'): int,
             ('builtins', 'set'): set,
