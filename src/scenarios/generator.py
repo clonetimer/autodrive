@@ -105,6 +105,10 @@ SPLITS = {
     'r1_rebuild_bc': (55000, 55999),
     'r1_rebuild_curve': (56000, 56999),
     'r1_rebuild_dev': (57000, 57399),
+    # SOTA-R1 domains. No access to the consumed R1 validation or sealed release.
+    'sota_train': (61000, 63999),
+    'sota_dev': (64000, 64399),
+    'sota_final': (65000, 65599),
 }
 
 
