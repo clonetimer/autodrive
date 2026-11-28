@@ -53,3 +53,22 @@ def test_reward_and_cost_first_event():
 
 def test_incomplete_matrix_rejected():
     with pytest.raises(ValueError,match="12"):m.summarize([])
+
+
+@pytest.mark.parametrize("budget", [100000, 200000])
+def test_extended_budget_contract(budget):
+    original=m.protocol()
+    try:
+        m.configure_budget(budget)
+        p=m.protocol()
+        assert p["planned_budget"]==budget
+        assert p["methods"]==["ppo","sac","td3"]
+        assert p["final_reserved"]==[65000,65599]
+        assert p["dev_scenarios_used"]==[64000,64026]
+        assert all(sum(m.profile_plan(seed,i)["steps"] for i in range(10))==budget for seed in m.SEEDS)
+        assert m.SEGMENT_STEPS%200==0
+        with pytest.raises(ValueError,match="9"):m.summarize([])
+        with pytest.raises(ValueError):m.configure_budget(100001)
+    finally:
+        m.configure_budget(32000)
+    assert m.protocol()==original
