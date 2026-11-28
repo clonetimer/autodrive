@@ -22,6 +22,21 @@ SEEDS=(101,202,303)
 ORDER=(0,5,1,6,2,7,3,8,4,9)
 SEGMENT_STEPS=3200
 BUDGET=32000
+BUDGETS=(32000,100000,200000)
+
+
+def configure_budget(budget):
+    """Independent from-scratch budget arms; the legacy 32k receipt stays unchanged."""
+    global BUDGET,SEGMENT_STEPS
+    check(budget in BUDGETS,"unregistered training budget")
+    BUDGET=budget
+    SEGMENT_STEPS=budget//len(ORDER)
+    check(SEGMENT_STEPS*len(ORDER)==budget and SEGMENT_STEPS%200==0,"invalid PPO rollout budget")
+
+
+def active_methods():
+    return METHODS if BUDGET==32000 else METHODS[:-1]
+
 # Count actual archived collections once; these are not matched-budget runs.
 R1_EXPOSURE={101:[32768,8577,4962,133501],202:[32768,8577,4971,131361],303:[32768,8577,5024,131244]}
 
@@ -36,7 +51,7 @@ def profile_plan(seed,j):
 
 
 def protocol():
-    return dict(schema="sota_r1_sb3_v1",methods=list(METHODS),seeds=list(SEEDS),sb3="2.7.1",
+    p=dict(schema="sota_r1_sb3_v1",methods=list(active_methods()),seeds=list(SEEDS),sb3="2.7.1",
         state_schema=4,state_dim=62,action_dim=2,dt=.1,substeps=5,
         train_domain=[61000,63999],dev_domain=[64000,64026],
         final_reserved=[65000,65314],final_accessed=False,
@@ -52,6 +67,11 @@ def protocol():
             ppo=dict(n_steps=200,batch_size=100,n_epochs=5),
             offpolicy=dict(buffer_size=200000,learning_starts=1000,batch_size=128,train_freq=1,gradient_steps=1,tau=.005),
             td3_action_noise_std=.1))
+    if BUDGET!=32000:
+        p.update(schema="sota_r1_sb3_budget_v2",dev_domain=[64000,64399],dev_scenarios_used=[64000,64026],
+            final_reserved=[65000,65599],initialization="independent from scratch at each budget; not a continuation of 32k",
+            r1_comparison="reuse prior frozen reference receipt, no duplicate evaluation")
+    return p
 
 
 def eval_specs():
@@ -199,7 +219,7 @@ def verify_eval(out,spec):
 def run(a):
     import _bootstrap
     from evaluate_learned_route_suite import _terminate
-    check(a.seed in SEEDS and a.method in METHODS,"invalid arm")
+    check(a.seed in SEEDS and a.method in active_methods(),"invalid arm")
     root=Path(a.output).resolve()
     check(not root.exists() or not any(root.iterdir()),"choose empty output")
     root.mkdir(parents=True,exist_ok=True)
@@ -222,7 +242,7 @@ def run(a):
             for j in range(10):
                 out=root/f"segment_{j:02d}"
                 cmd=[sys.executable,str(Path(__file__).resolve()),"--train-worker","--seed",str(a.seed),
-                    "--method",a.method,"--segment",str(j),"--output",str(out)]
+                    "--method",a.method,"--segment",str(j),"--output",str(out),"--budget",str(BUDGET)]
                 if previous:cmd+=["--previous",str(previous)]
                 with (root/f"segment_{j:02d}.log").open("w",encoding="utf-8") as log:
                     subprocess.run(cmd,cwd=ROOT,stdout=log,stderr=subprocess.STDOUT,check=True,timeout=1200)
@@ -275,7 +295,9 @@ def run(a):
 
 def summarize(paths):
     rows=[read(p) for p in paths]
-    check(len(rows)==12 and {(r["method"],r["seed"]) for r in rows}=={(m,s) for m in METHODS for s in SEEDS},"all 12 arms required")
+    methods=active_methods()
+    expected=len(methods)*len(SEEDS)
+    check(len(rows)==expected and {(r["method"],r["seed"]) for r in rows}=={(m,s) for m in methods for s in SEEDS},f"all {expected} arms required")
     for r in rows:
         check(r["status"]=="development_comparison_complete" and r["protocol"]==protocol()
               and not r["final_accessed"] and not r["r1_holdout_accessed"],"incomplete or contaminated arm")
@@ -290,7 +312,7 @@ def summarize(paths):
             check(len(eps)==n and {e["seed"] for e in eps}==set(range(start,start+n))
                   and score(eps)==r["suites"][suite]["metrics"],"wrong development episode set")
     agg={}
-    for m in METHODS:
+    for m in methods:
         agg[m]={}
         for s in STAGES:
             eps=[e for r in rows if r["method"]==m for e in r["suites"][s]["episodes"]]
@@ -298,18 +320,19 @@ def summarize(paths):
             for key in ("jerk_rms_mps3","stall_time_fraction","inference_p95_ms"):
                 agg[m][s]["mean_episode_"+key]=statistics.fmean(e[key] for e in eps)
     return dict(status="development_matrix_complete",aggregate=agg,arms=rows,unique_development_scenarios=27,
-        rollouts=324,total_new_training_steps=9*BUDGET,final_accessed=False,
-        claim_boundary="classic RL baselines at 32k, R1 is historical-budget reference; not final SOTA comparison")
+        rollouts=expected*27,total_new_training_steps=9*BUDGET,final_accessed=False,
+        claim_boundary=("classic RL baselines at 32k, R1 is historical-budget reference; not final SOTA comparison" if BUDGET==32000 else f"classic RL baselines at {BUDGET} from scratch; no final SOTA evaluation"))
 
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--method",choices=METHODS);p.add_argument("--seed",type=int,choices=SEEDS)
-    p.add_argument("--output",required=True);p.add_argument("--models")
+    p.add_argument("--output",required=True);p.add_argument("--models");p.add_argument("--budget",type=int,choices=BUDGETS,default=32000)
     p.add_argument("--train-worker",action="store_true");p.add_argument("--segment",type=int)
     p.add_argument("--previous");p.add_argument("--eval-spec");p.add_argument("--model");p.add_argument("--model-sha")
     p.add_argument("--plan-only",action="store_true");p.add_argument("--summarize",nargs="+")
     a=p.parse_args()
+    configure_budget(a.budget)
     if a.plan_only:write(a.output,protocol())
     elif a.train_worker:train_worker(a)
     elif a.eval_spec:eval_worker(a)
