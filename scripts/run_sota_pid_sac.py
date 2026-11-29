@@ -12,13 +12,24 @@ from summarize_r1_rebuild import check,score,STAGES
 METHODS=("sac_lag","sac_pid")
 LIMITS=np.array([.05,.05,.04],np.float64)
 BUDGET=32000
+BUDGETS=(32000,100000,200000)
 COST_NAMES=("collision","offroad","near_conflict")
 COST_CONTROLLER=dict(kp=.1,ki=.01,kd=.01,delay=15,alpha_p=.95,alpha_d=.9,maximum=100.)
 LAGRANGE_LR=.035
 
 
+def configure_budget(budget):
+    """Select a predeclared independent rung and synchronize shared profile plans."""
+    import run_sota_sb3 as shared
+    global BUDGET, SEGMENT_STEPS
+    check(budget in BUDGETS,"unregistered safe RL budget")
+    shared.configure_budget(budget)
+    BUDGET, SEGMENT_STEPS = shared.BUDGET, shared.SEGMENT_STEPS
+    check(10*SEGMENT_STEPS==BUDGET,"incorrect profile allocation")
+
+
 def protocol():
-    return dict(schema="sota_r1_pid_sac_v1",methods=list(METHODS),seeds=list(SEEDS),
+    p = dict(schema="sota_r1_pid_sac_v1",methods=list(METHODS),seeds=list(SEEDS),
         sb3="2.7.1",metadrive="0.4.3",state_schema=4,state_dim=62,action_dim=2,dt=.1,substeps=5,
         train_domain=[61000,63999],dev_domain=[64000,64026],final_reserved=[65000,65314],
         planned_budget=BUDGET,planned_budget_ladder=[32000,100000,200000],
@@ -31,6 +42,13 @@ def protocol():
         sac=dict(buffer_size=200000,learning_starts=1000,batch_size=128,train_freq=1,gradient_steps=1,tau=.005),
         teacher_calls=0,runtime_assists=False,prior_matrix_sha256=STAGE01_JSON_SHA,
         final_accessed=False,r1_holdout_accessed=False)
+    if BUDGET != 32000:
+        p.update(schema="sota_r1_pid_sac_budget_v2",
+            final_reserved=[65000,65599], initialization="independent from scratch at each rung",
+            train_plans={str(seed):[profile_plan(seed,j) for j in range(10)] for seed in SEEDS},
+            segment_steps=SEGMENT_STEPS, planned_budget_ladder=list(BUDGETS),
+            prior_comparison="historical 32k reference only; not matched-budget evidence")
+    return p
 
 
 class Controller:
@@ -201,7 +219,8 @@ def summarize(paths,prior):
             "incomplete or contaminated PID-SAC arm")
         for j,seg in enumerate(r["segments"]):
             check(seg["world_steps"]==SEGMENT_STEPS and seg["cumulative_steps"]==(j+1)*SEGMENT_STEPS
-                and seg["model_sha256"] and seg["replay_sha256"] and seg["actor_change_l1"]>0
+                and seg["profile"]==profile_plan(r["seed"],j) and seg["replay_size"]==seg["cumulative_steps"]
+                and seg["optimizer_updates"]>0 and seg["model_sha256"] and seg["replay_sha256"] and seg["actor_change_l1"]>0
                 and seg["cost_critic_change_l1"]>0,"segment training evidence invalid")
         for suite in STAGES:
             ep=r["suites"][suite]["episodes"];start,n=(64000,15) if suite=="capability" else (64015,12)
@@ -225,7 +244,9 @@ def main():
     p.add_argument("--models");p.add_argument("--output",required=True)
     p.add_argument("--eval-spec");p.add_argument("--model");p.add_argument("--model-sha")
     p.add_argument("--plan-only",action="store_true");p.add_argument("--summarize",nargs="+");p.add_argument("--prior")
+    p.add_argument("--budget",type=int,choices=BUDGETS,default=32000)
     a=p.parse_args()
+    configure_budget(a.budget)
     if a.plan_only:write(a.output,protocol())
     elif a.eval_spec:worker_eval(a)
     elif a.summarize:

@@ -13,6 +13,7 @@ from summarize_r1_rebuild import check,score,STAGES
 LIMITS=np.array([.05,.05,.04,2.0],np.float64)
 PID_CFG=dict(kp=.1,ki=.01,kd=.01,delay=15,alpha_p=.95,alpha_d=.9,maximum=100.)
 BUDGET=32000
+BUDGETS=(32000,100000,200000)
 ALPHA=3.0
 METHOD="egpo_adapted"
 
@@ -25,8 +26,18 @@ def verify_c0(models,seed):
     check(tuple(sha(x) for x in files)==(*PAIRS[seed],C0_HASH[seed]),"frozen C0 teacher hash mismatch")
     return files
 
+def configure_budget(budget):
+    """Select a predeclared independent rung and synchronize shared profile plans."""
+    import run_sota_sb3 as shared
+    global BUDGET, SEGMENT_STEPS
+    check(budget in BUDGETS,"unregistered safe RL budget")
+    shared.configure_budget(budget)
+    BUDGET, SEGMENT_STEPS = shared.BUDGET, shared.SEGMENT_STEPS
+    check(10*SEGMENT_STEPS==BUDGET,"incorrect profile allocation")
+
+
 def protocol():
-    return dict(schema="sota_r1_egpo_adapted_v2",method=METHOD,seeds=list(SEEDS),
+    p = dict(schema="sota_r1_egpo_adapted_v2",method=METHOD,seeds=list(SEEDS),
         source_repository="https://github.com/decisionforce/EGPO",source_license="MIT",
         original_stack=dict(python="3.7",metadrive="0.2.3",gym="0.19.0",ray="1.0.0",tensorflow="2.3.1"),
         adaptation=dict(expert="frozen R1 C0 teacher",takeover_trigger="shadow SafetySupervisor would intervene on learner proposal",
@@ -42,6 +53,13 @@ def protocol():
         reward="10*route_progress + 2*success - 2*first_collision - 2*first_offroad - .002/step",
         runtime_teacher_or_supervisor=False,final_accessed=False,r1_holdout_accessed=False,
         prior_stage01_matrix_sha256=STAGE01_JSON_SHA)
+    if BUDGET != 32000:
+        p.update(schema="sota_r1_egpo_adapted_budget_v3",
+            final_reserved=[65000,65599], initialization="independent from scratch at each rung",
+            train_plans={str(seed):[profile_plan(seed,j) for j in range(10)] for seed in SEEDS},
+            segment_steps=SEGMENT_STEPS, planned_budget_ladder=list(BUDGETS),
+            prior_comparison="historical 32k reference only; not matched-budget evidence")
+    return p
 
 def eval_worker(a):
     import _bootstrap
@@ -218,9 +236,12 @@ def summarize(paths):
             and r["smoke"]["status"]=="passed" and r["smoke"]["world_steps"]==r["smoke"]["teacher_calls"]==400
             and r["smoke"]["reused"] is False and r["smoke"]["cost_dim"]==4 and r["takeover_starts"]>0
             and not r["final_accessed"] and not r["r1_holdout_accessed"],"incomplete EGPO result")
-        for seg in r["segments"]:
+        for j,seg in enumerate(r["segments"]):
             check(seg["world_steps"]==seg["teacher_calls"]==SEGMENT_STEPS and
-                seg["model_sha256"] and seg["replay_sha256"],"segment evidence mismatch")
+                seg["cumulative_steps"]==(j+1)*SEGMENT_STEPS and seg["replay_size"]==seg["cumulative_steps"]
+                and seg["profile"]==profile_plan(r["seed"],j) and seg["optimizer_updates"]>0
+                and seg["actor_change_l1"]>0 and seg["cost_critic_change_l1"]>0
+                and seg["model_sha256"] and seg["replay_sha256"],"segment evidence mismatch")
         for suite in STAGES:
             ep=r["suites"][suite]["episodes"];start,n=(64000,15) if suite=="capability" else (64015,12)
             check(len(ep)==n and {x["seed"] for x in ep}==set(range(start,start+n))
@@ -239,7 +260,9 @@ def main():
     p.add_argument("--method",default=METHOD,choices=[METHOD]);p.add_argument("--seed",type=int,choices=SEEDS)
     p.add_argument("--models");p.add_argument("--output",required=True);p.add_argument("--eval-spec")
     p.add_argument("--smoke-run",action="store_true");p.add_argument("--model");p.add_argument("--model-sha");p.add_argument("--plan-only",action="store_true")
-    p.add_argument("--summarize",nargs="+");a=p.parse_args()
+    p.add_argument("--summarize",nargs="+");p.add_argument("--budget",type=int,choices=BUDGETS,default=32000)
+    a=p.parse_args()
+    configure_budget(a.budget)
     if a.plan_only:write(a.output,protocol())
     elif a.smoke_run:smoke_worker(a)
     elif a.eval_spec:eval_worker(a)
