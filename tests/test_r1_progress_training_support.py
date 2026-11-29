@@ -34,3 +34,12 @@ def test_initial_startup_is_not_recovery():
     r=coverage(s,se,st,np.zeros(12),np.ones(12))
     assert r["low_speed_samples"]==r["low_speed_initial_two_steps"]==2
     assert r["post_wait_samples"]==0
+
+
+def test_gpl_zero_based_steps_normalized_to_bc_convention():
+    s,se,st=arrays()
+    zero=st-1
+    validate_episode_rows(se,zero,[55000],20,start_step=0)
+    with pytest.raises(ValueError):
+        validate_episode_rows(se,zero,[55000],20)
+    assert coverage_masks(s,se,zero+1)[2].tolist()==[False]*10+[True]*2

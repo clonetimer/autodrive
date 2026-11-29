@@ -77,11 +77,11 @@ def npz(z,path,keys,expected=None):
 def concat(parts): return {k:np.concatenate([p[k] for p in parts]) for k in parts[0]}
 
 
-def validate_episode_rows(seed,step,expected,max_steps):
+def validate_episode_rows(seed,step,expected,max_steps,*,start_step=1):
     require(set(map(int,np.unique(seed)))==set(expected),"wrong seed roster")
     for s in expected:
         idx=np.flatnonzero(seed==s)
-        require(0<len(idx)<=max_steps and np.array_equal(step[idx],np.arange(1,len(idx)+1))
+        require(0<len(idx)<=max_steps and np.array_equal(step[idx],np.arange(start_step,start_step+len(idx)))
                 and np.all(np.diff(idx)==1),f"noncontiguous training episode {s}")
 
 
@@ -202,7 +202,7 @@ def audit_gpl(z,lineage):
             seeds=spec["seeds"]
             require(not seen.intersection(seeds) and all(50000<=s<=52999 for s in seeds),"nontraining/duplicate GPL seed")
             seen.update(seeds)
-            validate_episode_rows(d["seed"],d["step"],seeds,spec["max_steps"])
+            validate_episode_rows(d["seed"],d["step"],seeds,spec["max_steps"],start_step=0)
             require({e["seed"]:e["steps"] for e in meta["episodes"]}==
                     {s:int((d["seed"]==s).sum()) for s in seeds},"GPL episode counts mismatch")
             require(d["lateral_action"].shape==(len(d["state"]),2)
@@ -215,7 +215,7 @@ def audit_gpl(z,lineage):
     require(len(seen)==300 and len(hashes)==120 and fingerprint(cum)==r["final_artifact"]["dataset_sha256"],
             "GPL final fingerprint mismatch")
     def stats(a):
-        return coverage(a["state"],a["seed"],a["step"],a["lateral_action"][:,1],a["teacher_longitudinal"],
+        return coverage(a["state"],a["seed"],a["step"]+1,a["lateral_action"][:,1],a["teacher_longitudinal"],
                         a["counterfactual_safety_severity"])
     return dict(checkpoint_sha256=g,dataset_fingerprint=fingerprint(cum),verified_chunks=len(hashes),
                 verified_chunk_sha256=hashes,all=stats(cum),by_stage={k:stats(concat(v)) for k,v in sorted(by_stage.items())},
@@ -245,7 +245,7 @@ def main():
     totals["curve"]=dict(samples=sum(r["base"]["curve"]["samples"] for r in reports.values()),intersection_samples=0)
     result=dict(schema="r1_progress_training_support_audit_v1",status="complete_read_only",source=src,
                 thresholds=dict(speed_mps_lt=.5,remaining_route_fraction_gt=.05,preceding_consecutive_slow_samples=10,
-                                dt_s=.1,positive_target_ge=.2,base_nonpositive_le=0.,low_safety_severity_le=.1),
+                                dt_s=.1,bc_source_step_origin=1,gpl_source_step_origin=0,positive_target_ge=.2,base_nonpositive_le=0.,low_safety_severity_le=.1),
                 totals=totals,lineages=reports,
                 claim_boundary="Training-state/label coverage only, correlated transitions; three lineages reuse scenario IDs. PPO raw states not audited. SafetySupervisor severity is not intersection right of way.",
                 new_rollouts=0,new_training=False,new_teacher_queries=0,development_labels_used=False,
