@@ -61,7 +61,7 @@ def directional_context_proxy_numpy(state):
     front_ttc = np.where(front_closing, gap / np.maximum(front_speed, 1e-6), MAX_TTC_S)
     rear_ttc = np.where(rear_closing, gap / np.maximum(rear_speed, 1e-6), MAX_TTC_S)
 
-    inf = np.full((len(x),), np.inf, dtype=np.float32)
+    inf = np.inf
     min_front_gap = np.min(np.where(front, gap, inf), axis=1)
     min_rear_gap = np.min(np.where(rear, gap, inf), axis=1)
     min_front_ttc = np.min(front_ttc, axis=1)
