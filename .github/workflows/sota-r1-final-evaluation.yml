@@ -34,6 +34,7 @@ jobs:
       - run: python -m pip install numpy==1.26.4 PyYAML
       - run: python -m unittest discover -s tests -p test_sota_final_manual.py
       - run: python -m unittest discover -s tests -p test_sota_final_stage_worker.py
+      - run: python -m unittest discover -s tests -p test_sota_final_runtime_constraints.py
   plan:
     needs: unit
     runs-on: ubuntu-latest
@@ -99,14 +100,18 @@ jobs:
         with:
           name: sota-final-approved
           path: approved
+      - name: Restore constraints from the original frozen runtime
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python scripts/sota_final_runtime_constraints.py --output external/r1-inputs/frozen-constraints.txt
       - name: Install the verified original runtime
         run: |
           mkdir -p external/r1-inputs reports/r1_runtime
-          python -m pip install --upgrade pip wheel setuptools
+          python -m pip install -c external/r1-inputs/frozen-constraints.txt --upgrade pip wheel setuptools
           python -m pip download --only-binary=:all: --no-deps --dest external/r1-inputs metadrive-simulator==0.4.3
           echo 'c6f8a42baac939a0af53a8e1cd9d48ec2bf0051917e7c19083e156a6506493d9  external/r1-inputs/metadrive_simulator-0.4.3-py3-none-any.whl' | sha256sum -c -
-          python -m pip install --index-url https://download.pytorch.org/whl/cpu torch==2.5.1
-          python -m pip install numpy==1.26.4 opencv-python==4.10.0.84 gymnasium==1.2.3 PyYAML pillow packaging pettingzoo tensorboard pytest stable-baselines3==2.7.1 external/r1-inputs/metadrive_simulator-0.4.3-py3-none-any.whl
+          python -m pip install -c external/r1-inputs/frozen-constraints.txt --index-url https://download.pytorch.org/whl/cpu torch==2.5.1
+          python -m pip install -c external/r1-inputs/frozen-constraints.txt numpy==1.26.4 opencv-python==4.10.0.84 gymnasium==1.2.3 PyYAML pillow packaging pettingzoo tensorboard pytest stable-baselines3==2.7.1 external/r1-inputs/metadrive_simulator-0.4.3-py3-none-any.whl
           python -m pip check
           python -m pip freeze > reports/r1_runtime/pip-freeze.txt
           python --version > reports/r1_runtime/python-version.txt
