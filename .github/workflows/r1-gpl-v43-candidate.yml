@@ -10,6 +10,8 @@ on:
       - 'tests/test_r1_directional_context.py'
       - 'tests/test_r1_directional_gpl.py'
       - 'tests/test_r1_gpl_v43_training.py'
+      - 'scripts/evaluate_r1_gpl_v43_dev.py'
+      - 'tests/test_r1_gpl_v43_dev_cohort.py'
       - '.github/workflows/r1-gpl-v43-candidate.yml'
   workflow_dispatch:
 permissions:
@@ -30,4 +32,4 @@ jobs:
           python -m pip install numpy==1.26.4 PyYAML==6.0.4 gymnasium==1.2.3 stable-baselines3==2.7.1 'pytest>=8,<9'
           python -m pip check
       - name: Test directional features, candidate no-op initialization and brake-tail loss
-        run: python -m pytest --noconftest -q tests/test_r1_directional_context.py tests/test_r1_directional_gpl.py tests/test_r1_gpl_v43_training.py
+        run: python -m pytest --noconftest -q tests/test_r1_directional_context.py tests/test_r1_directional_gpl.py tests/test_r1_gpl_v43_training.py tests/test_r1_gpl_v43_dev_cohort.py
