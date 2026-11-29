@@ -1,0 +1,27 @@
+{
+  "schema": "r1_progress_label_quality_sources_v1",
+  "run": 46281310102,
+  "head": "9ebe5e83dd3d88d2a8dd73da9d364aa40e0cc13e",
+  "artifacts": [
+    {
+      "id": 15318700474,
+      "name": "r1-progress-training-label-pilot-summary",
+      "sha256": "48ee385823cf509877089caa6fb87070977a0b42e7891f2ba73bee1f1d98fe4a"
+    },
+    {
+      "id": 15318038656,
+      "name": "r1-progress-training-labels-101",
+      "sha256": "14ccf181976d50a185be63f2c672f4a5b4fe7e3bbf25d0ad048117c0f3aa75ca"
+    },
+    {
+      "id": 15318546004,
+      "name": "r1-progress-training-labels-202",
+      "sha256": "98cb5825d925f0ec8475f24c73236d94e772e1ee63de143b9bcd99ee870f55f9"
+    },
+    {
+      "id": 15318536146,
+      "name": "r1-progress-training-labels-303",
+      "sha256": "54a490d9bc29437dbe552f20703575f959fbd902a4fe52597bf713872df3e654"
+    }
+  ]
+}

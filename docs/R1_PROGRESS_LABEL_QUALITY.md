@@ -1,0 +1,9 @@
+# R1 progress label quality — pilot remains blocked
+
+#44 / run 46281310102 passed all five jobs, 30 training collections, 16,773 valid labels, 3,388 post-wait states, 2,482 held positive candidates (101/202/303: 573/752/1,157), zero nonpositive held labels. All three support gates failed. This is a negative feasibility result, not permission to train. The original thresholds remain unchanged.
+
+The read-only #45 audit pins all three pilot NPZ archives and original aggregate ZIP; reconstructs every source receipt, checks frozen anchors, verifies original support decision, and independently inspects label saturation and candidate geometry. All 2,482 candidate labels are saturated at +1. Use state-v4 preview polyline and six visible neighbors; approximate ego progress at 1.0 and 2.5 m/s², 2/3/4s horizons, 0.25s sampling, 5m center-distance envelope. Neighbor constant-velocity assumption, fixed-frame projection; nonparallel heading is a secondary indicator, not authoritative crossing intent. Degenerate/exhausted preview is unknown. This is diagnostic only and cannot prove safe advance or generate a brake label.
+
+Preliminary local audit at 1.0 m/s², 3s: 81 proximity flags (same seed 50807, 38/38/5 per lineage), not 81 independent scenarios. Preserve all outcomes, no deletion or relabeling. The original data include nonpositive IDM suggestions at higher speed but none in low-speed or post-wait states. No candidate training.
+
+Next bounded data study: actual full simulator snapshots (all vehicles, dimensions, current and next lane route geometry) on training-only scenes, with denser traffic to seek yield support. Record both full-action IDM suggestions and independent geometric conflict witnesses; keep ambiguous cases unresolved, no proxy-generated ground-truth labels. No development/final scenes or base hash rebinding. Keep v4.2 incumbent.
