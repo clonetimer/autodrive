@@ -53,7 +53,7 @@ def trace_summary(failure):
     require(bool(trace),"empty failure trace")
     ts=[r.get("time") for r in trace]
     require(all(finite(t) for t in ts) and all(a<b for a,b in zip(ts,ts[1:])),
-            "invalid trace time")
+            "invalid or nonmonotone trace time")
     def values(k): return [r[k] for r in trace if finite(r.get(k))]
     def mean(k):
         v=values(k);return statistics.fmean(v) if v else None
@@ -175,7 +175,7 @@ def run(lineage,arm,models,output):
                 failure_trace_sha256=sha(out/"failure_traces.json"),
                 completion_sha256=sha(out/"evaluation.complete.json")))
             write(root/"result.json",result)
-        require(len(result["episodes"])==42,"expected 12 scale-dev + 2 SOTA-focus episodes")
+        require(len(result["episodes"])==14,"expected 12 scale-dev + 2 SOTA-focus episodes")
         result["status"]="development_replay_complete"
         write(root/"result.json",result)
         print(json.dumps({"lineage":lineage,"arm":arm,"episodes":len(result["episodes"]),
@@ -209,13 +209,13 @@ def summarize(paths,recurrence_path,output):
         require(r["status"]=="development_replay_complete" and r["training_performed"] is False
             and r["validation_accessed"] is False and r["release_accessed"] is False
             and r["final_accessed"] is False and r["runtime_assists"] is False
-            and len(r["episodes"])==42,"incomplete or contaminated replay")
+            and len(r["episodes"])==14,"incomplete or contaminated replay")
         keys={(e["cohort"],e["suite_stage"],e["seed"]) for e in r["episodes"]}
         expected={(c,s,seed) for c,specs in registered_seed_manifest().items()
                   for s,seeds in specs.items() for seed in seeds}
-        require(keys==expected and len(keys)==42,"wrong replay seed set")
+        require(keys==expected and len(keys)==14,"wrong replay seed set")
         for e in r["episodes"]:
-            key=(r["lineage"],e["cohort"],e["suite_stage"],e["seed"])
+            key=(r["lineage"],r["arm"],e["cohort"],e["suite_stage"],e["seed"])
             require(key not in all_ep,"duplicate paired episode")
             all_ep[key]=dict(e,arm=r["arm"])
         all_fail.extend(r["failure_windows"])
@@ -229,9 +229,9 @@ def summarize(paths,recurrence_path,output):
         for cohort,stages in registered_seed_manifest().items():
             aggregate[arm][cohort]={}
             for stage in stages:
-                eps=[e for (lin,c,s,seed),e in all_ep.items() if e["arm"]==arm and c==cohort and s==stage]
+                eps=[e for (lin,a,c,s,seed),e in all_ep.items() if a==arm and c==cohort and s==stage]
                 aggregate[arm][cohort][stage]=metrics(eps)
-            eps=[e for (lin,c,s,seed),e in all_ep.items() if e["arm"]==arm and c==cohort]
+            eps=[e for (lin,a,c,s,seed),e in all_ep.items() if a==arm and c==cohort]
             aggregate[arm][cohort]["_total"]=metrics(eps)
     paired={}
     for left,right,name in (("base_only","base_curve","base_to_curve"),
@@ -242,8 +242,8 @@ def summarize(paths,recurrence_path,output):
                 a=[];b=[]
                 for lin in LINEAGES:
                     for seed in seeds:
-                        a.append(all_ep[(lin,cohort,stage,seed)]|{"arm":left})
-                        b.append(all_ep[(lin,cohort,stage,seed)]|{"arm":right})
+                        a.append(all_ep[(lin,left,cohort,stage,seed)])
+                        b.append(all_ep[(lin,right,cohort,stage,seed)])
                 per[f"{cohort}/{stage}"]=transition(a,b)
         paired[name]=per
     focus={}
@@ -255,19 +255,19 @@ def summarize(paths,recurrence_path,output):
         for lin in LINEAGES:
             focus[f"{cohort}/{stage}/{seed}"][str(lin)]={}
             for arm in ARMS:
-                e=all_ep[(lin,cohort,stage,seed)]
+                e=all_ep[(lin,arm,cohort,stage,seed)]
                 focus[f"{cohort}/{stage}/{seed}"][str(lin)][arm]={
                     "outcome":e["outcome"],"success":e["success"],"collision":e["collision"],
                     "out_of_road":e["out_of_road"],"truncated":e["truncated"],
                     "route_completion":e["route_completion"],"avg_speed_mps":e["avg_speed_mps"]}
     repeated=defaultdict(list)
-    for (lin,cohort,stage,seed),e in all_ep.items():
+    for (lin,arm,cohort,stage,seed),e in all_ep.items():
         if not e["success"]: repeated[(e["arm"],cohort,stage,seed)].append(lin)
     repeated=[dict(arm=k[0],cohort=k[1],stage=k[2],seed=k[3],failed_lineages=v)
               for k,v in repeated.items() if len(v)>=2]
     result={"schema":"r1_failure_attribution_replay_summary_v1","source_sota_run":46155325256,
       "recurrence_audit_run":46246188786,"lineages":list(LINEAGES),"arms":list(ARMS),
-      "episodes_per_arm":126,"aggregate":aggregate,"paired_transitions":paired,
+      "episodes_per_lineage_arm":14,"episodes_per_arm":42,"total_episodes":126,"aggregate":aggregate,"paired_transitions":paired,
       "focus_cases":focus,"cross_lineage_repeated_failures":repeated,
       "failure_windows":all_fail,"recurrence_reference":recurrence,
       "final_accessed":False,"validation_accessed":False,"training_performed":False,
