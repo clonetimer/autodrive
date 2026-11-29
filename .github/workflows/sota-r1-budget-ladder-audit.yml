@@ -1,0 +1,97 @@
+name: SOTA-R1 budget ladder evidence audit
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - 'scripts/analyze_sota_budget_ladder.py'
+      - 'tests/test_sota_budget_ladder.py'
+      - 'docs/SOTA_R1_BUDGET_LADDER_RESULTS.md'
+      - '.github/workflows/sota-r1-budget-ladder-audit.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install numpy==1.26.4 "pytest>=8,<9"
+      - run: python -m pytest --noconftest -q tests/test_sota_budget_ladder.py
+      - uses: actions/download-artifact@v4
+        with:
+          name: sota-sb3-matrix-46155325256
+          run-id: 46155325256
+          github-token: ${{ github.token }}
+          path: matrices/classic32
+      - uses: actions/download-artifact@v4
+        with:
+          name: sota-budget-matrix-46181655002
+          run-id: 46181655002
+          github-token: ${{ github.token }}
+          path: matrices/classic100
+      - uses: actions/download-artifact@v4
+        with:
+          name: sota-budget-matrix-46219885441
+          run-id: 46219885441
+          github-token: ${{ github.token }}
+          path: matrices/classic200
+      - uses: actions/download-artifact@v4
+        with:
+          name: sota-imitation-matrix-46158599460
+          run-id: 46158599460
+          github-token: ${{ github.token }}
+          path: matrices/imitation32
+      - uses: actions/download-artifact@v4
+        with:
+          name: sota-imitation-budget-matrix-46198137956
+          run-id: 46198137956
+          github-token: ${{ github.token }}
+          path: matrices/imitation100
+      - uses: actions/download-artifact@v4
+        with:
+          name: sota-imitation-budget-matrix-46219905613
+          run-id: 46219905613
+          github-token: ${{ github.token }}
+          path: matrices/imitation200
+      - uses: actions/download-artifact@v4
+        with:
+          name: sota-pid-sac-matrix-46160947976
+          run-id: 46160947976
+          github-token: ${{ github.token }}
+          path: matrices/pid32
+      - uses: actions/download-artifact@v4
+        with:
+          name: sota-pid-sac-budget-matrix-46214852560
+          run-id: 46214852560
+          github-token: ${{ github.token }}
+          path: matrices/pid100
+      - uses: actions/download-artifact@v4
+        with:
+          name: sota-egpo-budget-matrix-46214852672
+          run-id: 46214852672
+          github-token: ${{ github.token }}
+          path: matrices/egpo100
+      - name: Build paired budget ladder audit
+        run: |
+          python scripts/analyze_sota_budget_ladder.py \
+            --classic-32 matrices/classic32 \
+            --classic-100 matrices/classic100 \
+            --classic-200 matrices/classic200 \
+            --imitation-32 matrices/imitation32 \
+            --imitation-100 matrices/imitation100 \
+            --imitation-200 matrices/imitation200 \
+            --pid-32 matrices/pid32 \
+            --pid-100 matrices/pid100 \
+            --egpo-100 matrices/egpo100 \
+            --bootstrap-samples 5000 \
+            --output reports/sota_r1_budget_ladder_audit.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sota-r1-budget-ladder-audit
+          path: reports/sota_r1_budget_ladder_audit.json
+          retention-days: 90
