@@ -1,0 +1,186 @@
+name: R1 v4.3 paired MetaDrive P3 development evaluation
+on:
+  pull_request:
+    paths:
+      - 'scripts/evaluate_r1_gpl_v43_dev.py'
+      - 'scripts/aggregate_r1_gpl_v43_dev.py'
+      - 'tests/test_r1_gpl_v43_dev_cohort.py'
+      - 'tests/test_r1_gpl_v43_dev_aggregate.py'
+      - '.github/workflows/r1-gpl-v43-p3-dev-evaluation.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  contract:
+    if: ${{ github.head_ref == 'feat/r1-gpl-v43-directional-brake-tail' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install pinned CPU contract stack
+        run: |
+          python -m pip install --upgrade pip wheel setuptools
+          python -m pip install --index-url https://download.pytorch.org/whl/cpu torch==2.5.1
+          python -m pip install numpy==1.26.4 PyYAML==6.0.4 gymnasium==1.2.3 stable-baselines3==2.7.1 'pytest>=8,<9'
+          python -m pip check
+      - name: Verify reserved seed roster and paired aggregation invariants
+        run: |
+          python -m pytest --noconftest -q tests/test_r1_gpl_v43_dev_cohort.py tests/test_r1_gpl_v43_dev_aggregate.py
+          python -m py_compile scripts/evaluate_r1_gpl_v43_dev.py scripts/aggregate_r1_gpl_v43_dev.py
+
+  evaluate:
+    needs: contract
+    if: ${{ github.head_ref == 'feat/r1-gpl-v43-directional-brake-tail' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {lineage: 101, arm: v42, suite: capability}
+          - {lineage: 101, arm: v42, suite: interaction}
+          - {lineage: 101, arm: directional_gate, suite: capability}
+          - {lineage: 101, arm: directional_gate, suite: interaction}
+          - {lineage: 101, arm: brake_tail, suite: capability}
+          - {lineage: 101, arm: brake_tail, suite: interaction}
+          - {lineage: 101, arm: combined, suite: capability}
+          - {lineage: 101, arm: combined, suite: interaction}
+          - {lineage: 202, arm: v42, suite: capability}
+          - {lineage: 202, arm: v42, suite: interaction}
+          - {lineage: 202, arm: directional_gate, suite: capability}
+          - {lineage: 202, arm: directional_gate, suite: interaction}
+          - {lineage: 202, arm: brake_tail, suite: capability}
+          - {lineage: 202, arm: brake_tail, suite: interaction}
+          - {lineage: 202, arm: combined, suite: capability}
+          - {lineage: 202, arm: combined, suite: interaction}
+          - {lineage: 303, arm: v42, suite: capability}
+          - {lineage: 303, arm: v42, suite: interaction}
+          - {lineage: 303, arm: directional_gate, suite: capability}
+          - {lineage: 303, arm: directional_gate, suite: interaction}
+          - {lineage: 303, arm: brake_tail, suite: capability}
+          - {lineage: 303, arm: brake_tail, suite: interaction}
+          - {lineage: 303, arm: combined, suite: capability}
+          - {lineage: 303, arm: combined, suite: interaction}
+    env:
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      OPENBLAS_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install verified MetaDrive 0.4.3 CPU runtime
+        run: |
+          mkdir -p external/r1-inputs reports/runtime
+          python -m pip install --upgrade pip wheel setuptools
+          python -m pip download --only-binary=:all: --no-deps --dest external/r1-inputs metadrive-simulator==0.4.3
+          echo 'c6f8a42baac939a0af53a8e1cd9d48ec2bf0051917e7c19083e156a6506493d9  external/r1-inputs/metadrive_simulator-0.4.3-py3-none-any.whl' | sha256sum -c -
+          python -m pip install --index-url https://download.pytorch.org/whl/cpu torch==2.5.1
+          python -m pip install numpy==1.26.4 opencv-python==4.10.0.84 gymnasium==1.2.3 PyYAML pillow packaging pettingzoo tensorboard external/r1-inputs/metadrive_simulator-0.4.3-py3-none-any.whl
+          python -m pip check
+          python -m pip freeze > reports/runtime/pip-freeze.txt
+          python - <<'PY'
+          import importlib.metadata, platform
+          from pathlib import Path
+          import json
+          result = {"python": platform.python_version(),
+                    "metadrive_simulator": importlib.metadata.version("metadrive-simulator"),
+                    "torch": importlib.metadata.version("torch"),
+                    "numpy": importlib.metadata.version("numpy"),
+                    "gymnasium": importlib.metadata.version("gymnasium")}
+          Path("reports/runtime/runtime.json").write_text(json.dumps(result, indent=2)+"\\n")
+          PY
+      - name: Verify and stage pinned MetaDrive 0.4.3 public assets
+        run: |
+          curl --fail --location --retry 3 --output external/r1-inputs/assets.zip https://github.com/metadriverse/metadrive/releases/download/MetaDrive-0.4.3/assets.zip
+          echo '4f0da9f5143a1258131c5b55f77bdf170c0f9bce8a9f18dd41b3678df779eac9  external/r1-inputs/assets.zip' | sha256sum -c -
+          python - <<'PY'
+          import importlib.util, pathlib
+          from src.utils.metadrive_assets import asset_inventory
+          from src.datasets.download import safe_extract_zip
+          from src.utils.logger import save_json
+          archive = pathlib.Path("external/r1-inputs/assets.zip")
+          inventory = asset_inventory(archive, "0.4.3")
+          target = pathlib.Path(importlib.util.find_spec("metadrive").origin).parent
+          safe_extract_zip(archive, target)
+          assert (target / "assets/version.txt").read_text().strip() == "0.4.3"
+          save_json(inventory, "reports/runtime/assets.json")
+          PY
+      - uses: actions/download-artifact@v4
+        with:
+          name: r1-frozen-46147803653-${{ matrix.lineage }}-mixed300
+          run-id: 46147803653
+          github-token: ${{ github.token }}
+          path: artifacts/models/${{ matrix.lineage }}
+      - uses: actions/download-artifact@v4
+        if: ${{ matrix.arm != 'v42' }}
+        with:
+          name: r1-gpl-v43-${{ matrix.lineage }}-${{ matrix.arm }}
+          run-id: 46258361492
+          github-token: ${{ github.token }}
+          path: artifacts/candidate
+      - name: Run raw paired MetaDrive development suite
+        run: |
+          if [ "${{ matrix.arm }}" = "v42" ]; then
+            LONGITUDINAL="artifacts/models/${{ matrix.lineage }}/experiments/r1_validation/models/longitudinal.pt"
+          else
+            LONGITUDINAL="artifacts/candidate/longitudinal_v43.pt"
+          fi
+          python scripts/evaluate_r1_gpl_v43_dev.py \
+            --lineage ${{ matrix.lineage }} \
+            --arm ${{ matrix.arm }} \
+            --suite ${{ matrix.suite }} \
+            --base-model "artifacts/models/${{ matrix.lineage }}/experiments/r1_validation/models/base.pt" \
+            --curve-adapter "artifacts/models/${{ matrix.lineage }}/experiments/r1_validation/models/curve.pt" \
+            --longitudinal-adapter "$LONGITUDINAL" \
+            --output "outputs/${{ matrix.lineage }}/${{ matrix.arm }}/${{ matrix.suite }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: r1-gpl-v43-dev-${{ matrix.lineage }}-${{ matrix.arm }}-${{ matrix.suite }}
+          path: |
+            outputs/${{ matrix.lineage }}/${{ matrix.arm }}/${{ matrix.suite }}/
+            reports/runtime/
+          retention-days: 90
+
+  aggregate:
+    needs: evaluate
+    if: ${{ github.head_ref == 'feat/r1-gpl-v43-directional-brake-tail' && needs.evaluate.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install pinned aggregation stack
+        run: |
+          python -m pip install --upgrade pip wheel setuptools
+          python -m pip install numpy==1.26.4
+          python -m pip check
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: r1-gpl-v43-dev-*
+          path: artifacts/evaluations
+      - uses: actions/download-artifact@v4
+        with:
+          name: r1-gpl-v43-matched-training-summary
+          run-id: 46258361492
+          github-token: ${{ github.token }}
+          path: artifacts/training-summary
+      - name: Aggregate 24 paired raw MetaDrive suite reports
+        run: |
+          TRAINING_SUMMARY="$(find artifacts/training-summary -name 'r1_gpl_v43_training_summary.json' -print -quit)"
+          test -n "$TRAINING_SUMMARY"
+          python scripts/aggregate_r1_gpl_v43_dev.py \
+            --input-root artifacts/evaluations \
+            --training-summary "$TRAINING_SUMMARY" \
+            --output reports/r1_gpl_v43_p3_dev_aggregate.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: r1-gpl-v43-p3-dev-aggregate
+          path: reports/r1_gpl_v43_p3_dev_aggregate.json
+          retention-days: 90
