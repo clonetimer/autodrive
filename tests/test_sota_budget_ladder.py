@@ -117,3 +117,30 @@ def test_rejects_entire_consistently_shifted_matrix():
     matrix = make_matrix(("ppo",), 32000, scenario_offset=10000)
     with pytest.raises(ValueError, match="unexpected registered development scenario seeds"):
         validate_matrix(matrix, 32000, "classic", ("ppo",))
+
+
+def test_full_budget_report_has_all_24_combinations_and_no_pending(monkeypatch):
+    from argparse import Namespace
+    from scripts import analyze_sota_budget_ladder as audit
+
+    families = {
+        "classic": (("ppo", "sac", "td3"), "classic"),
+        "imitation": (("bc", "dagger"), "imitation"),
+        "pid": (("sac_lag", "sac_pid"), "pid"),
+        "egpo": (("egpo_adapted",), "egpo"),
+    }
+    paths = {}
+    args = {}
+    for prefix, (methods, family) in families.items():
+        for suffix, budget in ((32, 32000), (100, 100000), (200, 200000)):
+            key = f"{prefix}_{suffix}"
+            args[key] = key
+            paths[key] = make_matrix(methods, budget, family=family)
+    monkeypatch.setattr(audit, "load_matrix", paths.__getitem__)
+    report = audit.build_report(Namespace(**args, bootstrap_samples=1000, bootstrap_seed=7))
+    assert report["pending"] == []
+    assert report["final_accessed"] is False
+    assert sum(len(f["methods"]) * len(f["budgets"]) for f in report["families"].values()) == 24
+    for family in report["families"].values():
+        assert family["budgets"] == [32000, 100000, 200000]
+        assert all(set(rungs) == {"32000", "100000", "200000"} for rungs in family["results"].values())
