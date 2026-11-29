@@ -87,7 +87,7 @@ def test_rejects_wrong_actual_budget():
 def test_rejects_mismatched_scenario_roster_between_budget_rungs():
     old = make_matrix(("dagger",), 32000)
     new = make_matrix(("dagger",), 100000, scenario_offset=1)
-    with pytest.raises(ValueError, match="scenario/lineage roster differs"):
+    with pytest.raises(ValueError, match="unexpected registered development scenario seeds"):
         analyze_family(
             "imitation", {32000: old, 100000: new}, ("dagger",), "classic",
             bootstrap_samples=1000, bootstrap_seed=9,
@@ -99,3 +99,21 @@ def test_imitation_requires_equal_teacher_queries_and_labels():
     matrix["arms"][0]["new_teacher_calls"] = 999
     with pytest.raises(ValueError, match="teacher calls"):
         validate_matrix(matrix, 100000, "imitation", ("bc",))
+
+
+def test_egpo_corrected_32k_pairs_with_100k():
+    method = ("egpo_adapted",)
+    old = make_matrix(method, 32000, family="egpo")
+    new = make_matrix(method, 100000, family="egpo")
+    result = analyze_family("egpo_adapted", {32000: old, 100000: new}, method, "egpo", bootstrap_samples=1000)
+    assert result["budgets"] == [32000, 100000]
+    assert result["paired_comparisons"]
+    old["arms"][0]["teacher_calls"] -= 1
+    with pytest.raises(ValueError, match="teacher calls"):
+        validate_matrix(old, 32000, "egpo", method)
+
+
+def test_rejects_entire_consistently_shifted_matrix():
+    matrix = make_matrix(("ppo",), 32000, scenario_offset=10000)
+    with pytest.raises(ValueError, match="unexpected registered development scenario seeds"):
+        validate_matrix(matrix, 32000, "classic", ("ppo",))

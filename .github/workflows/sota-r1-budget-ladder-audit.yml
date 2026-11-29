@@ -71,6 +71,12 @@ jobs:
           path: matrices/pid100
       - uses: actions/download-artifact@v4
         with:
+          name: sota-egpo-matrix-46170840580
+          run-id: 46170840580
+          github-token: ${{ github.token }}
+          path: matrices/egpo32
+      - uses: actions/download-artifact@v4
+        with:
           name: sota-egpo-budget-matrix-46214852672
           run-id: 46214852672
           github-token: ${{ github.token }}
@@ -86,6 +92,7 @@ jobs:
             --imitation-200 matrices/imitation200 \
             --pid-32 matrices/pid32 \
             --pid-100 matrices/pid100 \
+            --egpo-32 matrices/egpo32 \
             --egpo-100 matrices/egpo100 \
             --bootstrap-samples 5000 \
             --output reports/sota_r1_budget_ladder_audit.json
