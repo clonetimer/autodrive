@@ -1,0 +1,58 @@
+name: SOTA-R1 checkpoint byte preflight
+on:
+  pull_request:
+    paths:
+      - 'docs/sota_r1_final_checkpoint_sources.json'
+      - 'scripts/sota_final_checkpoint_audit.py'
+      - 'tests/test_sota_final_checkpoint_audit.py'
+      - '.github/workflows/sota-r1-final-checkpoint-preflight.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m unittest discover -s tests -p test_sota_final_checkpoint_audit.py
+  verify:
+    needs: unit
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        group: [classic32, classic100, classic200, imitation32, imitation100, imitation200, pid32, pid100, pid200, egpo32, egpo100, egpo200, r1]
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python scripts/sota_final_checkpoint_audit.py --group "${{ matrix.group }}" --output "reports/checkpoint-${{ matrix.group }}.json"
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: checkpoint-${{ matrix.group }}
+          path: reports/checkpoint-${{ matrix.group }}.json
+  aggregate:
+    needs: verify
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: checkpoint-*
+          path: verified
+      - run: python scripts/sota_final_checkpoint_audit.py --aggregate verified --output reports/sota_final_checkpoint_byte_audit.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sota-final-checkpoint-byte-audit
+          path: reports/sota_final_checkpoint_byte_audit.json
