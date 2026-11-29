@@ -257,6 +257,7 @@ def main():
         result = evaluate_holdout(model, arrays)
         result.update({
             "lineage": lineage,
+            "artifact_manifest": {key: value for key, value in MANIFEST[lineage].items() if key.endswith("_artifact_id") or key.endswith("_zip_sha256")},
             "model_sha256": model_hash,
             "dataset_sha256": fingerprint,
             "npz_count": len(npz_hashes),
