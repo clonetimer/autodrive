@@ -19,9 +19,9 @@ from sota_final_provenance_audit import verify_runtime
 from sota_final_receipts import validate_stage
 from sota_final_runner_smoke import materialize, build_agent, smoke_spec
 
-# A later, separately reviewed execution workflow must supply an independent
-# authorization digest and enable final access. A plan alone never grants it.
-FINAL_EXECUTION_ENABLED = False
+# The manual workflow supplies this only after its protected environment gate.
+# The digest is a binding, not a signature or an independent identity proof.
+FINAL_APPROVAL_ENV = "SOTA_R1_WORKFLOW_APPROVED_DIGEST"
 DEV_ROSTER = {"r1": (None, 101), "bc": (100000, 202), "sac": (32000, 303)}
 
 
@@ -71,7 +71,9 @@ def select_task(plan, mode, arm_id, stage_id=None, authorization=None, independe
     arm = matches[0]
     require(object_hash(arm["candidate"]) == arm["candidate_sha256"], "candidate binding mismatch")
     if mode == "final":
-        require(FINAL_EXECUTION_ENABLED, "final execution disabled")
+        require(independent_digest is not None and
+                os.environ.get(FINAL_APPROVAL_ENV) == independent_digest,
+                "final execution disabled without workflow approval")
         verify_authorization(plan, authorization, independent_digest)
         stages = [s for s in arm["stages"] if s["stage_id"] == stage_id]
         require(len(stages) == 1, "unknown final stage")
