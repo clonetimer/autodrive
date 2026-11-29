@@ -347,11 +347,11 @@ def build_failure_atlas(candidate_artifacts: dict[int, str | Path],
         "source_artifact_receipts": {
             str(k): {
                 "candidate_run_id": SOURCE_RUN,
-                "candidate_artifact_sha256_expected": CANDIDATE_SHA256[k],
+                "candidate_artifact_sha256_expected": expected_candidate_sha256.get(k, CANDIDATE_SHA256[k]),
                 "candidate_archive_sha256_recomputed": _archive_sha(Path(candidate_artifacts[k])),
                 "candidate_archive_digest_verified": _archive_sha(Path(candidate_artifacts[k])) == CANDIDATE_SHA256[k],
                 "baseline_run_id": 46129461060,
-                "baseline_artifact_sha256_expected": BASELINE_SHA256[k],
+                "baseline_artifact_sha256_expected": expected_baseline_sha256.get(k, BASELINE_SHA256[k]),
                 "baseline_archive_sha256_recomputed": _archive_sha(Path(baseline_artifacts[k])),
                 "baseline_archive_digest_verified": _archive_sha(Path(baseline_artifacts[k])) == BASELINE_SHA256[k],
                 "transport": "zip-file" if Path(candidate_artifacts[k]).is_file() else "actions-extracted-directory",
