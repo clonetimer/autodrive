@@ -112,13 +112,13 @@ def test_ledger_rejects_holdout_access_and_hash_chain_mismatch(tmp_path):
 import hashlib
 
 
-def put_bytes(path: Path, data: bytes) -> str:
+def put_bytes_curriculum(path: Path, data: bytes) -> str:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(data)
     return hashlib.sha256(data).hexdigest()
 
 
-def put_json(path: Path, payload: dict) -> None:
+def put_json_curriculum(path: Path, payload: dict) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
 
@@ -127,7 +127,7 @@ def make_curriculum_fixture(tmp_path: Path):
     baseline, _ = make_fixture(tmp_path)
     gpl = tmp_path / "gpl_curriculum"
     (gpl / "iteration_2").mkdir(parents=True)
-    adapter_sha = put_bytes(gpl / "iteration_2" / "adapter.pt", b"curriculum-gpl")
+    adapter_sha = put_bytes_curriculum(gpl / "iteration_2" / "adapter.pt", b"curriculum-gpl")
     pair = json.loads((baseline / "baseline_pair.json").read_text())
     base_sha = pair["artifacts"]["base"]["sha256"]
     lateral_sha = pair["artifacts"]["lateral"]["sha256"]
@@ -146,7 +146,7 @@ def make_curriculum_fixture(tmp_path: Path):
             "hashes": {"base": base_sha, "lateral": lateral_sha},
         },
     }
-    put_json(gpl / "plan.json", plan)
+    put_json_curriculum(gpl / "plan.json", plan)
     rounds = []
     for iteration, samples in enumerate((3, 4, 4)):
         rounds.append({
