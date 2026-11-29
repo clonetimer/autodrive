@@ -1,0 +1,133 @@
+{
+  "schema": "r1_gpl_v43_p3_archive_sources_v1",
+  "evaluation_run": 46259834794,
+  "evaluation_head": "dee9932def0f4d0c5c749171b7caf44ce9ffd03d",
+  "training_run": 46258361492,
+  "training": {
+    "id": 15309197302,
+    "name": "r1-gpl-v43-matched-training-summary",
+    "sha256": "1f2f3f5793049c6047369752e4adac04971f044ddecd1f89546da2c09391a24d"
+  },
+  "evaluations": [
+    {
+      "id": 15309704098,
+      "name": "r1-gpl-v43-dev-101-brake_tail-capability",
+      "sha256": "25f95ee59116a0d5ef12a08fbfd1c32600596d1a29dab844fe270663e43c7d75"
+    },
+    {
+      "id": 15310470421,
+      "name": "r1-gpl-v43-dev-101-brake_tail-interaction",
+      "sha256": "b56b989baac3aed570c304947801a48c914d8b2ea50d52cba4985de94a59b148"
+    },
+    {
+      "id": 15309329583,
+      "name": "r1-gpl-v43-dev-101-combined-capability",
+      "sha256": "cee47fc74fbe076235127977892cd8f7497e2eb9b6f4bf612e0b9f5544ea7f73"
+    },
+    {
+      "id": 15310121984,
+      "name": "r1-gpl-v43-dev-101-combined-interaction",
+      "sha256": "0e94d3dd5fa1cea0dffcdb6ec4931f4914214b26a1bedc8c02465ff0e0c5a9aa"
+    },
+    {
+      "id": 15310381179,
+      "name": "r1-gpl-v43-dev-101-directional_gate-capability",
+      "sha256": "8ddb4b55bd95f8b073aa7feebb1fc90b5781f7952c4738f8e330d46fd433a4e7"
+    },
+    {
+      "id": 15310550854,
+      "name": "r1-gpl-v43-dev-101-directional_gate-interaction",
+      "sha256": "9202e7c384e3c45da27d2692bdbb8567a9a9ecdfa9297fff86026d8cff2c8ec1"
+    },
+    {
+      "id": 15310196011,
+      "name": "r1-gpl-v43-dev-101-v42-capability",
+      "sha256": "ff6a77c47f0ac2ea0caf790ebb2750700cd8761f4e34619bd31639c6de91e599"
+    },
+    {
+      "id": 15310136813,
+      "name": "r1-gpl-v43-dev-101-v42-interaction",
+      "sha256": "f2ae9efb88dfa15ddeaff375b265da82832aa29c9bbf621e74df6b5b27b16cb2"
+    },
+    {
+      "id": 15310052185,
+      "name": "r1-gpl-v43-dev-202-brake_tail-capability",
+      "sha256": "3882b05a167099091f629aee0e452c4d963da9bb9ca1a0099a397aa0a073ed01"
+    },
+    {
+      "id": 15310595137,
+      "name": "r1-gpl-v43-dev-202-brake_tail-interaction",
+      "sha256": "1c7c909bf52f9e48956e7dfe37bb03aa1717e2d649c7b2e8e66788588b5cacd1"
+    },
+    {
+      "id": 15309404404,
+      "name": "r1-gpl-v43-dev-202-combined-capability",
+      "sha256": "39abc1110ee00288b72b20de6d7538db00c8c0af9ab5c816346d56993a09f65e"
+    },
+    {
+      "id": 15309873100,
+      "name": "r1-gpl-v43-dev-202-combined-interaction",
+      "sha256": "be847d589c9ef1f67d990d1c1d6f8aa6f9de3b9bcf1340324130fb7d2ec69789"
+    },
+    {
+      "id": 15309189923,
+      "name": "r1-gpl-v43-dev-202-directional_gate-capability",
+      "sha256": "5923870e2896a6d07a91a72cec6a55cd3923a5e9392b3a9aad25961f87df4b41"
+    },
+    {
+      "id": 15309768685,
+      "name": "r1-gpl-v43-dev-202-directional_gate-interaction",
+      "sha256": "676d5b2d9ce56eac5c2233a853e3bf0f32a54e0adb790a5f1287db2d12bf0ce3"
+    },
+    {
+      "id": 15309992550,
+      "name": "r1-gpl-v43-dev-202-v42-capability",
+      "sha256": "5dd6c09967564a4d4cebf9d27fae7c88af678c88a1a876e93bbdea413c5a3e16"
+    },
+    {
+      "id": 15309843326,
+      "name": "r1-gpl-v43-dev-202-v42-interaction",
+      "sha256": "7e3cc7f13ea6330b2425781f1cf05dad6a53ac35732e7e772078885b5f4d4152"
+    },
+    {
+      "id": 15310615260,
+      "name": "r1-gpl-v43-dev-303-brake_tail-capability",
+      "sha256": "c7293b3f65c909d573416b00990f5f1854ad616a93fd9fcb1153af3b133d2aa6"
+    },
+    {
+      "id": 15310385466,
+      "name": "r1-gpl-v43-dev-303-brake_tail-interaction",
+      "sha256": "a89a0594c877ca161d8a75ec56c47e06ff5f421171189e2ff20d5c5fe6c3f169"
+    },
+    {
+      "id": 15309972794,
+      "name": "r1-gpl-v43-dev-303-combined-capability",
+      "sha256": "e267c923dba85e815e140b1d6f2089ce4c8c864f412a4cf6ed747edf87eb8f88"
+    },
+    {
+      "id": 15309833354,
+      "name": "r1-gpl-v43-dev-303-combined-interaction",
+      "sha256": "536d922b31635870129ef3053a1642483813866226d6f54cbd3a9ad0b528eb8e"
+    },
+    {
+      "id": 15310495405,
+      "name": "r1-gpl-v43-dev-303-directional_gate-capability",
+      "sha256": "e5894659180fddd167df6e54b5756ad359fdf3c90447e92ae5ad36a3f38a7dd4"
+    },
+    {
+      "id": 15310625077,
+      "name": "r1-gpl-v43-dev-303-directional_gate-interaction",
+      "sha256": "c9b520d457627d52ca8928d778f186c65d562df945e0d387aa5d4d65d4979687"
+    },
+    {
+      "id": 15309649635,
+      "name": "r1-gpl-v43-dev-303-v42-capability",
+      "sha256": "e37535367736c14c3e7a6b1b892a71e47bbbd48224cd89adba2e7f9523bee5ca"
+    },
+    {
+      "id": 15309639764,
+      "name": "r1-gpl-v43-dev-303-v42-interaction",
+      "sha256": "064207773b520b9f580641bdfa3ec354c2484833249781cc623109907f56dfda"
+    }
+  ]
+}
