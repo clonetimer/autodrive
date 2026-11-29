@@ -203,15 +203,25 @@ def main():
         base_int, cand_int = summaries["v42"]["interaction"], summaries[arm]["interaction"]
         completion_ratio = cand_cap["mean_route_completion"] / max(base_cap["mean_route_completion"], 1e-9)
         speed_ratio = cand_cap["mean_speed_mps"] / max(base_cap["mean_speed_mps"], 1e-9)
+        interaction_completion_ratio = cand_int["mean_route_completion"] / max(base_int["mean_route_completion"], 1e-9)
+        interaction_speed_ratio = cand_int["mean_speed_mps"] / max(base_int["mean_speed_mps"], 1e-9)
+        jerk_ratio = cand_cap["mean_jerk_abs_mps3"] / max(base_cap["mean_jerk_abs_mps3"], 1e-9)
+        lane_error_ratio = cand_cap["mean_lane_abs_error_m"] / max(base_cap["mean_lane_abs_error_m"], 1e-9)
         gates[arm] = {
             "interaction_catastrophic_reduced": cand_int["catastrophic"] < base_int["catastrophic"],
             "capability_catastrophic_nonincrease": cand_cap["catastrophic"] <= base_cap["catastrophic"],
             "capability_route_completion_within_5pct": completion_ratio >= .95,
             "capability_speed_within_5pct": speed_ratio >= .95,
+            "interaction_route_completion_within_5pct": interaction_completion_ratio >= .95,
+            "interaction_speed_within_5pct": interaction_speed_ratio >= .95,
+            "capability_jerk_within_5pct": jerk_ratio <= 1.05,
+            "capability_lane_error_within_5pct": lane_error_ratio <= 1.05,
             "provisional_development_gate_pass": bool(
                 cand_int["catastrophic"] < base_int["catastrophic"]
                 and cand_cap["catastrophic"] <= base_cap["catastrophic"]
-                and completion_ratio >= .95 and speed_ratio >= .95),
+                and completion_ratio >= .95 and speed_ratio >= .95
+                and interaction_completion_ratio >= .95 and interaction_speed_ratio >= .95
+                and jerk_ratio <= 1.05 and lane_error_ratio <= 1.05),
             "promotion": "not_authorized",
         }
     output = {
