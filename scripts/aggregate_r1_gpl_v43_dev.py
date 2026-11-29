@@ -1,7 +1,9 @@
 """Aggregate paired R1 v4.3 raw MetaDrive P3 development evaluations."""
 from __future__ import annotations
 import argparse
+import hashlib
 import json
+import math
 from pathlib import Path
 
 import numpy as np
@@ -12,6 +14,115 @@ SUITES = ("capability", "interaction")
 SEEDS = tuple(range(66000, 66027))
 CAPABILITY_SEEDS = tuple(range(66000, 66015))
 INTERACTION_SEEDS = tuple(range(66015, 66027))
+FROZEN_ANCHORS = {
+    101: ("850444afba94419a6554ec0a211318f36672f88cc5be5b523c0df8a27666128d",
+          "d181eda144b0c0831b6887a5ff2f42f09b0e10bb99acc12805a99282c09b8bf0",
+          "4b1db33b831b4840c9f5ce7e63adc1915da08568b12698de67112aa8e7985422"),
+    202: ("300ece1c618faf4807314969454fc729dacd2c30e150e2a4055a74a9542ef6df",
+          "6d778c6414efae34fe6442a2bd351a24f7ee4e33721e0e9f994c1058741d7e2f",
+          "74ebb6157f89f4467745587429e3e4d75351b158108139677274df90accf1555"),
+    303: ("85ea04e7d59678deec597eb7221f53063953d2acb5441b6b19971f57c1081204",
+          "e026475886450b3a409646873907c6b9beff9017e50ee44e027711000baa8c35",
+          "58862f526b5bf94f034abbe50bc1a383704e30bc19a379ef495fdf43ee4f7c39"),
+}
+PROFILES = {
+    "capability": (
+        ("curve_tracking", "SCS", .10, 10.0, 650),
+        ("ramp_merge", "SrS", .08, 9.0, 750),
+        ("bottleneck_yield", "SyS", .10, 9.0, 700),
+        ("intersection_yield", "SXT", .04, 8.0, 700),
+        ("dense_progress", "SSS", .20, 10.0, 700),
+    ),
+    "interaction": (
+        ("ramp_merge_stress", "SrS", .14, 9.0, 800),
+        ("bottleneck_stress", "SyS", .17, 9.0, 800),
+        ("intersection_stress", "SXT", .08, 8.5, 800),
+        ("dense_progress_stress", "SSS", .28, 10.0, 800),
+    ),
+}
+
+
+def digest(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def read(path):
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def valid_sha(value):
+    return isinstance(value, str) and len(value) == 64 and all(c in "0123456789abcdef" for c in value)
+
+
+def check_stage_receipts(path, report, suite):
+    folder = path.parent
+    manifest = read(folder / "evaluation_manifest.json")
+    require(manifest.get("schema") == "r1_gpl_v43_dev_manifest_v1"
+            and manifest.get("suite_report_sha256") == digest(path), "suite report hash mismatch")
+    for key in ("lineage", "arm", "suite", "cohort_id", "seed_roster",
+                "longitudinal_adapter_sha256", "environment_interactions",
+                "runtime_safety_supervisor", "route_assist", "teacher_calls", "final_accessed"):
+        require(manifest.get(key) == report[key], f"suite manifest mismatch: {key}")
+    seeds = CAPABILITY_SEEDS if suite == "capability" else INTERACTION_SEEDS
+    expected_specs = [dict(name=name, metadrive_map=road, traffic_density=density,
+                           target_speed=speed, max_steps=steps, seeds=list(seeds[i*3:i*3+3]))
+                      for i, (name, road, density, speed, steps) in enumerate(PROFILES[suite])]
+    require([s["spec"] for s in report["stages"]] == expected_specs,
+            "registered stage roster changed")
+    episodes, steps, failure_count = [], 0, 0
+    for spec in expected_specs:
+        stage = folder / spec["name"]
+        request = read(stage / "stage_request.json")
+        ev = read(stage / "evaluation.json")
+        complete = read(stage / "evaluation.complete.json")
+        failures = read(stage / "failure_traces.json")
+        require(request.get("schema") == "r1_gpl_v43_dev_stage_request_v1" and request["spec"] == spec,
+                "stage request mismatch")
+        for key in ("lineage", "arm", "suite", "base_model_sha256", "curve_adapter_sha256",
+                    "longitudinal_adapter_sha256", "runtime_safety_supervisor", "route_assist", "teacher_calls"):
+            require(request.get(key) == report[key], f"stage request mismatch: {key}")
+        env = ev["env_config"]
+        require(ev["backend"] == "metadrive" and ev["observation"] == "state"
+                and ev["seeds"] == spec["seeds"] and env["dataset"] is None
+                and env["route_assist"] is False and env["safety_supervisor"] is False
+                and env["state_schema_version"] == 4 and env["neighbors"] == 6
+                and env["num_agents"] == 1, "stage is not raw state-v4 MetaDrive")
+        for field, sf in (("metadrive_map","metadrive_map"), ("metadrive_traffic_density","traffic_density"),
+                          ("target_speed","target_speed"), ("max_steps","max_steps")):
+            require(env[field] == spec[sf], f"environment changed: {field}")
+        rows = ev["episodes"]
+        require(len(rows) == 3 and sorted(e["seed"] for e in rows) == spec["seeds"]
+                and all(e["agent"] == "agent0" for e in rows), "stage episode roster mismatch")
+        require(complete["status"] == "complete" and complete["episodes"] == 3
+                and complete["world_steps"] == ev["world_steps"] == sum(e["steps"] for e in rows),
+                "stage commit marker / world steps mismatch")
+        for e in rows:
+            require(all(type(e[k]) is bool for k in ("success","collision","out_of_road","truncated"))
+                    and not (e["success"] and (e["collision"] or e["out_of_road"]))
+                    and type(e["steps"]) is int and e["steps"] > 0
+                    and e["safety_interventions"] == 0 and e["route_assist_interventions"] == 0,
+                    "invalid episode or runtime assist")
+            require(all(math.isfinite(float(e[k])) for k in
+                        ("route_completion","avg_speed_mps","lane_abs_error_m","jerk_mean_abs_mps3",
+                         "stall_time_fraction","forward_progress_mps")), "nonfinite episode metric")
+        by_seed = {(f["seed"],f["agent"]): f for f in failures}
+        expected_failures = {(e["seed"], e["agent"]) for e in rows if not e["success"]}
+        require(len(by_seed) == len(failures) == ev["failure_count"] and set(by_seed) == expected_failures,
+                "failure-tail roster mismatch")
+        for e in rows:
+            if not e["success"]:
+                f = by_seed[(e["seed"],e["agent"])]
+                require(f["backend"] == "metadrive" and bool(f["trace"]) and
+                        all(f[k] == e[k] for k in ("collision","out_of_road","truncated")),
+                        "invalid failure evidence")
+        steps += ev["world_steps"]
+        failure_count += len(failures)
+        episodes.extend(dict(e, suite_stage=spec["name"], metadrive_map=spec["metadrive_map"],
+                             traffic_density=spec["traffic_density"]) for e in rows)
+    require(episodes == report["episodes"] and steps == report["environment_interactions"],
+            "suite episode/step receipt disagrees with stage receipts")
+    return failure_count
+
 METRICS = (
     "success", "collision", "out_of_road", "catastrophic",
     "truncated", "route_completion", "avg_speed_mps",
@@ -30,17 +141,34 @@ def load_training_summary(path: Path):
     require(summary.get("schema") == "r1_gpl_v43_matched_training_aggregate_v1", "wrong training summary schema")
     require(summary.get("status") == "all_candidates_trained_not_promoted" and summary.get("candidate_count") == 9,
             "training summary is incomplete or promoted")
-    require(summary.get("final_accessed") is False and summary.get("promoted") is False,
+    # The immutable training-summary v1 schema uses promotion="none", not promoted=false.
+    require(summary.get("promotion") == "none"
+            and ("promoted" not in summary or summary["promoted"] is False)
+            and all(summary.get(key) is False for key in
+                    ("new_development_cohort_accessed", "validation_accessed", "release_accessed", "final_accessed")),
             "training summary violates final/promotion boundary")
-    hashes = {(int(row["lineage"]), row["variant"]): row["model_sha256"]
-              for row in summary["candidate_roster"]}
-    require(len(hashes) == 9, "training summary candidate roster incomplete")
+    rows = summary["candidate_roster"]
+    expected = {(lineage, arm) for lineage in LINEAGES for arm in ARMS if arm != "v42"}
+    hashes = {(int(row["lineage"]), row["variant"]): row["model_sha256"] for row in rows}
+    require(len(rows) == len(hashes) == 9 and set(hashes) == expected,
+            "training summary candidate roster incomplete or duplicated")
+    require(set(summary["lineages"]) == {str(s) for s in LINEAGES}, "training lineage roster mismatch")
+    for row in rows:
+        ledger = summary["lineages"][str(row["lineage"])]
+        require(row.get("promoted") is False and valid_sha(row["model_sha256"])
+                and valid_sha(row["dataset_sha256"])
+                and row["dataset_sha256"] == ledger["source_dataset_sha256"]
+                and row["optimizer_updates"] == ledger["optimizer_updates_per_variant"] > 0
+                and row["sample_exposures"] == ledger["sample_exposures_per_variant"] > 0
+                and ledger["teacher_calls_per_variant"] == ledger["new_environment_interactions_per_variant"] == 0,
+                "candidate resource or promotion receipt mismatch")
     return summary, hashes
 
 
 def load_reports(root: Path, expected_hashes):
     reports = {}
     discovered = {}
+    runtime_locks = set()
     for path in root.rglob("suite_report.json"):
         try:
             report = json.loads(path.read_text(encoding="utf-8"))
@@ -72,13 +200,23 @@ def load_reports(root: Path, expected_hashes):
                 require(report.get("validation_accessed") is False and report.get("release_accessed") is False
                         and report.get("final_accessed") is False, "forbidden evaluation domain accessed")
                 require(report.get("promoted") is False, "candidate marked as promoted")
-                if arm != "v42":
-                    require(report.get("longitudinal_adapter_sha256") == expected_hashes[(lineage, arm)],
-                            "evaluated candidate checkpoint differs from frozen training receipt")
+                base_hash, curve_hash, frozen_gpl = FROZEN_ANCHORS[lineage]
+                require(report["base_model_sha256"] == base_hash and report["curve_adapter_sha256"] == curve_hash,
+                        "frozen PPO/curve anchor mismatch")
+                expected_gpl = frozen_gpl if arm == "v42" else expected_hashes[(lineage, arm)]
+                require(report["longitudinal_adapter_sha256"] == expected_gpl,
+                        "evaluated GPL checkpoint differs from frozen receipt")
+                expected_format = "r1_directional_gpl_v43" if arm in ("directional_gate","combined") else "gated_longitudinal_temporal_adapter_v42"
+                require(report["longitudinal_format"] == expected_format, "wrong GPL artifact format")
+                check_stage_receipts(path, report, suite)
+                lock = path.parents[4] / "reports/runtime/pip-freeze.txt"
+                require(lock.is_file(), "runtime dependency lock missing")
+                runtime_locks.add(digest(lock))
                 rows = report["episodes"]
                 require(len(rows) == len(expected), "wrong episode count")
                 require(tuple(sorted(row["seed"] for row in rows)) == expected, "episode seed roster mismatch")
                 reports[(lineage, arm, suite)] = report
+    require(len(runtime_locks) == 1, "evaluation runtime dependency locks disagree")
     return reports
 
 
@@ -231,6 +369,10 @@ def main():
         "lineages": list(LINEAGES),
         "unique_scenarios": list(SEEDS),
         "episodes_per_arm": len(LINEAGES) * len(SEEDS),
+        "rollouts_total": sum(len(r["episodes"]) for r in reports.values()),
+        "world_steps_total": sum(r["environment_interactions"] for r in reports.values()),
+        "audit": {"suite_receipts": len(reports), "stage_receipts": sum(len(r["stages"]) for r in reports.values()),
+                  "exact_frozen_anchors": True, "stage_and_manifest_verified": True, "common_runtime_lock": True},
         "suite_episode_counts_per_arm": {"capability": len(LINEAGES)*len(CAPABILITY_SEEDS),
                                          "interaction": len(LINEAGES)*len(INTERACTION_SEEDS)},
         "raw_evaluation": True,
@@ -238,6 +380,13 @@ def main():
         "route_assist": False,
         "teacher_calls": 0,
         "summaries": summaries,
+        "per_lineage": {str(l): {a: {s: {"episodes": len(reports[l,a,s]["episodes"]),
+                         "success": sum(e["success"] for e in reports[l,a,s]["episodes"]),
+                         "catastrophic": sum(e["collision"] or e["out_of_road"] for e in reports[l,a,s]["episodes"])}
+                         for s in SUITES} for a in ARMS} for l in LINEAGES},
+        "failure_roster": [{"lineage": l, "arm": a, "suite": s, "seed": e["seed"], "stage": e["suite_stage"],
+                            "collision": e["collision"], "out_of_road": e["out_of_road"], "truncated": e["truncated"]}
+                           for (l,a,s),r in reports.items() for e in r["episodes"] if not e["success"]],
         "paired_contrasts_vs_frozen_v42": contrasts,
         "provisional_gates": gates,
         "uncertainty": "Two-way paired bootstrap resamples the three training lineages and the 15/12 scenario seeds; it does not estimate uncertainty across new training runs or establish real-world safety.",
@@ -245,6 +394,7 @@ def main():
         "release_accessed": False,
         "final_accessed": False,
         "promoted": False,
+        "claim_boundary": "Provisional development screen only. Treatments share extra optimization and a modified common gated-imitation objective; without an equal-continuation control their mechanism-specific contribution cannot be isolated. One paired collision resolution is not confirmation.",
         "training_summary_candidate_count": training_summary["candidate_count"],
         "training_summary_status": training_summary["status"],
         "final_reserve_65000_65599_remains_sealed": True,
