@@ -1,0 +1,33 @@
+name: R1 v4.3 candidate contract tests
+on:
+  pull_request:
+    paths:
+      - 'src/navigation/r1_directional_context.py'
+      - 'src/navigation/r1_directional_gpl.py'
+      - 'scripts/audit_r1_gpl_directional_calibration.py'
+      - 'scripts/train_r1_gpl_v43.py'
+      - 'scripts/evaluate_learned_route_suite.py'
+      - 'tests/test_r1_directional_context.py'
+      - 'tests/test_r1_directional_gpl.py'
+      - 'tests/test_r1_gpl_v43_training.py'
+      - '.github/workflows/r1-gpl-v43-candidate.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install pinned CPU test stack
+        run: |
+          python -m pip install --upgrade pip wheel setuptools
+          python -m pip install --index-url https://download.pytorch.org/whl/cpu torch==2.5.1
+          python -m pip install numpy==1.26.4 PyYAML==6.0.4 gymnasium==1.2.3 stable-baselines3==2.7.1 'pytest>=8,<9'
+          python -m pip check
+      - name: Test directional features, candidate no-op initialization and brake-tail loss
+        run: python -m pytest --noconftest -q tests/test_r1_directional_context.py tests/test_r1_directional_gpl.py tests/test_r1_gpl_v43_training.py
