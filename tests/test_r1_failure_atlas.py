@@ -96,7 +96,11 @@ def make_artifacts(tmp_path: Path):
                     episodes = []
                     for seed in seeds:
                         # Two curve-only failures are resolved by the full R1 candidate.
-                        bad = (lineage == 101 and seed == 57000) or (lineage == 303 and seed == 57050)
+                        bad = (
+                            (lineage == 101 and seed in (57000, 57051))
+                            or (lineage == 303 and seed in (57050, 57052))
+                            or (lineage in (101, 202) and stage == "intersection_stress" and seed == 57057)
+                        )
                         episodes.append(_episode(stage, seed, not bad, collision=bad))
                     prefix = f"experiments/r1_rebuild/raw_curve_{suite}/{stage}"
                     _put(z, f"{prefix}/evaluation.json", {"episodes": episodes})
