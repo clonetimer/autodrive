@@ -18,7 +18,10 @@ import json
 from pathlib import Path
 import zipfile
 
-import _bootstrap
+try:
+    import _bootstrap
+except ModuleNotFoundError:
+    from scripts import _bootstrap
 import numpy as np
 import torch
 
