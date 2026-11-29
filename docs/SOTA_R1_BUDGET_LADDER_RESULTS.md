@@ -62,6 +62,19 @@ The 100k result improves driving capability versus the 32k stall baseline, but n
 ### EGPO-style adaptation
 At 100k, EGPO-adapted obtains 0/45 capability and 0/36 interaction successes, with 38 capability and 31 interaction offroad episodes. Mean speed is 2.67/2.72 m/s and route completion 6.7%/6.9%. It is a negative result. The method is explicitly an adaptation with learner-triggered C0 takeover and four cost channels, not exact reproduction of the original EGPO code. The 200k tier is implemented and awaits explicit dispatch.
 
+### Paired two-way cluster-bootstrap deltas (100k → 200k, interaction)
+The read-only audit resamples the three training lineages and the 12 scenario seeds independently (two-way pigeonhole bootstrap, 5,000 replicates). Deltas are new minus old; rates are percentage points.
+
+| Method | Success-rate delta | 95% CI | Per-lineage success delta |
+|---|---:|---:|---|
+| PPO | +19.4 pp | [0.0, 47.2] pp | 0.0, +25.0, +33.3 pp |
+| SAC | +27.8 pp | [+2.8, +58.3] pp | +33.3, +33.3, +16.7 pp |
+| TD3 | −8.3 pp | [−33.3, +11.1] pp | +8.3, −16.7, −16.7 pp |
+| BC | 0.0 pp | [−16.7, +13.9] pp | −8.3, 0.0, +8.3 pp |
+| DAgger | +11.1 pp | [−16.7, +38.9] pp | +25.0, +16.7, −8.3 pp |
+
+The SAC success-rate interval is positive in this development-only paired analysis, and all three SAC lineages improve. PPO's interval touches zero and its speed drops in every lineage. DAgger's interval includes zero and its third lineage regresses. These intervals are exploratory with only three training lineages and 12 interaction scenario clusters; they do not establish final-domain generalization.
+
 ## 4. Statistical and experimental boundaries
 - All methods use the same 27 development scenarios (15 capability + 12 interaction) and three training lineages. Repeated lineages are not additional independent scenarios.
 - No post-hoc tuning or checkpoint selection is performed from these results.
