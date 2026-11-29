@@ -1,9 +1,11 @@
 # R1 v4.3 candidate — direction-aware GPL gate
 
 ## Scope
+
 This is a candidate-only artifact format. The PPO checkpoint and v3.2 curve adapter remain frozen. The v4.2 longitudinal residual remains the incumbent and is not overwritten.
 
-## Change
+## Candidate architecture
+
 The v4.3 gate receives ten additional features derived only from the current 62-D policy-visible observation:
 - front/rear presence and closing counts;
 - minimum front/rear longitudinal gap;
@@ -12,17 +14,46 @@ The v4.3 gate receives ten additional features derived only from the current 62-
 
 The proxy uses the ego-to-road heading error to rotate relative neighbour position/velocity into road-tangent coordinates, and a short lateral sweep to exclude clearly non-overlapping adjacent traffic. It is explicitly approximate; it is not the simulator's authoritative TrafficRisk and is not a rule-based controller.
 
-The residual head and action mapping are unchanged. Steering remains an exact structural pass-through. The new gate weights are initialized so all ten new feature weights are zero and the original v4.2 gate weights/bias are copied. Therefore, before fine-tuning, v4.3 must reproduce v4.2 outputs exactly.
+The residual head and action mapping are unchanged. Steering remains an exact structural pass-through. The new gate weights are initialized so all ten new feature weights are zero and the original v4.2 gate weights/bias are copied. The brake-tail variant retains the v4.2 architecture and changes only the asymmetric loss. Therefore, all three variants begin from the exact frozen v4.2 checkpoint; the directional and combined variants are exact v4.2 no-ops before fine-tuning.
 
-## Next training experiment
-The next stage will train three variants from the same original v4.2 initialization and the same three cumulative mixed-300 DAgger rounds:
-1. direction-aware gate only;
-2. brake-tail asymmetric loss only;
-3. both changes.
+## Matched training — complete
 
-All variants will use the original 40-epoch-per-round schedule, same batch size and learning rate, same training-seed split, and zero new expert queries/environment interactions. The brake-tail loss will penalize a candidate that is more than 0.1 less negative than the teacher on teacher-positive, front-closing samples whose target action is below -0.5. This is an explicit diagnostic treatment, not a new safety guarantee.
+Run [46258361492](https://github.com/clonetimer/autodrive/actions/runs/46258361492) completed all 11 jobs: contract tests, nine candidate trainings (three lineages x three variants) and strict aggregation. Summary artifact [15309197302](https://github.com/clonetimer/autodrive/actions/runs/46258361492/artifacts/15309197302), SHA-256 `1f2f3f5793049c6047369752e4adac04971f044ddecd1f89546da2c09391a24d`.
 
-The original v4.2 model is the frozen control. New evaluation uses the reserved development cohort 66000–66026 (15 capability and 12 interaction seeds) across all three lineages. Previous failure seeds are diagnostics only. Final reserve 65000–65599 remains sealed.
+All variants use the same original mixed-300 DAgger collections and exact frozen PPO/curve anchors. Each variant uses:
+- lineage 101: 13,920 optimizer updates / 7,090,000 sample exposures;
+- lineage 202: 13,680 / 6,997,280;
+- lineage 303: 13,520 / 6,890,920.
+
+No new expert queries or environment interactions were used for training. The original training-seed diagnostic holdout was not used for gradients. No validation, release or final data was accessed.
+
+### Original training-data diagnostic holdout
+
+| Metric | Frozen v4.2 | Direction-only | Brake-tail-only | Combined |
+|---|---:|---:|---:|---:|
+| Rear-only low-severity gate false positives | 95/662 (14.35%) | 79/662 (11.93%) | 72/662 (10.88%) | 64/662 (9.67%) |
+| Strong front-brake under-delivery | 132/210 (62.86%) | 132/210 (62.86%) | 127/210 (60.48%) | 126/210 (60.00%) |
+
+These are exploratory diagnostics on the original training collection, not independent validation. The lineage-level effects are mixed: lineage 101 regresses on both diagnostics for all three variants; lineage 202 improves clearly; lineage 303 changes little. The pooled improvement does not establish stable cross-lineage gains.
+
+## Next: paired raw MetaDrive P3 development evaluation
+
+Compare four arms for all three lineages:
+1. frozen v4.2 control;
+2. direction-aware gate;
+3. brake-tail loss;
+4. combined.
+
+The new development cohort is fixed at seeds 66000–66026: 15 capability scenarios and 12 interaction scenarios. The exact registered scenario maps, traffic densities, target speeds and horizons are retained. Every arm uses the same 27 seeds. Runtime SafetySupervisor and RouteAssist remain disabled.
+
+Report all paired transitions, collisions, off-road, timeouts, route completion, speed, lane error, jerk, stall, two-way lineage/scenario bootstrap intervals and exact checkpoint hashes. The provisional gate requires fewer interaction catastrophic failures, no increase in capability catastrophic failures, and no more than 5% degradation in route completion or speed or 5% worsening in jerk/lane error. A passing development gate does not authorize promotion or final evaluation.
+
+The previous failure seeds remain diagnostic traces only. Final reserve 65000–65599 remains sealed.
 
 ## Status
-This PR adds the candidate architecture, loader, and unit tests only. It does not train weights, run MetaDrive evaluation, or promote a candidate. Those steps are a separate, budget-matched experiment.
+
+- Candidate architecture and loader: implemented.
+- Frozen v4.2 no-op initialization: tested.
+- Nine matched candidate training jobs: completed and aggregated.
+- Paired raw MetaDrive evaluation on the reserved P3 cohort: prepared, not yet run.
+- Model promotion: none.
