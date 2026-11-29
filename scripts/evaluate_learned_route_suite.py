@@ -36,9 +36,6 @@ def _factorized_agent(model: str, lateral_adapter: str, longitudinal_adapter: st
     fmt = payload.get('format') if isinstance(payload, dict) else None
     if fmt == 'gated_longitudinal_temporal_adapter_v42':
         return GatedFactorizedDrivingAgent(model, lateral_adapter, longitudinal_adapter)
-    if fmt == 'r1_directional_gpl_v43':
-        from src.navigation.r1_directional_gpl import R1DirectionalGPLDrivingAgent
-        return R1DirectionalGPLDrivingAgent(model, lateral_adapter, longitudinal_adapter)
     if fmt == 'longitudinal_temporal_adapter_v41':
         return FactorizedDrivingAgent(model, lateral_adapter, longitudinal_adapter)
     raise ValueError(f'Unsupported factorized longitudinal artifact format: {fmt}')
