@@ -170,10 +170,11 @@ def _failure_record(lineage: int, suite: str, stage: str, row: dict,
 
 
 def _read_suite(z: zipfile.ZipFile, prefix: str, suite: str,
-                stage_names: tuple[str, ...]) -> tuple[dict, dict, dict]:
+                stage_names: tuple[str, ...], directory_suite: str | None = None) -> tuple[dict, dict, dict]:
     episodes, traces, requests = {}, {}, {}
+    directory_suite = directory_suite or suite
     for index, stage in enumerate(stage_names):
-        directory = f"{prefix}/{suite}/{stage}"
+        directory = f"{prefix}/{directory_suite}/{stage}"
         report = _json(z, f"{directory}/evaluation.json")
         rows = report.get("episodes", [])
         expected = list(range(OFFSETS[suite] + index * 3,
@@ -252,7 +253,7 @@ def build_failure_atlas(candidate_artifacts: dict[int, str | Path],
             candidate_suites, baseline_suites = {}, {}
             for suite, stages in (("capability", CAPABILITY), ("interaction", INTERACTION)):
                 ce, ct, cr = _read_suite(cz, "experiments/r1_scale", suite, stages)
-                be, _, br = _read_suite(bz, "experiments/r1_rebuild", f"raw_curve_{suite}", stages)
+                be, _, br = _read_suite(bz, "experiments/r1_rebuild", suite, stages, directory_suite=f"raw_curve_{suite}")
                 if set(ce) != set(be):
                     raise ValueError(f"lineage {lineage}/{suite}: candidate and curve baseline scenarios differ")
                 for stage, request in cr.items():
