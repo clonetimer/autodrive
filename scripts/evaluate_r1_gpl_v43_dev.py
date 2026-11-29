@@ -30,6 +30,10 @@ from src.evaluation.safety_suite import SafetySuiteSpec
 from src.navigation.gated_longitudinal_adapter import GatedFactorizedDrivingAgent
 from src.navigation.r1_directional_gpl import R1DirectionalGPLDrivingAgent
 from src.utils.logger import save_json, sha256
+try:
+    from audit_r1_gpl_directional_calibration import MANIFEST
+except ModuleNotFoundError:
+    from scripts.audit_r1_gpl_directional_calibration import MANIFEST
 
 LINEAGES = (101, 202, 303)
 ARMS = ("v42", "directional_gate", "brake_tail", "combined")
@@ -61,7 +65,7 @@ def make_suite_specs(suite_name: str):
     return specs
 
 
-def load_agent(arm: str, base: Path, curve: Path, longitudinal: Path):
+def load_agent(lineage: int, arm: str, base: Path, curve: Path, longitudinal: Path):
     payload = torch.load(longitudinal, map_location="cpu", weights_only=False)
     expected_format = "r1_directional_gpl_v43" if arm in ("directional_gate", "combined") else "gated_longitudinal_temporal_adapter_v42"
     if payload.get("format") != expected_format:
@@ -72,10 +76,12 @@ def load_agent(arm: str, base: Path, curve: Path, longitudinal: Path):
         raise ValueError("curve adapter checkpoint hash mismatch")
     if arm == "v42":
         training = payload.get("training", {})
+        if sha256(longitudinal) != MANIFEST[lineage]["gpl_sha256"]:
+            raise ValueError("control arm longitudinal checkpoint is not the frozen R1 v4.2 hash")
         if training.get("algorithm") != "r1_curriculum_dagger" or training.get("mode") != "mixed" or training.get("budget") != 300:
             raise ValueError("control arm is not the frozen mixed300 v4.2 GPL")
-    elif payload.get("training", {}).get("variant") != arm:
-        raise ValueError("candidate artifact variant mismatch")
+    elif payload.get("training", {}).get("variant") != arm or payload.get("training", {}).get("lineage") != lineage:
+        raise ValueError("candidate artifact lineage/variant mismatch")
     if arm in ("v42", "brake_tail"):
         agent = GatedFactorizedDrivingAgent(str(base), str(curve), str(longitudinal))
     else:
@@ -111,7 +117,7 @@ def _worker(args):
     env_config.route_assist = False
     if env_config.dataset is not None:
         raise ValueError("P3 evaluation must use raw procedural MetaDrive, not a dataset replay")
-    agent, _ = load_agent(args.arm, Path(args.base_model), Path(args.curve_adapter),
+    agent, _ = load_agent(args.lineage, args.arm, Path(args.base_model), Path(args.curve_adapter),
                           Path(args.longitudinal_adapter))
     report = evaluate(lambda name, seed: agent, env_config, list(spec.seeds),
                       output=args.output, label=f"R1:{args.lineage}:{args.arm}:{args.suite}:{spec.name}")
@@ -192,7 +198,7 @@ def main():
         p.error("--stage-timeout must be positive")
 
     base, curve, longitudinal = Path(args.base_model), Path(args.curve_adapter), Path(args.longitudinal_adapter)
-    agent, payload = load_agent(args.arm, base, curve, longitudinal)
+    agent, payload = load_agent(args.lineage, args.arm, base, curve, longitudinal)
     del agent
     _, config, _ = load_checkpoint(base)
     if config.env.backend != "metadrive" or config.env.observation != "state" or config.env.num_agents != 1:
