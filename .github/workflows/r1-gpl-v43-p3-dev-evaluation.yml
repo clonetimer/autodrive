@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'scripts/evaluate_r1_gpl_v43_dev.py'
+      - 'src/evaluation/r1_gpl_v43_cohort.py'
       - 'scripts/aggregate_r1_gpl_v43_dev.py'
       - 'tests/test_r1_gpl_v43_dev_cohort.py'
       - 'tests/test_r1_gpl_v43_dev_aggregate.py'
