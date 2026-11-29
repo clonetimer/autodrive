@@ -1,0 +1,27 @@
+name: SOTA-R1 runner provenance integration (read only)
+on:
+  pull_request:
+    paths:
+      - 'scripts/sota_final_provenance_audit.py'
+      - '.github/workflows/sota-r1-final-provenance.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Verify original smoke artifacts without simulation
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python scripts/sota_final_provenance_audit.py --output reports/sota_final_provenance.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sota-final-provenance-audit
+          path: reports/sota_final_provenance.json
+          retention-days: 90
