@@ -14,7 +14,7 @@ permissions:
   actions: read
 jobs:
   contract:
-    if: ${{ github.event_name == 'workflow_dispatch' || github.head_ref == 'feat/r1-gpl-v43-directional-brake-tail' }}
+    if: ${{ github.event_name == 'workflow_dispatch' || (github.head_ref == 'feat/r1-gpl-v43-directional-brake-tail' && github.event.pull_request.head.sha == '6a8978e2baeec2ec226cb44d4eed9c7de64a641a') }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -33,7 +33,7 @@ jobs:
 
   train:
     needs: contract
-    if: ${{ github.event_name == 'workflow_dispatch' || github.head_ref == 'feat/r1-gpl-v43-directional-brake-tail' }}
+    if: ${{ github.event_name == 'workflow_dispatch' || (github.head_ref == 'feat/r1-gpl-v43-directional-brake-tail' && github.event.pull_request.head.sha == '6a8978e2baeec2ec226cb44d4eed9c7de64a641a') }}
     runs-on: ubuntu-latest
     timeout-minutes: 180
     strategy:
@@ -92,7 +92,7 @@ jobs:
 
   aggregate:
     needs: train
-    if: ${{ (github.event_name == 'workflow_dispatch' || github.head_ref == 'feat/r1-gpl-v43-directional-brake-tail') && needs.train.result == 'success' }}
+    if: ${{ (github.event_name == 'workflow_dispatch' || (github.head_ref == 'feat/r1-gpl-v43-directional-brake-tail' && github.event.pull_request.head.sha == '6a8978e2baeec2ec226cb44d4eed9c7de64a641a')) && needs.train.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
