@@ -58,12 +58,12 @@ At 32k both variants had 0/36 interaction successes and near-zero speed. At 100k
 - SAC-Lag: 4/36 interaction successes, 11 collisions, 7 offroad, 18 catastrophic, 4.44 m/s.
 - SAC-PID: 1/36, 14 collisions, 5 offroad, 19 catastrophic, 4.00 m/s.
 
-The 100k result improves driving capability versus the 32k stall baseline, but neither method establishes a safety advantage. The 200k tier is implemented and awaits explicit dispatch.
+The 100k result improves driving capability versus the 32k stall baseline, but neither method establishes a safety advantage. At 200k (run 46232604353), SAC-Lag reaches 5/36 interaction success (6 collisions, 1 offroad, 7 catastrophic) and SAC-PID reaches 8/36 (12 collisions, 3 offroad, 15 catastrophic). This is a mixed capability result, not a safety pass. The 200k runs completed all six arms and aggregate validation.
 
 ### EGPO-style adaptation
 The corrected 32k run 46170840580 is included in the audit input roster (matrix 15274610881, SHA-256 `c6407b2a8bdeeac212c44259c3b08069670eff0cd3fed6ad419e54615dcade95`); the invalid trigger-logic pilot 46166842436 remains excluded. The read-only audit must validate the corrected matrix before any paired 32k-to-100k conclusions.
 
-At 100k, EGPO-adapted obtains 0/45 capability and 0/36 interaction successes, with 38 capability and 31 interaction offroad episodes. Mean speed is 2.67/2.72 m/s and route completion 6.7%/6.9%. It is a negative result. The method is explicitly an adaptation with learner-triggered C0 takeover and four cost channels, not exact reproduction of the original EGPO code. The 200k tier is implemented and awaits explicit dispatch.
+At 100k, EGPO-adapted obtains 0/45 capability and 0/36 interaction successes, with 38 capability and 31 interaction offroad episodes. Mean speed is 2.67/2.72 m/s and route completion 6.7%/6.9%. It is a negative result. The method is explicitly an adaptation with learner-triggered C0 takeover and four cost channels, not exact reproduction of the original EGPO code. At 200k (run 46232610688), EGPO-adapted remains a negative result: 0/45 capability and 0/36 interaction successes, with 44/45 capability and 33/36 interaction offroad episodes. Mean speed is 1.76/1.92 m/s and route completion 3.37%/3.28%. More training did not repair the method's driving capability.
 
 ### Paired two-way cluster-bootstrap deltas (100k → 200k, interaction)
 The read-only audit resamples the three training lineages and the 12 scenario seeds independently (two-way pigeonhole bootstrap, 5,000 replicates). Deltas are new minus old; rates are percentage points.

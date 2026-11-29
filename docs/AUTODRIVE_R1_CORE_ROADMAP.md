@@ -134,3 +134,34 @@ The final reserve 65000–65599 (600 seeds) remains sealed. First freeze candida
 ## 6. Decision
 
 AutoDrive R1 remains the primary in-house algorithm and the incumbent to improve. External SOTA comparisons continue as controls. The next engineering work is full-pipeline resource accounting and failure-driven diagnosis; no new architecture or large training sweep should start before those two deliverables are complete.
+
+
+## 2026-11-29 — R1-centred research continuation
+
+### External SOTA comparison is now a completed control programme
+- Classic PPO/SAC/TD3 and BC/DAgger 32k/100k/200k ladders are complete.
+- SAC-Lag/SAC-PID 200k run 46232604353 completed all six training arms and aggregate.
+- EGPO-adapted 200k run 46232610688 completed all three arms and aggregate. It is a negative result: 0/45 capability and 0/36 interaction success, with 44/45 and 33/36 offroad episodes respectively. Do not promote it as safe.
+- These remain external baselines. AutoDrive R1 is the in-house primary algorithm; SAC and DAgger are not project replacements.
+
+### R1 resource accounting and new baseline
+- Run 46238700012 rebuilt three instrumented baseline lineages (PPO + capability BC + curve adapter).
+- The new baseline contains actual optimizer updates and sample exposures for PPO, BC and curve training.
+- The historical full mixed300 GPL candidates are tied to the older 46129461060 base/lateral hashes and cannot be combined with the new 46238700012 weights.
+- The resource-ledger auditor now accepts both legacy GPL iterations/run_config and current curriculum rounds/plan schemas, and verifies all available checkpoint hash sources.
+- Next: train GPL mixed300 on each new baseline lineage, then evaluate the composed full R1 policy against its own raw-curve baseline. See docs/R1_FULL_PIPELINE_REBUILD.md.
+
+### R1 failure-atlas finding
+The paired historical raw-curve → mixed300 comparison on the same 27 r1_rebuild_dev scenarios shows:
+- Capability success 41/45 → 44/45.
+- Interaction success 17/36 → 31/36.
+- 17 catastrophic episodes resolved and zero introduced across the 81 paired episodes.
+- All six remaining failed episodes were already failures in the raw-curve baseline. Four are intersection offroad events; two are collisions (ramp-merge front-threat braking margin and bottleneck rear-risk/overlap).
+
+This points the next R1 investigation toward intersection-aware lateral route intent/steering, while preserving GPL as the longitudinal component. Do not start another generic GPL DAgger schedule before testing this failure hypothesis on additional development evidence. Full analysis: docs/R1_FAILURE_ATLAS.md.
+
+### Immediate R1 sequence
+1. Complete the new instrumented full R1 pipeline (PPO → BC → curve → GPL) on all three lineages.
+2. Audit the full resource vector and paired GPL contribution.
+3. Build the new candidate's failure atlas; if intersection failures repeat, run a disjoint diagnostic-only R1 development block before changing lateral architecture.
+4. Freeze candidate hashes and statistical analysis before any authorized final evaluation. R1 validation/release and SOTA final reserves remain sealed.
