@@ -18,6 +18,7 @@ import json
 from pathlib import Path
 import zipfile
 
+import _bootstrap
 import numpy as np
 import torch
 
