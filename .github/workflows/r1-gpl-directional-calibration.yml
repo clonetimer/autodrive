@@ -5,8 +5,10 @@ on:
       - 'src/navigation/r1_directional_context.py'
       - 'src/navigation/r1_directional_gpl.py'
       - 'scripts/audit_r1_gpl_directional_calibration.py'
+      - 'scripts/train_r1_gpl_v43.py'
       - 'tests/test_r1_directional_context.py'
       - 'tests/test_r1_directional_gpl.py'
+      - 'tests/test_r1_gpl_v43_training.py'
       - '.github/workflows/r1-gpl-directional-calibration.yml'
   workflow_dispatch:
 permissions:
