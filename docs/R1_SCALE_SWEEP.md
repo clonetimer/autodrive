@@ -52,3 +52,22 @@ After completion, compare standard and mixed scaling before any fresh R1
 selection. Explicit future risk prediction, formal generalization on fresh
 scenes, ScenarioNet and visual transfer remain open. The historical v4.2
 protocol and R1 validation/release domains are unchanged. Simulation only.
+
+
+## Verified completion receipt — run 46142768852
+All 15 new arms, six archived 60-episode controls, both OS unit jobs and the aggregate passed. Matrix artifact 15263812327, ZIP SHA-256
+`b374dbdb89e1d967446fb108e549f29bba3f14ef61788ae92acfb614e05a54c4`.
+
+| Training mode | Episodes / lineage | Capability success | Interaction success | Interaction collision | Interaction offroad | Interaction catastrophic | New training transitions (3 lineages) |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Standard | 15 | 42/45 | 19/36 | 11 | 6 | 17 | 18,615 |
+| Standard | 60 | 43/45 | 24/36 | 7 | 5 | 12 | 74,613 |
+| Standard | 150 | 42/45 | 24/36 | 6 | 5 | 11 | 189,873 |
+| Standard | 300 | 43/45 | 27/36 | 5 | 4 | 9 | 378,362 |
+| Mixed | 60 | 43/45 | 28/36 | 5 | 3 | 8 | 78,555 |
+| Mixed | 150 | 44/45 | 30/36 | 3 | 3 | 6 | 198,873 |
+| Mixed | 300 | 44/45 | 31/36 | 2 | 3 | 5 | 396,106 |
+
+The mixed 300-episode arm is the strongest arm in this predeclared R1 development ladder. Relative to mixed-60 it adds 3 interaction successes, removes 3 collisions and 3 catastrophic failures, with 5.04× the collected transitions. The 150→300 increment is smaller (+1 success, −1 collision, −1 catastrophic), indicating diminishing returns. Standard-300 reaches 27/36, below mixed-300 at 31/36. This is a data-plus-compute scaling experiment, not fixed-compute sample efficiency and not final generalization.
+
+The three mixed-300 lineage transition counts are 133,501 / 131,361 / 131,244 (396,106 total), matching the historical SOTA reference exposure ledger. The full end-to-end R1 interaction budget must also include the PPO base, capability BC and curve DAgger stages; see `docs/AUTODRIVE_R1_CORE_ROADMAP.md`.

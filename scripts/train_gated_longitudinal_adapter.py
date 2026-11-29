@@ -145,6 +145,7 @@ def _fit(model,arrays,epochs,lr,batch_size,seed,gate_loss_weight):
     train_inter=arrays['counterfactual_safety_intervention'][train].astype(np.float32)
     positives=float(train_inter.sum()); negatives=float(len(train_inter)-positives)
     pos_weight=float(np.clip(negatives/max(positives,1.0),1.0,20.0))
+    optimizer_updates=0; optimizer_sample_exposures=0
     for _ in range(epochs):
         perm=rng.permutation(train)
         for start in range(0,len(perm),batch_size):
@@ -165,6 +166,7 @@ def _fit(model,arrays,epochs,lr,batch_size,seed,gate_loss_weight):
                 gate_loss=torch.nn.functional.binary_cross_entropy_with_logits(gate_logit,intervention,pos_weight=pw)
             loss=raw_imitation+residual+gated_imitation+gate_loss_weight*gate_loss
             opt.zero_grad(set_to_none=True); loss.backward(); nn.utils.clip_grad_norm_(model.parameters(),2.0); opt.step()
+            optimizer_updates += 1; optimizer_sample_exposures += int(len(idx))
     model.eval()
     def metrics(idx):
         with torch.no_grad():
@@ -184,7 +186,9 @@ def _fit(model,arrays,epochs,lr,batch_size,seed,gate_loss_weight):
                 mask=torch.as_tensor(inter,dtype=torch.bool); r['intervention_longitudinal_mse']=float((pred[mask,1]-target[mask]).square().mean()); r['intervention_raw_longitudinal_mse']=float((raw_long[mask]-target[mask]).square().mean())
             else:r['intervention_longitudinal_mse']=None; r['intervention_raw_longitudinal_mse']=None
             return r
-    return {'train':metrics(train),'diagnostic_holdout':metrics(valid),'holdout_seeds':hold}
+    return {'train':metrics(train),'diagnostic_holdout':metrics(valid),'holdout_seeds':hold,
+            'epochs':int(epochs),'batch_size':int(batch_size),'optimizer_updates':optimizer_updates,
+            'optimizer_sample_exposures':optimizer_sample_exposures}
 
 def _run_config(args,betas,schedule):
     c={'schema':'v42_gated_longitudinal_training_run_v1','base_model_sha256':sha256(args.base_model),'lateral_adapter_sha256':sha256(args.lateral_adapter),

@@ -31,7 +31,7 @@ class AnchoredExpertDistillationResult:
     intervention_weight: float
 
     def to_dict(self) -> dict:
-        return asdict(self)
+        return {**asdict(self), 'sample_exposures': self.samples * self.epochs}
 
 
 def _changes(model, before):

@@ -16,7 +16,9 @@ no-visible-neighbor steps and 1971 no-visible-neighbor teacher braking
 requests (~11.72% of those steps), confirming a structural imitation
 limit under hard presence gating. Does not prove causality of failures.
 The consumed development domain includes 27 unique scenario IDs; no formal
-holdout access. Active sampling did not win. Full 15/60/150/300 sweep remains open.
+holdout access. Active sampling did not win. The originally planned 15/60/150/300
+standard and 60/150/300 mixed sweep subsequently completed in run 46142768852;
+see docs/R1_SCALE_SWEEP.md for the full receipt.
 
 ## Matched factorial comparison
 C0: original GPL architecture; T: temporal neighbor set encoder; E: independent
@@ -39,3 +41,11 @@ three lineages and all failures. No best seed selection or promotion.
 Next: explicit future risk/occupancy forecast supervision and constrained
 residual PPO if the architecture comparison warrants them. Final R1 validation
 and release domains remain sealed. Simulation research only.
+
+
+## Subsequent R1 scale result
+The full scale sweep is complete, not open. Mixed-300 achieved 31/36 interaction
+successes (2 collisions, 3 offroad, 5 catastrophic) versus mixed-60 at 28/36.
+No T/E/TE architecture variant was promoted; the matched ablation results remain
+negative. Current R1 development priorities are full-pipeline resource accounting
+and failure-driven diagnosis, not another generic temporal-context variant.

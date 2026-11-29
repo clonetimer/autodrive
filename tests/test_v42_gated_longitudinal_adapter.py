@@ -53,3 +53,5 @@ def test_v42_fit_preserves_steering_and_zero_presence_authority():
  arrays={'state':states,'lateral_action':lateral,'teacher_longitudinal':teacher.astype(np.float32),'counterfactual_safety_severity':inter.astype(np.float32)*.8,'counterfactual_safety_intervention':inter,'seed':np.repeat([1,2,3],20),'step':np.tile(np.arange(20),3)}
  m=GatedLongitudinalTemporalAdapter(GatedLongitudinalConfig(62,hidden_size=32,neighbor_heads=4,presence_gate=True,learned_gate=True))
  fit=_fit(m,arrays,2,3e-4,32,7,.25);d=fit['diagnostic_holdout'];assert d['steering_passthrough_max_abs_error']==0.;assert d['zero_presence_mean_abs_effective_correction']==0.
+ assert fit['optimizer_updates'] == 2 * ((fit['train']['samples'] + 31) // 32)
+ assert fit['optimizer_sample_exposures'] == 2 * fit['train']['samples']

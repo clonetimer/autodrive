@@ -91,3 +91,21 @@ The SAC success-rate interval is positive in this development-only paired analys
 2. Explicitly dispatch EGPO-adapted 200k.
 3. After both complete, rerun this evidence audit with their 200k matrices and assess whether safe-RL/EGPO improvements persist across lineages.
 4. Freeze candidate roster, checkpoint hashes and analysis contrasts before any authorized final 600-scene evaluation.
+
+
+## 200k safe-RL result — run 46232604353
+The explicit 200k SAC-Lag/SAC-PID matrix completed all nine jobs, including
+Windows and Ubuntu unit tests and aggregate validation. Matrix artifact
+15299668132, SHA-256
+`2f92f2c60e49c8a2aacba0cb2ea5036a9f592f8b936e71f737ce083c1f195551`.
+
+| Method | Capability success | Interaction success | Interaction collision | Interaction offroad | Interaction catastrophic | Interaction completion | Interaction speed | Interaction stall |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Frozen R1 reference | 45/45 | 33/36 | 1 | 0 | 1 | 94.9% | 4.76 m/s | 10.8% |
+| SAC-Lag 200k | 10/45 | 5/36 | 6 | 1 | 7 | 25.8% | 2.02 m/s | not recorded in aggregate excerpt |
+| SAC-PID 200k | 12/45 | 8/36 | 12 | 3 | 15 | 40.9% | 3.53 m/s | not recorded in aggregate excerpt |
+
+The R1 row is the previously frozen mixed300 reference, reused without retraining
+or duplicate evaluation. It is explicitly `budget_matched=false`; this is
+strong development-domain evidence for the current R1 candidate, not a
+resource-matched superiority claim. SAC-Lag/PID 200k do not displace R1.

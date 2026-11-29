@@ -38,7 +38,7 @@ class SafetyDistillationResult:
     steering_only: bool
 
     def to_dict(self) -> dict:
-        return asdict(self)
+        return {**asdict(self), 'sample_exposures': self.samples * self.epochs}
 
 
 def _validate_arrays(states, targets, intervened, severity):
