@@ -1,0 +1,187 @@
+name: R1 matched continuation control
+on:
+  pull_request:
+    paths:
+      - 'scripts/train_r1_gpl_v43.py'
+      - 'scripts/evaluate_r1_gpl_v43_dev.py'
+      - 'scripts/audit_r1_gpl_continuation_control.py'
+      - 'tests/test_r1_gpl_v43_training.py'
+      - '.github/workflows/r1-gpl-continuation-control.yml'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: r1-continuation-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+jobs:
+  contract:
+    if: ${{ github.head_ref == 'feat/r1-gpl-continuation-control' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: |
+          python -m pip install --index-url https://download.pytorch.org/whl/cpu torch==2.5.1
+          python -m pip install numpy==1.26.4 PyYAML==6.0.4 gymnasium==1.2.3 stable-baselines3==2.7.1 'pytest>=8,<9'
+          python -m pytest --noconftest -q tests/test_r1_gpl_v43_training.py tests/test_r1_gpl_v43_dev_aggregate.py tests/test_r1_gpl_v43_dev_cohort.py
+          python -m py_compile scripts/audit_r1_gpl_continuation_control.py scripts/evaluate_r1_gpl_v43_dev.py
+  train:
+    needs: contract
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        lineage: [101,202,303]
+    env:
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      OPENBLAS_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: |
+          python -m pip install --upgrade pip wheel setuptools
+          python -m pip install --index-url https://download.pytorch.org/whl/cpu torch==2.5.1
+          python -m pip install numpy==1.26.4 PyYAML==6.0.4 gymnasium==1.2.3 stable-baselines3==2.7.1
+          python -m pip check
+      - uses: actions/download-artifact@v4
+        with:
+          name: r1-scale-46142768852-${{ matrix.lineage }}-mixed-300
+          run-id: 46142768852
+          github-token: ${{ github.token }}
+          path: artifacts/train
+      - uses: actions/download-artifact@v4
+        with:
+          name: r1-frozen-46147803653-${{ matrix.lineage }}-mixed300
+          run-id: 46147803653
+          github-token: ${{ github.token }}
+          path: artifacts/models
+      - uses: actions/download-artifact@v4
+        with:
+          name: r1-gpl-v43-matched-training-summary
+          run-id: 46258361492
+          github-token: ${{ github.token }}
+          path: artifacts/training-summary
+      - name: Train only the no-direction/no-brake-tail matched continuation
+        run: |
+          python scripts/train_r1_gpl_v43.py --lineage ${{ matrix.lineage }} --variant continuation_control --train-dir artifacts/train --model-dir artifacts/models --output outputs/control
+          python scripts/audit_r1_gpl_continuation_control.py --model-dir outputs/control --lineage ${{ matrix.lineage }} --training-summary artifacts/training-summary/r1_gpl_v43_training_summary.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: r1-gpl-continuation-model-${{ matrix.lineage }}
+          path: outputs/control/
+          retention-days: 90
+  evaluate:
+    needs: train
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        lineage: [101,202,303]
+    env:
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      OPENBLAS_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11.18'
+      - uses: actions/download-artifact@v4
+        with:
+          name: r1-gpl-v43-dev-${{ matrix.lineage }}-v42-capability
+          run-id: 46259834794
+          github-token: ${{ github.token }}
+          path: artifacts/runtime-reference
+      - name: Install verified MetaDrive runtime matching accepted P3 lock
+        run: |
+          mkdir -p external/r1-inputs reports/runtime
+          python -m pip install --upgrade pip wheel setuptools
+          python -m pip download --only-binary=:all: --no-deps --dest external/r1-inputs metadrive-simulator==0.4.3
+          echo 'c6f8a42baac939a0af53a8e1cd9d48ec2bf0051917e7c19083e156a6506493d9  external/r1-inputs/metadrive_simulator-0.4.3-py3-none-any.whl' | sha256sum -c -
+          grep -v '^metadrive-simulator @\|^torch==' artifacts/runtime-reference/reports/runtime/pip-freeze.txt > constraints.txt
+          python -m pip install --index-url https://download.pytorch.org/whl/cpu torch==2.5.1
+          python -m pip install -c constraints.txt numpy==1.26.4 opencv-python==4.10.0.84 gymnasium==1.2.3 PyYAML pillow packaging pettingzoo tensorboard external/r1-inputs/metadrive_simulator-0.4.3-py3-none-any.whl
+          python -m pip check
+          python -m pip freeze > reports/runtime/pip-freeze.txt
+          diff -u artifacts/runtime-reference/reports/runtime/pip-freeze.txt reports/runtime/pip-freeze.txt
+      - name: Verify MetaDrive public assets
+        run: |
+          curl --fail --location --retry 3 --output external/r1-inputs/assets.zip https://github.com/metadriverse/metadrive/releases/download/MetaDrive-0.4.3/assets.zip
+          echo '4f0da9f5143a1258131c5b55f77bdf170c0f9bce8a9f18dd41b3678df779eac9  external/r1-inputs/assets.zip' | sha256sum -c -
+          python - <<'PY'
+          import importlib.util, pathlib
+          from src.utils.metadrive_assets import asset_inventory
+          from src.datasets.download import safe_extract_zip
+          from src.utils.logger import save_json
+          archive = pathlib.Path("external/r1-inputs/assets.zip")
+          inventory = asset_inventory(archive,"0.4.3")
+          target = pathlib.Path(importlib.util.find_spec("metadrive").origin).parent
+          safe_extract_zip(archive,target)
+          assert (target/"assets/version.txt").read_text().strip()=="0.4.3"
+          save_json(inventory,"reports/runtime/assets.json")
+          PY
+      - uses: actions/download-artifact@v4
+        with:
+          name: r1-frozen-46147803653-${{ matrix.lineage }}-mixed300
+          run-id: 46147803653
+          github-token: ${{ github.token }}
+          path: artifacts/models
+      - uses: actions/download-artifact@v4
+        with:
+          name: r1-gpl-continuation-model-${{ matrix.lineage }}
+          path: artifacts/control
+      - uses: actions/download-artifact@v4
+        with:
+          name: r1-gpl-v43-matched-training-summary
+          run-id: 46258361492
+          github-token: ${{ github.token }}
+          path: artifacts/training-summary
+      - name: Evaluate just the continuation control on the already consumed P3 cohort
+        run: |
+          python scripts/audit_r1_gpl_continuation_control.py --model-dir artifacts/control --lineage ${{ matrix.lineage }} --training-summary artifacts/training-summary/r1_gpl_v43_training_summary.json
+          for suite in capability interaction; do
+            python scripts/evaluate_r1_gpl_v43_dev.py --lineage ${{ matrix.lineage }} --arm continuation_control --suite "$suite" --base-model artifacts/models/experiments/r1_validation/models/base.pt --curve-adapter artifacts/models/experiments/r1_validation/models/curve.pt --longitudinal-adapter artifacts/control/longitudinal_v43.pt --output "outputs/${{ matrix.lineage }}/continuation_control/$suite"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: r1-gpl-continuation-eval-${{ matrix.lineage }}
+          path: |
+            outputs/${{ matrix.lineage }}/continuation_control/
+            reports/runtime/
+          retention-days: 90
+  aggregate:
+    needs: evaluate
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install numpy==1.26.4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: r1-gpl-continuation-model-*
+          path: controls
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: r1-gpl-continuation-eval-*
+          path: evaluations
+      - name: Byte-verify original archived comparison without rerunning it
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python scripts/audit_r1_gpl_v43_p3_archives.py --archives archives --work verified --output reports/original-p3.json
+      - name: Contrast each treatment against equal continuation
+        run: python scripts/audit_r1_gpl_continuation_control.py --training-summary verified/training/r1_gpl_v43_training_summary.json --model-root controls --eval-root evaluations --original-reports verified/evaluations --output reports/r1_gpl_continuation_control.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: r1-gpl-continuation-comparison
+          path: reports/r1_gpl_continuation_control.json
+          retention-days: 90

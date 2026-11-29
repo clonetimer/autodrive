@@ -1,6 +1,6 @@
 """Train targeted v4.3 GPL variants on the frozen mixed-300 DAgger collections.
 
-Variants: directional_gate, brake_tail, combined. PPO and curve checkpoints remain
+Variants: directional_gate, brake_tail, combined, continuation_control. PPO and curve checkpoints remain
 frozen. This script performs no MetaDrive rollout and no new teacher query.
 """
 from __future__ import annotations
@@ -38,7 +38,7 @@ from src.navigation.r1_directional_gpl import (
     DirectionalGatedLongitudinalTemporalAdapter, save_r1_directional_gpl,
 )
 
-VARIANTS = ("directional_gate", "brake_tail", "combined")
+VARIANTS = ("directional_gate", "brake_tail", "combined", "continuation_control")
 TRAINING_SEEDS = {101: 16400, 202: 17400, 303: 18400}
 EPOCHS_PER_ROUND = 40
 BATCH_SIZE = 512

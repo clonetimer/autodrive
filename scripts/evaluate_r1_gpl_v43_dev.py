@@ -42,7 +42,7 @@ except ModuleNotFoundError:
     from scripts.audit_r1_gpl_directional_calibration import MANIFEST
 
 LINEAGES = (101, 202, 303)
-ARMS = ("v42", "directional_gate", "brake_tail", "combined")
+ARMS = ("v42", "directional_gate", "brake_tail", "combined", "continuation_control")
 SUITES = ("capability", "interaction")
 
 
@@ -84,7 +84,7 @@ def load_agent(lineage: int, arm: str, base: Path, curve: Path, longitudinal: Pa
             raise ValueError("control arm is not the frozen mixed300 v4.2 GPL")
     elif payload.get("training", {}).get("variant") != arm or payload.get("training", {}).get("lineage") != lineage:
         raise ValueError("candidate artifact lineage/variant mismatch")
-    if arm in ("v42", "brake_tail"):
+    if arm in ("v42", "brake_tail", "continuation_control"):
         agent = GatedFactorizedDrivingAgent(str(base), str(curve), str(longitudinal))
     else:
         agent = R1DirectionalGPLDrivingAgent(str(base), str(curve), str(longitudinal))
