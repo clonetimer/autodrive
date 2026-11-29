@@ -1,0 +1,46 @@
+{
+  "schema": "r1_progress_training_support_sources_v1",
+  "base_run": 46129461060,
+  "gpl_run": 46142768852,
+  "lineages": [
+    {
+      "lineage": 101,
+      "base": {
+        "id": 15256699122,
+        "name": "r1-rebuilt-baseline-46129461060-101",
+        "sha256": "36aee692a886fd2eec7d97d2470c802a61ab3cca8d0be8a6e0a2850c26625462"
+      },
+      "gpl": {
+        "id": 15262998896,
+        "name": "r1-scale-46142768852-101-mixed-300",
+        "sha256": "4ed698ccd290fcf8b767a082ad317a5a767e01d28ac4786fbc417ad6b021894b"
+      }
+    },
+    {
+      "lineage": 202,
+      "base": {
+        "id": 15256229505,
+        "name": "r1-rebuilt-baseline-46129461060-202",
+        "sha256": "9e4b27cb26ead028822b0289b1f2d3f5f35a0a5d409813e908702d61ca467372"
+      },
+      "gpl": {
+        "id": 15263337178,
+        "name": "r1-scale-46142768852-202-mixed-300",
+        "sha256": "e396b262c8a61eca68f6b01540613dfe4f9f7fe609eb8a07284b82db12ce09b6"
+      }
+    },
+    {
+      "lineage": 303,
+      "base": {
+        "id": 15257083416,
+        "name": "r1-rebuilt-baseline-46129461060-303",
+        "sha256": "0862376b537f500526d04104b04e49bdc9f8cbf409d2ede0dec19274f339692f"
+      },
+      "gpl": {
+        "id": 15264585236,
+        "name": "r1-scale-46142768852-303-mixed-300",
+        "sha256": "892f830aa9fd16a265104cc7c3e3a46b12a1e92e1fdb1ce4b215127b062b927b"
+      }
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+name: R1 progress training-support audit
+on:
+  pull_request:
+    paths:
+      - 'scripts/audit_r1_progress_training_support.py'
+      - 'tests/test_r1_progress_training_support.py'
+      - 'docs/r1_progress_training_support_sources.json'
+      - '.github/workflows/r1-progress-training-support.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install numpy==1.26.4 'pytest>=8,<9'
+      - run: python -m pytest --noconftest -q tests/test_r1_progress_training_support.py
+      - name: Verify original training archive bytes, labels and stage coverage
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python scripts/audit_r1_progress_training_support.py --archives archives --output reports/r1_progress_training_support.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: r1-progress-training-support
+          path: reports/r1_progress_training_support.json
+          retention-days: 90
