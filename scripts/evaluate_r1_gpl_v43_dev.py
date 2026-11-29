@@ -20,7 +20,13 @@ import time
 
 import torch
 
-import _bootstrap
+try:
+    import _bootstrap
+except ModuleNotFoundError:
+    from scripts import _bootstrap
+from src.evaluation.r1_gpl_v43_cohort import (
+    COHORT_ID, CAPABILITY_SEEDS, INTERACTION_SEEDS, ALL_SEEDS,
+)
 from src.agents.trainer import load_checkpoint
 from src.evaluation.capability_suite import standard_capability_suite
 from src.evaluation.interaction_suite import interaction_stress_suite
@@ -38,10 +44,6 @@ except ModuleNotFoundError:
 LINEAGES = (101, 202, 303)
 ARMS = ("v42", "directional_gate", "brake_tail", "combined")
 SUITES = ("capability", "interaction")
-COHORT_START = 66000
-COHORT_SIZE = 27
-CAPABILITY_SEEDS = tuple(range(66000, 66015))
-INTERACTION_SEEDS = tuple(range(66015, 66027))
 
 
 def make_suite_specs(suite_name: str):
@@ -241,7 +243,7 @@ def main():
         "schema": "r1_gpl_v43_dev_suite_v1",
         "status": "development_evaluation_complete_not_promoted",
         "lineage": args.lineage, "arm": args.arm, "suite": args.suite,
-        "cohort_id": "R1-GPL-v43-P3-DEV-66000-66026",
+        "cohort_id": COHORT_ID,
         "seed_roster": list(expected),
         "base_model_sha256": sha256(base),
         "curve_adapter_sha256": sha256(curve),
