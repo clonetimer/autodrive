@@ -92,6 +92,11 @@ class PPOTrainer:
             self.reference_model = reference
             self.reference_sha256 = sha256(config.reference_checkpoint)
         self.steps = 0
+        self.optimizer_updates_total = 0
+        self.optimizer_sample_exposures_total = 0
+        self.optimizer_updates_this_run = 0
+        self.optimizer_sample_exposures_this_run = 0
+        self.optimizer_counter_complete = True
         if resume:
             loaded, previous, payload = load_checkpoint(resume, config.device)
             if (previous.env.observation, previous.env.neighbors, previous.env.num_agents, previous.algorithm,
@@ -105,6 +110,14 @@ class PPOTrainer:
             self.model.load_state_dict(loaded.state_dict())
             self.optimizer.load_state_dict(payload['optimizer'])
             self.steps = payload['steps']
+            extra = payload.get('extra', {})
+            if 'optimizer_updates_total' in extra and 'optimizer_sample_exposures_total' in extra:
+                self.optimizer_updates_total = int(extra['optimizer_updates_total'])
+                self.optimizer_sample_exposures_total = int(extra['optimizer_sample_exposures_total'])
+            else:
+                # Historical checkpoints predate this instrumentation. Do not
+                # invent their missing optimizer history when resuming them.
+                self.optimizer_counter_complete = False
             torch.set_rng_state(payload['torch_rng'].cpu())
             if previous.curriculum != config.curriculum:
                 self.env.close()
@@ -212,7 +225,13 @@ class PPOTrainer:
         return changed
 
     def _checkpoint_extra(self):
-        return {'curriculum': {'stage': self.curriculum.stage, 'history': list(self.curriculum.history)}} if self.curriculum else {}
+        extra = {}
+        if self.curriculum:
+            extra['curriculum'] = {'stage': self.curriculum.stage, 'history': list(self.curriculum.history)}
+        extra.update(optimizer_updates_total=self.optimizer_updates_total,
+                     optimizer_sample_exposures_total=self.optimizer_sample_exposures_total,
+                     optimizer_counter_complete=self.optimizer_counter_complete)
+        return extra
 
     def _update(self, data):
         cfg = self.config
@@ -237,6 +256,8 @@ class PPOTrainer:
         adv_mean, adv_std = adv[indices].mean(), adv[indices].std(unbiased=False)
         adv = (adv - adv_mean) / (adv_std + 1e-8)
         metrics = []
+        updates_this_rollout = 0
+        sample_exposures_this_rollout = 0
         self.model.train()
         stop = False
         for _ in range(cfg.epochs):
@@ -267,6 +288,12 @@ class PPOTrainer:
                 if not torch.isfinite(gradient_norm):
                     raise FloatingPointError('Non-finite gradients')
                 self.optimizer.step()
+                updates_this_rollout += 1
+                sample_exposures_this_rollout += int(len(batch))
+                self.optimizer_updates_total += 1
+                self.optimizer_sample_exposures_total += int(len(batch))
+                self.optimizer_updates_this_run += 1
+                self.optimizer_sample_exposures_this_run += int(len(batch))
                 with torch.no_grad():
                     kl = ((ratio - 1) - log_ratio).mean().item()
                     clip_fraction = ((ratio - 1).abs() > cfg.clip_range).float().mean().item()
@@ -278,6 +305,10 @@ class PPOTrainer:
                 break
         names = ['loss', 'policy_loss', 'value_loss', 'gaussian_entropy', 'approx_kl', 'clip_fraction', 'gradient_norm', 'reference_kl']
         result = dict(zip(names, np.mean(metrics, axis=0).tolist()))
+        result.update(optimizer_updates_this_rollout=updates_this_rollout,
+                      optimizer_sample_exposures_this_rollout=sample_exposures_this_rollout,
+                      optimizer_updates_total=self.optimizer_updates_total,
+                      optimizer_sample_exposures_total=self.optimizer_sample_exposures_total)
         valid_returns = returns.reshape(-1)[valid]
         residual = valid_returns - np.asarray(data['value']).reshape(-1)[valid]
         variance = float(np.var(valid_returns))
@@ -318,6 +349,11 @@ class PPOTrainer:
                 'world_steps_total': self.steps, 'world_steps_this_run': self.steps - start_steps,
                 'active_agent_steps_this_run': self.agent_steps, 'elapsed_seconds': time.perf_counter() - start,
                 'episodes_finished': len(self.episodes), 'model_sha256': sha256(final),
+                'optimizer_updates_total': self.optimizer_updates_total,
+                'optimizer_sample_exposures_total': self.optimizer_sample_exposures_total,
+                'optimizer_updates_this_run': self.optimizer_updates_this_run,
+                'optimizer_sample_exposures_this_run': self.optimizer_sample_exposures_this_run,
+                'optimizer_counter_complete': self.optimizer_counter_complete,
                 'parameters_changed_l1': float(sum(changes.values())),
                 'encoder_changed_l1': float(sum(value for key, value in changes.items() if key.startswith('encoder.'))),
                 'resume_semantics': 'optimizer/weights/counter restored; world restarts at an episode boundary, not bitwise trajectory continuation',

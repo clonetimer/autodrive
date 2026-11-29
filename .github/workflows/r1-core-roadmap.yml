@@ -1,0 +1,44 @@
+name: AutoDrive R1 core roadmap and resource accounting
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - 'src/agents/trainer.py'
+      - 'src/agents/distillation.py'
+      - 'src/safety/distillation.py'
+      - 'src/experts/distillation.py'
+      - 'src/experts/componentwise.py'
+      - 'scripts/train_curve_route_adapter.py'
+      - 'scripts/train_gated_longitudinal_adapter.py'
+      - 'scripts/audit_r1_resource_ledger.py'
+      - 'tests/test_r1_resource_ledger.py'
+      - 'tests/test_r1_resource_instrumentation.py'
+      - 'tests/test_v24_distillation.py'
+      - 'tests/test_v42_gated_longitudinal_adapter.py'
+      - 'docs/AUTODRIVE_R1_CORE_ROADMAP.md'
+      - '.github/workflows/r1-core-roadmap.yml'
+permissions:
+  contents: read
+jobs:
+  unit:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    env:
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install CPU test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install --index-url https://download.pytorch.org/whl/cpu torch==2.5.1
+          python -m pip install numpy==1.26.4 opencv-python-headless==4.10.0.84 PyYAML pillow packaging gymnasium==1.2.3 pettingzoo tensorboard pytest
+      - name: Run R1 resource and instrumentation tests
+        run: python -m pytest --noconftest -q tests/test_r1_resource_ledger.py tests/test_r1_resource_instrumentation.py tests/test_v24_distillation.py tests/test_v42_gated_longitudinal_adapter.py

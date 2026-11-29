@@ -14,3 +14,4 @@ def test_distillation_reduces_action_mse_and_changes_rgb_encoder():
     result = distill_actor(model, obs, targets, epochs=10, batch_size=8, learning_rate=1e-3, seed=5)
     assert result.final_mse < result.initial_mse
     assert result.actor_encoder_changed_l1 > 0
+    assert result.to_dict()['sample_exposures'] == result.samples * result.epochs

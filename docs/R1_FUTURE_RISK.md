@@ -46,3 +46,15 @@ or claim of calibrated probabilities in unseen conditions; formal R1
 validation/release still sealed. Risk target thresholds/horizons and .25
 loss weight are fixed exploratory choices, not validated safety standards.
 Simulation only.
+
+
+## Verified outcome — run 46143990442
+The six F/FC arms and aggregate completed successfully. F achieved 43/45
+capability and 28/36 interaction successes (8 catastrophic); FC achieved
+42/45 and 28/36 (8 catastrophic); matched C0 was 43/45 and 29/36 (7
+catastrophic). Neither variant improved the incumbent. Held-aside collection
+diagnostics contained no positive collision windows; offroad positives occurred
+in only one lineage (10 / 20 windows at 1 / 2 seconds). This is insufficient
+positive coverage for a collision forecaster. Preserve this negative result;
+do not repeat the same forecast-head experiment without first fixing event-data
+coverage. See docs/AUTODRIVE_R1_CORE_ROADMAP.md.

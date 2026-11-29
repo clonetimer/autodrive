@@ -24,7 +24,7 @@ class DistillationResult:
     actor_encoder_changed_l1: float
 
     def to_dict(self) -> dict:
-        return asdict(self)
+        return {**asdict(self), 'sample_exposures': self.samples * self.epochs}
 
 
 def _slice_observation(observation: dict[str, np.ndarray], indices: np.ndarray) -> dict[str, np.ndarray]:

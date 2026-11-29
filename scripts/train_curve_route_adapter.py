@@ -108,6 +108,7 @@ def _fit(model, arrays, epochs, lr, batch_size, seed):
     train,valid,hold=_split_indices(arrays['seed'])
     opt=torch.optim.AdamW(model.parameters(),lr=lr,weight_decay=1e-4)
     rng=np.random.default_rng(seed); torch.manual_seed(seed); model.train()
+    optimizer_updates=0; optimizer_sample_exposures=0
     for _ in range(epochs):
         perm=rng.permutation(train)
         for start in range(0,len(perm),batch_size):
@@ -121,6 +122,7 @@ def _fit(model, arrays, epochs, lr, batch_size, seed):
             weight=1.0+5.0*curve+2.0*lane
             loss=(weight*(pred-target).square()).mean()+0.01*corr.square().mean()
             opt.zero_grad(set_to_none=True); loss.backward(); nn.utils.clip_grad_norm_(model.parameters(),2.0); opt.step()
+            optimizer_updates += 1; optimizer_sample_exposures += int(len(idx))
     model.eval()
     def metrics(idx):
         with torch.no_grad():
@@ -128,7 +130,9 @@ def _fit(model, arrays, epochs, lr, batch_size, seed):
             target=torch.as_tensor(arrays['teacher_steering'][idx],dtype=torch.float32); pred,corr=model(st,ba)
             return {'samples':int(len(idx)),'steering_mse':float((pred-target).square().mean()),
                     'steering_mae':float((pred-target).abs().mean()),'mean_abs_correction':float(corr.abs().mean())}
-    return {'train':metrics(train),'diagnostic_holdout':metrics(valid),'holdout_seeds':hold}
+    return {'train':metrics(train),'diagnostic_holdout':metrics(valid),'holdout_seeds':hold,
+            'epochs':int(epochs),'batch_size':int(batch_size),'optimizer_updates':optimizer_updates,
+            'optimizer_sample_exposures':optimizer_sample_exposures}
 
 
 def main():

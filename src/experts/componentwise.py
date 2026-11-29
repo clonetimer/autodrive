@@ -36,7 +36,7 @@ class BoundedComponentResult:
     longitudinal_margin: float
 
     def to_dict(self):
-        return asdict(self)
+        return {**asdict(self), 'sample_exposures': self.samples * self.epochs * 2}
 
 
 def _validate(states, targets, intervened, severity):
