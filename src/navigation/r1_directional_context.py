@@ -92,6 +92,12 @@ def directional_context_proxy_numpy(state):
     }
 
 
+
+def directional_context_features_numpy(state):
+    """Return only the normalized feature matrix from the directional proxy."""
+    return directional_context_proxy_numpy(state)["features"]
+
+
 def directional_context_features_torch(state):
     """Torch equivalent of directional_context_proxy_numpy for model input."""
     if state.ndim != 2 or state.shape[1] < 27 or (state.shape[1] - 20) % 7:
