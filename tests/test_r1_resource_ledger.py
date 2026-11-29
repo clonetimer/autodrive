@@ -107,3 +107,80 @@ def test_ledger_rejects_holdout_access_and_hash_chain_mismatch(tmp_path):
     rebuild_path.write_text(json.dumps(rebuild))
     with pytest.raises(ValueError, match="access flag"):
         build_ledger(baseline, gpl)
+
+
+def make_curriculum_fixture(tmp_path: Path):
+    baseline, _ = make_fixture(tmp_path)
+    gpl = tmp_path / "gpl_curriculum"
+    (gpl / "iteration_2").mkdir(parents=True)
+    adapter_sha = put_bytes(gpl / "iteration_2" / "adapter.pt", b"curriculum-gpl")
+    pair = json.loads((baseline / "baseline_pair.json").read_text())
+    base_sha = pair["artifacts"]["base"]["sha256"]
+    lateral_sha = pair["artifacts"]["lateral"]["sha256"]
+    plan = {
+        "schema": "r1_curriculum_v1",
+        "status": "training",
+        "mode": "mixed",
+        "budget": 300,
+        "training_seed": 16400,
+        "split": "r1_train",
+        "validation_accessed": False,
+        "release_accessed": False,
+        "preflight": {
+            "status": "prerequisites_present_smoke_required",
+            "lineage": 101,
+            "hashes": {"base": base_sha, "lateral": lateral_sha},
+        },
+    }
+    put_json(gpl / "plan.json", plan)
+    rounds = []
+    for iteration, samples in enumerate((3, 4, 4)):
+        rounds.append({
+            "iteration": iteration,
+            "collection": [{"summary": {"samples": samples}}],
+            "fit": {"optimizer_updates": 2, "optimizer_sample_exposures": samples * 2},
+            "cumulative_transitions": sum((3, 4, 4)[:iteration + 1]),
+            "artifact": {
+                "sha256": adapter_sha,
+                "base_model_sha256": base_sha,
+                "lateral_adapter_sha256": lateral_sha,
+            },
+        })
+    put_json(gpl / "result.json", {
+        **{k: v for k, v in plan.items() if k != "preflight"},
+        "status": "training_complete_not_evaluated",
+        "rounds": rounds,
+        "collected_episodes": 300,
+        "final_artifact": {
+            "path": str(gpl / "iteration_2" / "adapter.pt"),
+            "sha256": adapter_sha,
+            "base_model_sha256": base_sha,
+            "lateral_adapter_sha256": lateral_sha,
+        },
+    })
+    return baseline, gpl
+
+
+def test_current_curriculum_rounds_schema_is_audited_and_hash_linked(tmp_path):
+    baseline, gpl = make_curriculum_fixture(tmp_path)
+    ledger = build_ledger(baseline, gpl)
+    assert ledger["status"] == "complete"
+    assert ledger["lineage"] == 101
+    assert ledger["stages"]["gpl_mixed_dagger"]["world_steps"] == 11
+    assert ledger["stages"]["gpl_mixed_dagger"]["optimizer_updates"] == 6
+    assert ledger["stages"]["gpl_mixed_dagger"]["optimizer_sample_exposures"] == 22
+    assert ledger["totals"]["teacher_label_steps"] == 23
+    assert ledger["totals"]["supervisor_decision_steps"] == 11
+    assert ledger["checkpoint_sha256_chain"]["longitudinal_adapter"] == hashlib.sha256(
+        b"curriculum-gpl"
+    ).hexdigest()
+
+
+def test_current_curriculum_schema_rejects_base_hash_mismatch(tmp_path):
+    baseline, gpl = make_curriculum_fixture(tmp_path)
+    plan_path = gpl / "plan.json"
+    plan = json.loads(plan_path.read_text())
+    plan["preflight"]["hashes"]["base"] = "0" * 64
+    put_json(plan_path, plan)
+    with pytest.raises(ValueError, match="GPL base/lateral checkpoint hash mismatch"):
+        build_ledger(baseline, gpl)
