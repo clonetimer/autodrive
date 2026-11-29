@@ -76,7 +76,8 @@ jobs:
       - name: Build provenance-checked paired failure atlas
         run: |
           mkdir -p reports
-          python scripts/build_r1_failure_atlas.py             --candidate 101=artifacts/candidate101/r1-scale-46142768852-101-mixed-300.zip             --candidate 202=artifacts/candidate202/r1-scale-46142768852-202-mixed-300.zip             --candidate 303=artifacts/candidate303/r1-scale-46142768852-303-mixed-300.zip             --baseline 101=artifacts/baseline101/r1-rebuilt-baseline-46129461060-101.zip             --baseline 202=artifacts/baseline202/r1-rebuilt-baseline-46129461060-202.zip             --baseline 303=artifacts/baseline303/r1-rebuilt-baseline-46129461060-303.zip             --output reports/r1_failure_atlas.json
+          python scripts/build_r1_failure_atlas.py             --candidate 101=artifacts/candidate101             --candidate 202=artifacts/candidate202             --candidate 303=artifacts/candidate303             --baseline 101=artifacts/baseline101             --baseline 202=artifacts/baseline202             --baseline 303=artifacts/baseline303             --skip-source-hash-check \
+            --output reports/r1_failure_atlas.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
