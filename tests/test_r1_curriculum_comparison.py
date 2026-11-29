@@ -19,3 +19,12 @@ def test_rebuilt_pair_cannot_substitute_wrong_hash(monkeypatch):
     monkeypatch.setattr(m,"sha",lambda _:"wrong")
     with pytest.raises(ValueError,match="path hash"):
         m.verify_pair("dir","base","lat")
+
+
+def test_instrumented_rebuild_pair_is_accepted_without_changing_historical_scale_control():
+    from scripts.run_r1_curriculum_comparison import PAIRS, REBUILT_PAIRS, approved_rebuilt_pair
+    assert approved_rebuilt_pair(101, *REBUILT_PAIRS[101])
+    assert approved_rebuilt_pair(202, *REBUILT_PAIRS[202])
+    assert approved_rebuilt_pair(303, *REBUILT_PAIRS[303])
+    assert not approved_rebuilt_pair(101, "0" * 64, "1" * 64)
+    assert PAIRS[101][0] == "850444afba94419a6554ec0a211318f36672f88cc5be5b523c0df8a27666128d"

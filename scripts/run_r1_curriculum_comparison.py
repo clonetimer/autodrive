@@ -23,6 +23,23 @@ PAIRS={
     303:("85ea04e7d59678deec597eb7221f53063953d2acb5441b6b19971f57c1081204",
          "e026475886450b3a409646873907c6b9beff9017e50ee44e027711000baa8c35"),
 }
+
+# Instrumented baseline rebuild from run 46238700012. Keep PAIRS above
+# unchanged because the historical 60-episode scale controls are pinned to it.
+REBUILT_PAIRS={
+    101:("3cf2a004eb8295e63bb70e456d3449df604ac165624b42e1955889a72226dc2a",
+         "a8d6f7b0d116aeeb3442de44fd061b92b88aa45efcaa50c78b4db109cc70ef21"),
+    202:("de6d35c8cbb4384dd53eb211fa24b6ebefb686c71aac1f4492fdfe15e6caf3b1",
+         "54c0e9db359eb06c64dfcd6ff8ca7cc384af4ae858ef40a2cdb568c6295d3635"),
+    303:("60e5eb07ac72b40cbc7b968b7d31d73a1079fd10cc54c9e147677c915f9bf9d9",
+         "d09d6ce860089e761481b0894b98473525e63f8da44e3e01d794b9ebefd23732"),
+}
+
+
+def approved_rebuilt_pair(seed, base_sha, lateral_sha):
+    return (base_sha, lateral_sha) in {
+        PAIRS.get(seed), REBUILT_PAIRS.get(seed)
+    }
 MODES=("standard","mixed","adaptive")
 BUDGET=60
 INIT={101:16400,202:17400,303:18400}
@@ -32,7 +49,7 @@ def verify_pair(baseline, base, lateral):
     audited=audit_run(baseline)
     seed=audited["seed"]
     check(audited["mode"]=="research" and seed in PAIRS,"research lineage required")
-    check((audited["hashes"]["base"],audited["hashes"]["lateral"])==PAIRS[seed],
+    check(approved_rebuilt_pair(seed, audited["hashes"]["base"], audited["hashes"]["lateral"]),
           "not an approved rebuilt pair")
     check((sha(base),sha(lateral))==PAIRS[seed],"model path hash mismatch")
     return audited
