@@ -9,7 +9,7 @@ Three frozen policy stacks are evaluated on the same already-consumed seeds:
 2. `base_curve`: the same PPO base plus the frozen curve/lateral adapter.
 3. `r1_full`: the same base and curve adapter plus the frozen GPL longitudinal residual.
 
-Three lineages (101/202/303). Each arm/lineage receives the 12 already-consumed R1 scale interaction seeds 57050–57061 plus the two previously consumed SOTA R1 failures: bottleneck_stress 64019 and intersection_stress 64021. Total 42 episodes per lineage/arm, 126 episodes per arm across all lineages. No new seed is generated. The 64019/64021 scenarios are registered SOTA development cases; they are not final holdout cases.
+Three lineages (101/202/303). Each arm/lineage receives the 12 already-consumed R1 scale interaction seeds 57050–57061 plus the two previously consumed SOTA R1 failures: bottleneck_stress 64019 and intersection_stress 64021. Total 14 episodes per lineage/arm, 42 episodes per arm across all lineages, 126 episodes across all nine lineage/arm jobs. No new seed is generated. The 64019/64021 scenarios are registered SOTA development cases; they are not final holdout cases.
 
 All evaluations use real MetaDrive 0.4.3, state-v4 62D observations, the same stage map/density/speed/horizon, no dataset replay, no runtime RouteAssist, and no SafetySupervisor. No model is trained or updated. The script verifies the exact frozen checkpoint hashes and records per-stage evaluation/failure-trace hashes.
 
