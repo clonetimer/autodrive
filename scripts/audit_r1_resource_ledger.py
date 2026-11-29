@@ -166,9 +166,9 @@ def build_ledger(baseline_dir: str | Path, gpl_dir: str | Path) -> dict:
 
     preflight_hashes = gpl_config.get("preflight", {}).get("hashes", {})
     base_candidates = [gpl.get("base_model_sha256"), gpl_artifact.get("base_model_sha256"),
-                       preflight_hashes.get("base")]
+                       gpl_config.get("base_model_sha256"), preflight_hashes.get("base")]
     lateral_candidates = [gpl.get("lateral_adapter_sha256"), gpl_artifact.get("lateral_adapter_sha256"),
-                          preflight_hashes.get("lateral")]
+                          gpl_config.get("lateral_adapter_sha256"), preflight_hashes.get("lateral")]
     _require(any(x is not None for x in base_candidates)
              and all(x is None or x == base_sha for x in base_candidates),
              "GPL base checkpoint hash mismatch")
