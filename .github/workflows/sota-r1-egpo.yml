@@ -27,6 +27,7 @@ jobs:
       - run: python -m pytest --noconftest -q tests/test_sota_egpo.py tests/test_sota_pid_sac.py
       - run: python scripts/run_sota_egpo.py --plan-only --output reports/sota_egpo_plan.json
   smoke:
+    if: github.event_name == 'workflow_dispatch' || (github.event.pull_request.draft == false && github.head_ref == 'feat/sota-r1-egpo-adapted')
     needs: unit
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -90,7 +91,7 @@ jobs:
             reports/r1_runtime/
           retention-days: 90
   compare:
-    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.draft == false
+    if: github.event_name == 'workflow_dispatch' || (github.event.pull_request.draft == false && github.head_ref == 'feat/sota-r1-egpo-adapted')
     needs: [unit, smoke]
     strategy:
       fail-fast: false
@@ -157,7 +158,7 @@ jobs:
           if-no-files-found: warn
   aggregate:
     needs: compare
-    if: always() && (github.event_name == 'workflow_dispatch' || github.event.pull_request.draft == false)
+    if: always() && needs.compare.result != 'skipped'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
