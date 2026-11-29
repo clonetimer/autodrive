@@ -1,0 +1,38 @@
+name: SOTA-R1 final inputs pre-freeze (read only)
+on:
+  pull_request:
+    paths:
+      - 'scripts/sota_final_input_freeze.py'
+      - 'tests/test_sota_final_input_freeze.py'
+      - '.github/workflows/sota-r1-final-input-freeze.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  unit:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m unittest discover -s tests -p test_sota_final_input_freeze.py
+  pre-freeze:
+    needs: unit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python scripts/sota_final_input_freeze.py --output reports/sota_final_input_pre_freeze.json
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sota-final-input-pre-freeze
+          path: reports/sota_final_input_pre_freeze.json
+          retention-days: 90
