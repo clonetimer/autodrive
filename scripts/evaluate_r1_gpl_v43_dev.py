@@ -71,8 +71,9 @@ def load_agent(arm: str, base: Path, curve: Path, longitudinal: Path):
     if payload.get("lateral_adapter_sha256") != sha256(curve):
         raise ValueError("curve adapter checkpoint hash mismatch")
     if arm == "v42":
-        if payload.get("training", {}).get("algorithm") != "authority_gated_longitudinal_dagger_v42":
-            raise ValueError("control arm is not the frozen v4.2 GPL")
+        training = payload.get("training", {})
+        if training.get("algorithm") != "r1_curriculum_dagger" or training.get("mode") != "mixed" or training.get("budget") != 300:
+            raise ValueError("control arm is not the frozen mixed300 v4.2 GPL")
     elif payload.get("training", {}).get("variant") != arm:
         raise ValueError("candidate artifact variant mismatch")
     if arm in ("v42", "brake_tail"):
