@@ -1,0 +1,161 @@
+name: R1 v4.3 matched GPL training
+on:
+  pull_request:
+    paths:
+      - 'scripts/train_r1_gpl_v43.py'
+      - 'scripts/aggregate_r1_gpl_v43_training.py'
+      - 'src/navigation/r1_directional_gpl.py'
+      - 'tests/test_r1_gpl_v43_training.py'
+      - 'docs/R1_GPL_V43_CANDIDATE.md'
+      - '.github/workflows/r1-gpl-v43-matched-training.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  contract:
+    if: ${{ github.event_name == 'workflow_dispatch' || github.head_ref == 'feat/r1-gpl-v43-directional-brake-tail' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install pinned CPU test stack
+        run: |
+          python -m pip install --upgrade pip wheel setuptools
+          python -m pip install --index-url https://download.pytorch.org/whl/cpu torch==2.5.1
+          python -m pip install numpy==1.26.4 PyYAML==6.0.4 gymnasium==1.2.3 stable-baselines3==2.7.1 'pytest>=8,<9'
+          python -m pip check
+      - name: Verify exact v4.2 initialization and v4.3 loss contracts
+        run: python -m pytest --noconftest -q tests/test_r1_directional_context.py tests/test_r1_directional_gpl.py tests/test_r1_gpl_v43_training.py
+
+  train:
+    needs: contract
+    if: ${{ github.event_name == 'workflow_dispatch' || github.head_ref == 'feat/r1-gpl-v43-directional-brake-tail' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {lineage: 101, variant: directional_gate}
+          - {lineage: 101, variant: brake_tail}
+          - {lineage: 101, variant: combined}
+          - {lineage: 202, variant: directional_gate}
+          - {lineage: 202, variant: brake_tail}
+          - {lineage: 202, variant: combined}
+          - {lineage: 303, variant: directional_gate}
+          - {lineage: 303, variant: brake_tail}
+          - {lineage: 303, variant: combined}
+    env:
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      OPENBLAS_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install pinned CPU training stack
+        run: |
+          python -m pip install --upgrade pip wheel setuptools
+          python -m pip install --index-url https://download.pytorch.org/whl/cpu torch==2.5.1
+          python -m pip install numpy==1.26.4 PyYAML==6.0.4 gymnasium==1.2.3 stable-baselines3==2.7.1
+          python -m pip check
+      - uses: actions/download-artifact@v4
+        with:
+          name: r1-scale-46142768852-${{ matrix.lineage }}-mixed-300
+          run-id: 46142768852
+          github-token: ${{ github.token }}
+          path: artifacts/train/${{ matrix.lineage }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: r1-frozen-46147803653-${{ matrix.lineage }}-mixed300
+          run-id: 46147803653
+          github-token: ${{ github.token }}
+          path: artifacts/models/${{ matrix.lineage }}
+      - name: Fine-tune one matched v4.3 arm from frozen v4.2 weights
+        run: |
+          python scripts/train_r1_gpl_v43.py \
+            --lineage ${{ matrix.lineage }} \
+            --variant ${{ matrix.variant }} \
+            --train-dir artifacts/train/${{ matrix.lineage }} \
+            --model-dir artifacts/models/${{ matrix.lineage }} \
+            --output outputs/${{ matrix.lineage }}/${{ matrix.variant }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: r1-gpl-v43-${{ matrix.lineage }}-${{ matrix.variant }}
+          path: outputs/${{ matrix.lineage }}/${{ matrix.variant }}
+          retention-days: 90
+
+  aggregate:
+    needs: train
+    if: ${{ (github.event_name == 'workflow_dispatch' || github.head_ref == 'feat/r1-gpl-v43-directional-brake-tail') && needs.train.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install pinned CPU audit stack
+        run: |
+          python -m pip install --upgrade pip wheel setuptools
+          python -m pip install --index-url https://download.pytorch.org/whl/cpu torch==2.5.1
+          python -m pip install numpy==1.26.4 PyYAML==6.0.4 gymnasium==1.2.3 stable-baselines3==2.7.1
+          python -m pip check
+      - uses: actions/download-artifact@v4
+        with:
+          name: r1-gpl-v43-101-directional_gate
+          path: artifacts/candidates/101/directional_gate
+      - uses: actions/download-artifact@v4
+        with:
+          name: r1-gpl-v43-101-brake_tail
+          path: artifacts/candidates/101/brake_tail
+      - uses: actions/download-artifact@v4
+        with:
+          name: r1-gpl-v43-101-combined
+          path: artifacts/candidates/101/combined
+      - uses: actions/download-artifact@v4
+        with:
+          name: r1-gpl-v43-202-directional_gate
+          path: artifacts/candidates/202/directional_gate
+      - uses: actions/download-artifact@v4
+        with:
+          name: r1-gpl-v43-202-brake_tail
+          path: artifacts/candidates/202/brake_tail
+      - uses: actions/download-artifact@v4
+        with:
+          name: r1-gpl-v43-202-combined
+          path: artifacts/candidates/202/combined
+      - uses: actions/download-artifact@v4
+        with:
+          name: r1-gpl-v43-303-directional_gate
+          path: artifacts/candidates/303/directional_gate
+      - uses: actions/download-artifact@v4
+        with:
+          name: r1-gpl-v43-303-brake_tail
+          path: artifacts/candidates/303/brake_tail
+      - uses: actions/download-artifact@v4
+        with:
+          name: r1-gpl-v43-303-combined
+          path: artifacts/candidates/303/combined
+      - uses: actions/download-artifact@v4
+        with:
+          name: r1-gpl-directional-calibration
+          run-id: 46257911791
+          github-token: ${{ github.token }}
+          path: artifacts/baseline
+      - name: Verify all nine candidate receipts and compare diagnostic holdout only
+        run: |
+          python scripts/aggregate_r1_gpl_v43_training.py \
+            --candidate-root artifacts/candidates \
+            --baseline-root artifacts/baseline \
+            --output reports/r1_gpl_v43_training_summary.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: r1-gpl-v43-matched-training-summary
+          path: reports/r1_gpl_v43_training_summary.json
+          retention-days: 90
