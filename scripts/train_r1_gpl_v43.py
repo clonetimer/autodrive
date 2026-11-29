@@ -19,10 +19,16 @@ try:
     import _bootstrap
 except ModuleNotFoundError:
     from scripts import _bootstrap
-from audit_r1_gpl_directional_calibration import (
+try:
+    from audit_r1_gpl_directional_calibration import (
     MANIFEST, MODEL_PATH, TRAIN_ROOT, file_sha, read_train_arrays,
-    history_tensor, evaluate_holdout,
-)
+        history_tensor, evaluate_holdout,
+    )
+except ModuleNotFoundError:
+    from scripts.audit_r1_gpl_directional_calibration import (
+        MANIFEST, MODEL_PATH, TRAIN_ROOT, file_sha, read_train_arrays,
+        history_tensor, evaluate_holdout,
+    )
 from src.navigation.gated_longitudinal_adapter import (
     GatedLongitudinalConfig, GatedLongitudinalTemporalAdapter,
     save_gated_longitudinal_adapter,
@@ -162,8 +168,12 @@ def train(lineage, variant, train_dir, model_dir, output):
     model_payload = torch.load(model_payload_path, map_location="cpu", weights_only=False)
     if file_sha(model_payload_path.read_bytes()) != MANIFEST[lineage]["gpl_sha256"]:
         raise ValueError("frozen v4.2 GPL checkpoint hash mismatch")
+    if model_payload.get("format") != "gated_longitudinal_temporal_adapter_v42":
+        raise ValueError("unexpected frozen v4.2 GPL format")
     if model_payload["dataset_sha256"] != dataset_hash:
         raise ValueError("frozen checkpoint and DAgger dataset fingerprints differ")
+    if receipt["final_artifact"]["sha256"] != MANIFEST[lineage]["gpl_sha256"]:
+        raise ValueError("training receipt does not identify the frozen GPL checkpoint")
     require_hashes = (file_sha((model_dir / "experiments/r1_validation/models/base.pt").read_bytes()) == MANIFEST[lineage]["base_sha256"] and
                       file_sha((model_dir / "experiments/r1_validation/models/curve.pt").read_bytes()) == MANIFEST[lineage]["lateral_sha256"])
     if not require_hashes:
