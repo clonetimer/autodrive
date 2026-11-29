@@ -265,7 +265,7 @@ def summarize(paths,recurrence_path,output):
         if not e["success"]: repeated[(e["arm"],cohort,stage,seed)].append(lin)
     repeated=[dict(arm=k[0],cohort=k[1],stage=k[2],seed=k[3],failed_lineages=v)
               for k,v in repeated.items() if len(v)>=2]
-    result={"schema":"r1_failure_attribution_replay_summary_v1","source_sota_run":46155325256,
+    result={"schema":"r1_failure_attribution_replay_summary_v1","source_r1_frozen_run":46147803653,"source_sota_failure_cohort_run":46155325256,
       "recurrence_audit_run":46246188786,"lineages":list(LINEAGES),"arms":list(ARMS),
       "episodes_per_lineage_arm":14,"episodes_per_arm":42,"total_episodes":126,"aggregate":aggregate,"paired_transitions":paired,
       "focus_cases":focus,"cross_lineage_repeated_failures":repeated,
