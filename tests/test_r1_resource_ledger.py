@@ -182,5 +182,5 @@ def test_current_curriculum_schema_rejects_base_hash_mismatch(tmp_path):
     plan = json.loads(plan_path.read_text())
     plan["preflight"]["hashes"]["base"] = "0" * 64
     put_json(plan_path, plan)
-    with pytest.raises(ValueError, match="GPL base checkpoint hash mismatch"):
+    with pytest.raises(ValueError, match="GPL base/lateral checkpoint hash mismatch"):
         build_ledger(baseline, gpl)
