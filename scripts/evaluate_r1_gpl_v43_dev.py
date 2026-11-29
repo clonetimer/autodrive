@@ -42,10 +42,10 @@ INTERACTION_SEEDS = tuple(range(66015, 66027))
 
 def make_suite_specs(suite_name: str):
     if suite_name == "capability":
-        templates = standard_capability_suite("r1_gpl_v43_template", 3)
+        templates = standard_capability_suite("r1_rebuild_dev", 3)
         roster = CAPABILITY_SEEDS
     elif suite_name == "interaction":
-        templates = interaction_stress_suite("r1_gpl_v43_template", 3)
+        templates = interaction_stress_suite("r1_rebuild_dev", 3)
         roster = INTERACTION_SEEDS
     else:
         raise ValueError(f"Unknown P3 suite: {suite_name}")
