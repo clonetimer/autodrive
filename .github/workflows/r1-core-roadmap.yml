@@ -39,6 +39,6 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install --index-url https://download.pytorch.org/whl/cpu torch==2.5.1
-          python -m pip install numpy==1.26.4 PyYAML pillow packaging gymnasium==1.2.3 pettingzoo tensorboard pytest
+          python -m pip install numpy==1.26.4 opencv-python-headless==4.10.0.84 PyYAML pillow packaging gymnasium==1.2.3 pettingzoo tensorboard pytest
       - name: Run R1 resource and instrumentation tests
         run: python -m pytest --noconftest -q tests/test_r1_resource_ledger.py tests/test_r1_resource_instrumentation.py tests/test_v24_distillation.py tests/test_v42_gated_longitudinal_adapter.py
