@@ -109,6 +109,20 @@ def test_ledger_rejects_holdout_access_and_hash_chain_mismatch(tmp_path):
         build_ledger(baseline, gpl)
 
 
+import hashlib
+
+
+def put_bytes(path: Path, data: bytes) -> str:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(data)
+    return hashlib.sha256(data).hexdigest()
+
+
+def put_json(path: Path, payload: dict) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+
+
 def make_curriculum_fixture(tmp_path: Path):
     baseline, _ = make_fixture(tmp_path)
     gpl = tmp_path / "gpl_curriculum"
