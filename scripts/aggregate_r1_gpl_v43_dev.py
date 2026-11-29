@@ -25,7 +25,20 @@ def require(condition, message):
         raise ValueError(message)
 
 
-def load_reports(root: Path):
+def load_training_summary(path: Path):
+    summary = json.loads(path.read_text(encoding="utf-8"))
+    require(summary.get("schema") == "r1_gpl_v43_matched_training_aggregate_v1", "wrong training summary schema")
+    require(summary.get("status") == "all_candidates_trained_not_promoted" and summary.get("candidate_count") == 9,
+            "training summary is incomplete or promoted")
+    require(summary.get("final_accessed") is False and summary.get("promoted") is False,
+            "training summary violates final/promotion boundary")
+    hashes = {(int(row["lineage"]), row["variant"]): row["model_sha256"]
+              for row in summary["candidate_roster"]}
+    require(len(hashes) == 9, "training summary candidate roster incomplete")
+    return summary, hashes
+
+
+def load_reports(root: Path, expected_hashes):
     reports = {}
     for lineage in LINEAGES:
         for arm in ARMS:
@@ -47,6 +60,9 @@ def load_reports(root: Path):
                 require(report.get("validation_accessed") is False and report.get("release_accessed") is False
                         and report.get("final_accessed") is False, "forbidden evaluation domain accessed")
                 require(report.get("promoted") is False, "candidate marked as promoted")
+                if arm != "v42":
+                    require(report.get("longitudinal_adapter_sha256") == expected_hashes[(lineage, arm)],
+                            "evaluated candidate checkpoint differs from frozen training receipt")
                 rows = report["episodes"]
                 require(len(rows) == len(expected), "wrong episode count")
                 require(tuple(sorted(row["seed"] for row in rows)) == expected, "episode seed roster mismatch")
@@ -158,9 +174,11 @@ def paired_contrast(reports, arm, suite):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--input-root", type=Path, required=True)
+    parser.add_argument("--training-summary", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
-    reports = load_reports(args.input_root)
+    training_summary, expected_hashes = load_training_summary(args.training_summary)
+    reports = load_reports(args.input_root, expected_hashes)
     summaries = {arm: {suite: suite_summary(reports, arm, suite) for suite in SUITES}
                  for arm in ARMS}
     contrasts = {}
@@ -205,6 +223,8 @@ def main():
         "release_accessed": False,
         "final_accessed": False,
         "promoted": False,
+        "training_summary_candidate_count": training_summary["candidate_count"],
+        "training_summary_status": training_summary["status"],
         "final_reserve_65000_65599_remains_sealed": True,
     }
     args.output.parent.mkdir(parents=True, exist_ok=True)
