@@ -69,8 +69,8 @@ jobs:
           PY
       - uses: actions/download-artifact@v4
         with:
-          name: sota-sb3-46155325256-${{ matrix.lineage }}-r1
-          run-id: 46155325256
+          name: r1-frozen-46147803653-${{ matrix.lineage }}-mixed300
+          run-id: 46147803653
           github-token: ${{ github.token }}
           path: r1_archive
       - name: Verify real simulator
@@ -80,7 +80,7 @@ jobs:
           python scripts/run_r1_failure_replay.py
           --lineage ${{ matrix.lineage }}
           --arm ${{ matrix.arm }}
-          --models r1_archive/experiments/sota_sb3/models
+          --models r1_archive/experiments/r1_validation/models
           --output experiments/r1_failure_replay/${{ matrix.lineage }}/${{ matrix.arm }}
       - uses: actions/upload-artifact@v4
         if: always()
