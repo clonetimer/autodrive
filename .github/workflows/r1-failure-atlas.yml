@@ -1,0 +1,85 @@
+name: AutoDrive R1 paired failure atlas (historical mixed300)
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - 'scripts/build_r1_failure_atlas.py'
+      - 'tests/test_r1_failure_atlas.py'
+      - 'docs/R1_FAILURE_ATLAS.md'
+      - '.github/workflows/r1-failure-atlas.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  unit:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install "pytest>=8,<9"
+      - run: python -m pytest --noconftest -q tests/test_r1_failure_atlas.py
+
+  atlas:
+    needs: unit
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Download frozen mixed300 candidate artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: r1-scale-46142768852-101-mixed-300
+          run-id: 46142768852
+          github-token: ${{ github.token }}
+          path: artifacts/candidate101
+      - uses: actions/download-artifact@v4
+        with:
+          name: r1-scale-46142768852-202-mixed-300
+          run-id: 46142768852
+          github-token: ${{ github.token }}
+          path: artifacts/candidate202
+      - uses: actions/download-artifact@v4
+        with:
+          name: r1-scale-46142768852-303-mixed-300
+          run-id: 46142768852
+          github-token: ${{ github.token }}
+          path: artifacts/candidate303
+      - name: Download hash-matched raw-curve baseline artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: r1-rebuilt-baseline-46129461060-101
+          run-id: 46129461060
+          github-token: ${{ github.token }}
+          path: artifacts/baseline101
+      - uses: actions/download-artifact@v4
+        with:
+          name: r1-rebuilt-baseline-46129461060-202
+          run-id: 46129461060
+          github-token: ${{ github.token }}
+          path: artifacts/baseline202
+      - uses: actions/download-artifact@v4
+        with:
+          name: r1-rebuilt-baseline-46129461060-303
+          run-id: 46129461060
+          github-token: ${{ github.token }}
+          path: artifacts/baseline303
+      - name: Build provenance-checked paired failure atlas
+        run: |
+          mkdir -p reports
+          python scripts/build_r1_failure_atlas.py             --candidate 101=artifacts/candidate101/r1-scale-46142768852-101-mixed-300.zip             --candidate 202=artifacts/candidate202/r1-scale-46142768852-202-mixed-300.zip             --candidate 303=artifacts/candidate303/r1-scale-46142768852-303-mixed-300.zip             --baseline 101=artifacts/baseline101/r1-rebuilt-baseline-46129461060-101.zip             --baseline 202=artifacts/baseline202/r1-rebuilt-baseline-46129461060-202.zip             --baseline 303=artifacts/baseline303/r1-rebuilt-baseline-46129461060-303.zip             --output reports/r1_failure_atlas.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r1-failure-atlas-${{ github.run_id }}
+          path: reports/r1_failure_atlas.json
+          retention-days: 90
