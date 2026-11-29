@@ -7,7 +7,7 @@
 
 | Family | Budget | Actions run | Arms | Actual new world steps | Teacher calls |
 |---|---:|---|---:|---:|---:|
-| PPO/SAC/TD3 | 32k | [46155325256](https://github.com/clonetimer/autodrive/actions/runs/46155325256) | 9 incl. R1 historical ref | 288k new | 0 |
+| PPO/SAC/TD3 | 32k | [46155325256](https://github.com/clonetimer/autodrive/actions/runs/46155325256) | 9 new + 3 R1 historical references | 288k new | 0 |
 | PPO/SAC/TD3 | 100k | [46181655002](https://github.com/clonetimer/autodrive/actions/runs/46181655002) | 9 | 900k | 0 |
 | PPO/SAC/TD3 | 200k | [46219885441](https://github.com/clonetimer/autodrive/actions/runs/46219885441) | 9 | 1.8M | 0 |
 | BC/DAgger | 32k | [46158599460](https://github.com/clonetimer/autodrive/actions/runs/46158599460) | 6 online + archive control | 192k | 192k |
@@ -15,9 +15,10 @@
 | BC/DAgger | 200k | [46219905613](https://github.com/clonetimer/autodrive/actions/runs/46219905613) | 6 | 1.2M | 1.2M |
 | SAC-Lag/SAC-PID | 32k | [46160947976](https://github.com/clonetimer/autodrive/actions/runs/46160947976) | 6 | 192k | 0 |
 | SAC-Lag/SAC-PID | 100k | [46214852560](https://github.com/clonetimer/autodrive/actions/runs/46214852560) | 6 | 600k | 0 |
+| EGPO-adapted (corrected v2) | 32k | [46170840580](https://github.com/clonetimer/autodrive/actions/runs/46170840580) | 3 | 96k | 96k |
 | EGPO-adapted | 100k | [46214852672](https://github.com/clonetimer/autodrive/actions/runs/46214852672) | 3 | 300k | 300k |
 
-The 200k classic RL and imitation runs were manually dispatched and completed all nine jobs each, including Windows/Ubuntu unit jobs and aggregate. Each run used three independent training lineages and the same 27 development scenarios. All final-access flags are false.
+The 200k classic RL and imitation runs were manually dispatched and completed all 12 and 9 jobs respectively, including Windows/Ubuntu unit jobs and aggregate. Each run used three independent training lineages and the same 27 development scenarios. All final-access flags are false.
 
 ## 2. Matched interaction results
 
@@ -60,6 +61,8 @@ At 32k both variants had 0/36 interaction successes and near-zero speed. At 100k
 The 100k result improves driving capability versus the 32k stall baseline, but neither method establishes a safety advantage. The 200k tier is implemented and awaits explicit dispatch.
 
 ### EGPO-style adaptation
+The corrected 32k run 46170840580 is included in the audit input roster (matrix 15274610881, SHA-256 `c6407b2a8bdeeac212c44259c3b08069670eff0cd3fed6ad419e54615dcade95`); the invalid trigger-logic pilot 46166842436 remains excluded. The read-only audit must validate the corrected matrix before any paired 32k-to-100k conclusions.
+
 At 100k, EGPO-adapted obtains 0/45 capability and 0/36 interaction successes, with 38 capability and 31 interaction offroad episodes. Mean speed is 2.67/2.72 m/s and route completion 6.7%/6.9%. It is a negative result. The method is explicitly an adaptation with learner-triggered C0 takeover and four cost channels, not exact reproduction of the original EGPO code. The 200k tier is implemented and awaits explicit dispatch.
 
 ### Paired two-way cluster-bootstrap deltas (100k → 200k, interaction)

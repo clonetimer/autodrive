@@ -16,6 +16,7 @@ import numpy as np
 
 LINEAGES = (101, 202, 303)
 SUITES = {"capability": 15, "interaction": 12}
+SUITE_SEED_START = {"capability": 64000, "interaction": 64015}
 METRICS = {
     "success_rate": ("success", 100.0, "percentage_points"),
     "collision_rate": ("collision", 100.0, "percentage_points"),
@@ -95,6 +96,9 @@ def validate_matrix(matrix: dict, budget: int, family: str, methods: tuple[str, 
                 scenario_ids = [int(row["seed"]) for row in episodes]
                 if len(set(scenario_ids)) != expected_count:
                     raise ValueError(f"{family}/{method}/{budget}/{lineage}/{suite}: duplicate scenario seed")
+                start = SUITE_SEED_START[suite]
+                if set(scenario_ids) != set(range(start, start + expected_count)):
+                    raise ValueError(f"{family}/{method}/{budget}/{lineage}/{suite}: unexpected registered development scenario seeds")
                 for row in episodes:
                     for field, _, _ in METRICS.values():
                         if field not in row or row[field] is None:
@@ -269,7 +273,7 @@ def build_report(args: argparse.Namespace) -> dict:
         "safe_rl_pid", pid_matrices, ("sac_lag", "sac_pid"), "pid",
         args.bootstrap_samples, args.bootstrap_seed + 2,
     )
-    egpo_matrices = {100000: load_matrix(args.egpo_100)}
+    egpo_matrices = {32000: load_matrix(args.egpo_32), 100000: load_matrix(args.egpo_100)}
     if args.egpo_200:
         egpo_matrices[200000] = load_matrix(args.egpo_200)
     egpo = analyze_family(
@@ -312,7 +316,7 @@ def main() -> None:
     for arg in [
         "classic-32", "classic-100", "classic-200",
         "imitation-32", "imitation-100", "imitation-200",
-        "pid-32", "pid-100", "egpo-100",
+        "pid-32", "pid-100", "egpo-32", "egpo-100",
     ]:
         parser.add_argument("--" + arg, required=True)
     parser.add_argument("--pid-200")
