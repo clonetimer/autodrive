@@ -57,11 +57,39 @@ def _sha(path: Path) -> str:
     return h.hexdigest()
 
 
-def _json(z: zipfile.ZipFile, path: str) -> dict | list:
-    try:
-        return json.loads(z.read(path))
-    except KeyError as exc:
-        raise ValueError(f"archive is missing {path}") from exc
+class _ArtifactReader:
+    def __init__(self, path: str | Path):
+        self.path = Path(path)
+        self.archive = None
+
+    def __enter__(self):
+        if not self.path.is_dir():
+            self.archive = zipfile.ZipFile(self.path)
+        return self
+
+    def __exit__(self, exc_type, exc, tb):
+        if self.archive is not None:
+            self.archive.close()
+
+    def read(self, member: str) -> bytes:
+        if self.path.is_dir():
+            target = self.path.joinpath(*member.split("/"))
+            try:
+                return target.read_bytes()
+            except OSError as exc:
+                raise ValueError(f"extracted artifact is missing {member}") from exc
+        try:
+            return self.archive.read(member)
+        except KeyError as exc:
+            raise ValueError(f"archive is missing {member}") from exc
+
+
+def _json(z: _ArtifactReader, path: str) -> dict | list:
+    return json.loads(z.read(path))
+
+
+def _archive_sha(path: Path):
+    return _sha(path) if path.is_file() else None
 
 
 def _mean(rows: list[dict], key: str):
@@ -216,13 +244,13 @@ def build_failure_atlas(candidate_artifacts: dict[int, str | Path],
     for lineage in LINEAGES:
         candidate_path = Path(candidate_artifacts[lineage])
         baseline_path = Path(baseline_artifacts[lineage])
-        candidate_sha, baseline_sha = _sha(candidate_path), _sha(baseline_path)
-        if lineage in expected_candidate_sha256 and candidate_sha != expected_candidate_sha256[lineage]:
+        candidate_sha, baseline_sha = _archive_sha(candidate_path), _archive_sha(baseline_path)
+        if lineage in expected_candidate_sha256 and candidate_path.is_file() and candidate_sha != expected_candidate_sha256[lineage]:
             raise ValueError(f"lineage {lineage}: candidate artifact SHA-256 mismatch")
-        if lineage in expected_baseline_sha256 and baseline_sha != expected_baseline_sha256[lineage]:
+        if lineage in expected_baseline_sha256 and baseline_path.is_file() and baseline_sha != expected_baseline_sha256[lineage]:
             raise ValueError(f"lineage {lineage}: baseline artifact SHA-256 mismatch")
 
-        with zipfile.ZipFile(candidate_path) as cz, zipfile.ZipFile(baseline_path) as bz:
+        with _ArtifactReader(candidate_path) as cz, _ArtifactReader(baseline_path) as bz:
             comparison = _json(cz, "experiments/r1_scale/comparison.json")
             rebuild = _json(bz, "experiments/r1_rebuild/rebuild.json")
             pair = _json(bz, "experiments/r1_rebuild/baseline_pair.json")
@@ -314,8 +342,21 @@ def build_failure_atlas(candidate_artifacts: dict[int, str | Path],
         "schema": "r1_failure_atlas_v1",
         "status": "development_failure_atlas_complete",
         "source_run": SOURCE_RUN,
-        "source_candidate_artifact_sha256": {str(k): _sha(Path(v)) for k, v in candidate_artifacts.items()},
-        "source_baseline_artifact_sha256": {str(k): _sha(Path(v)) for k, v in baseline_artifacts.items()},
+        "source_candidate_artifact_sha256": {str(k): _archive_sha(Path(v)) for k, v in candidate_artifacts.items()},
+        "source_baseline_artifact_sha256": {str(k): _archive_sha(Path(v)) for k, v in baseline_artifacts.items()},
+        "source_artifact_receipts": {
+            str(k): {
+                "candidate_run_id": SOURCE_RUN,
+                "candidate_artifact_sha256_expected": CANDIDATE_SHA256[k],
+                "candidate_archive_sha256_recomputed": _archive_sha(Path(candidate_artifacts[k])),
+                "candidate_archive_digest_verified": _archive_sha(Path(candidate_artifacts[k])) == CANDIDATE_SHA256[k],
+                "baseline_run_id": 46129461060,
+                "baseline_artifact_sha256_expected": BASELINE_SHA256[k],
+                "baseline_archive_sha256_recomputed": _archive_sha(Path(baseline_artifacts[k])),
+                "baseline_archive_digest_verified": _archive_sha(Path(baseline_artifacts[k])) == BASELINE_SHA256[k],
+                "transport": "zip-file" if Path(candidate_artifacts[k]).is_file() else "actions-extracted-directory",
+            } for k in LINEAGES
+        },
         "development_split": "r1_rebuild_dev",
         "unique_scenarios": 27,
         "training_lineages": list(LINEAGES),
