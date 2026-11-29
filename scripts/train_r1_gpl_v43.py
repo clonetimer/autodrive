@@ -15,7 +15,10 @@ import torch
 from torch import nn
 from torch.nn import functional as F
 
-import _bootstrap
+try:
+    import _bootstrap
+except ModuleNotFoundError:
+    from scripts import _bootstrap
 from audit_r1_gpl_directional_calibration import (
     MANIFEST, MODEL_PATH, TRAIN_ROOT, file_sha, read_train_arrays,
     history_tensor, evaluate_holdout,
@@ -143,7 +146,7 @@ def fit_round(model, arrays, *, seed, variant):
         "diagnostic_holdout_samples": int(len(valid_idx)),
         "diagnostic_holdout_seeds": hold,
         "optimizer_updates": updates,
-        "sample_exposures": updates * BATCH_SIZE,
+        "sample_exposures": EPOCHS_PER_ROUND * int(len(train_idx)),
         "mean_training_loss": float(np.mean(losses)),
         "strong_front_brake_samples_seen": tail_samples,
         "brake_tail_weight": BRAKE_TAIL_WEIGHT if variant in ("brake_tail", "combined") else 0.0,
@@ -161,6 +164,14 @@ def train(lineage, variant, train_dir, model_dir, output):
         raise ValueError("frozen v4.2 GPL checkpoint hash mismatch")
     if model_payload["dataset_sha256"] != dataset_hash:
         raise ValueError("frozen checkpoint and DAgger dataset fingerprints differ")
+    require_hashes = (file_sha((model_dir / "experiments/r1_validation/models/base.pt").read_bytes()) == MANIFEST[lineage]["base_sha256"] and
+                      file_sha((model_dir / "experiments/r1_validation/models/curve.pt").read_bytes()) == MANIFEST[lineage]["lateral_sha256"])
+    if not require_hashes:
+        raise ValueError("frozen PPO/curve anchor hash mismatch")
+    if model_payload["base_model_sha256"] != MANIFEST[lineage]["base_sha256"] or model_payload["lateral_adapter_sha256"] != MANIFEST[lineage]["lateral_sha256"]:
+        raise ValueError("frozen GPL anchor provenance mismatch")
+    if receipt["final_artifact"]["base_model_sha256"] != MANIFEST[lineage]["base_sha256"] or receipt["final_artifact"]["lateral_adapter_sha256"] != MANIFEST[lineage]["lateral_sha256"]:
+        raise ValueError("training receipt anchor provenance mismatch")
     config = GatedLongitudinalConfig(**model_payload["config"])
     torch.set_num_threads(1)
     torch.manual_seed(int(receipt["training_seed"]))
