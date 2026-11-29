@@ -13,6 +13,13 @@ on:
       - 'scripts/audit_r1_resource_ledger.py'
       - 'tests/test_r1_resource_ledger.py'
       - 'tests/test_r1_resource_instrumentation.py'
+      - 'scripts/run_r1_full_pipeline.py'
+      - 'scripts/summarize_r1_full_pipeline.py'
+      - 'scripts/build_r1_failure_atlas.py'
+      - 'tests/test_r1_full_pipeline.py'
+      - 'tests/test_r1_failure_atlas.py'
+      - '.github/workflows/r1-full-pipeline.yml'
+      - '.github/workflows/r1-failure-atlas.yml'
       - 'tests/test_v24_distillation.py'
       - 'tests/test_v42_gated_longitudinal_adapter.py'
       - 'docs/AUTODRIVE_R1_CORE_ROADMAP.md'
@@ -41,4 +48,4 @@ jobs:
           python -m pip install --index-url https://download.pytorch.org/whl/cpu torch==2.5.1
           python -m pip install numpy==1.26.4 opencv-python-headless==4.10.0.84 PyYAML pillow packaging gymnasium==1.2.3 pettingzoo tensorboard pytest
       - name: Run R1 resource and instrumentation tests
-        run: python -m pytest --noconftest -q tests/test_r1_resource_ledger.py tests/test_r1_resource_instrumentation.py tests/test_v24_distillation.py tests/test_v42_gated_longitudinal_adapter.py
+        run: python -m pytest --noconftest -q tests/test_r1_resource_ledger.py tests/test_r1_resource_instrumentation.py tests/test_r1_curriculum_comparison.py tests/test_r1_full_pipeline.py tests/test_r1_failure_atlas.py tests/test_v24_distillation.py tests/test_v42_gated_longitudinal_adapter.py
