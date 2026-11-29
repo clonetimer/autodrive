@@ -77,9 +77,9 @@ def file_sha(data: bytes) -> str:
     return sha256(data).hexdigest()
 
 
-def read_train_arrays(archive: zipfile.ZipFile):
-    receipt_path = f"{TRAIN_ROOT}/result.json"
-    receipt = json.loads(archive.read(receipt_path))
+def read_train_arrays(train_dir: Path):
+    receipt_path = train_dir / TRAIN_ROOT / "result.json"
+    receipt = json.loads(receipt_path.read_text(encoding="utf-8"))
     require(receipt["status"] == "training_complete_not_evaluated", "wrong training receipt")
     require(receipt["mode"] == "mixed" and receipt["budget"] == 300, "wrong training arm")
     require(receipt["validation_accessed"] is False and receipt["release_accessed"] is False,
@@ -98,7 +98,8 @@ def read_train_arrays(archive: zipfile.ZipFile):
             index = counters[stage]
             counters[stage] += 1
             path = f"{TRAIN_ROOT}/iteration_{iteration}/{stage}_{index:03d}.npz"
-            raw = archive.read(path)
+            npz_path = train_dir / TRAIN_ROOT / f"iteration_{iteration}" / f"{stage}_{index:03d}.npz"
+            raw = npz_path.read_bytes()
             digest = file_sha(raw)
             require(digest == item["data_sha256"], f"NPZ digest mismatch: {path}")
             with np.load(BytesIO(raw), allow_pickle=False) as saved:
@@ -119,8 +120,6 @@ def read_train_arrays(archive: zipfile.ZipFile):
     fingerprint = _dataset_fingerprint(arrays)
     final = receipt["final_artifact"]
     require(fingerprint == final["dataset_sha256"], "cumulative dataset fingerprint mismatch")
-    require(final["base_model_sha256"] == MANIFEST[int(receipt["training_seed"] // 100 % 1000)]["base_sha256"]
-            if False else True, "unreachable")
     return receipt, arrays, npz_hashes, fingerprint
 
 
@@ -142,8 +141,8 @@ def history_tensor(states, seeds, steps, history_len):
     return result
 
 
-def load_model(model_archive: zipfile.ZipFile, lineage: int):
-    raw = model_archive.read(MODEL_PATH)
+def load_model(model_dir: Path, lineage: int):
+    raw = (model_dir / MODEL_PATH).read_bytes()
     require(file_sha(raw) == MANIFEST[lineage]["gpl_sha256"], "frozen GPL checkpoint hash mismatch")
     payload = torch.load(BytesIO(raw), map_location="cpu", weights_only=False)
     require(payload["format"] == "gated_longitudinal_temporal_adapter_v42", "wrong GPL format")
@@ -241,20 +240,20 @@ def main():
     pooled_counts = defaultdict(int)
     pooled_sums = defaultdict(float)
     for lineage in LINEAGES:
-        train_zip = args.train_root / str(lineage)
-        model_zip = args.model_root / str(lineage)
-        # Workflow downloads artifacts into extracted directories. Read only the
-        # explicitly listed training paths and the one longitudinal model file.
-        train_path = train_zip / TRAIN_ROOT / "result.json"
-        model_path = model_zip / MODEL_PATH
+        train_dir = args.train_root / str(lineage)
+        model_dir = args.model_root / str(lineage)
+        # Actions download-artifact has already verified and extracted each ZIP.
+        # Read only the listed training files and the one longitudinal checkpoint.
+        train_path = train_dir / TRAIN_ROOT / "result.json"
+        model_path = model_dir / MODEL_PATH
         require(train_path.is_file() and model_path.is_file(), f"missing lineage {lineage} inputs")
-        # Read the training receipt and NPZ files through the same verified
-        # ordering contract as the original cumulative trainer.
-        with zipfile.ZipFile(train_zip / "artifact.zip") as z:
-            receipt, arrays, npz_hashes, fingerprint = read_train_arrays(z)
-        with zipfile.ZipFile(model_zip / "artifact.zip") as z:
-            model, model_hash = load_model(z, lineage)
+        receipt, arrays, npz_hashes, fingerprint = read_train_arrays(train_dir)
+        require(receipt["final_artifact"]["base_model_sha256"] == MANIFEST[lineage]["base_sha256"], "training base anchor mismatch")
+        require(receipt["final_artifact"]["lateral_adapter_sha256"] == MANIFEST[lineage]["lateral_sha256"], "training curve anchor mismatch")
+        model, model_hash = load_model(model_dir, lineage)
         require(model_hash == receipt["final_artifact"]["sha256"], "training/model checkpoint mismatch")
+        payload = torch.load(BytesIO(model_path.read_bytes()), map_location="cpu", weights_only=False)
+        require(payload.get("dataset_sha256") == fingerprint, "checkpoint/training dataset fingerprint mismatch")
         result = evaluate_holdout(model, arrays)
         result.update({
             "lineage": lineage,
