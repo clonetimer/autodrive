@@ -71,6 +71,26 @@ class InputFreezeTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "runtime pin mismatch"):
             freeze_inputs(source, audit, smoke)
 
+    def test_canonical_distribution_names_preserve_raw_lock(self):
+        source, audit, smoke = fixtures()
+        smoke["pip_freeze"] = smoke["pip_freeze"].replace("stable-baselines3", "stable_baselines3")
+        result = freeze_inputs(source, audit, smoke)
+        self.assertEqual(result["runtime"]["pip_freeze"], smoke["pip_freeze"])
+        self.assertEqual(result["runtime"]["pip_freeze_sha256"],
+                         hashlib.sha256(smoke["pip_freeze"].encode()).hexdigest())
+
+    def test_reject_duplicate_or_wrong_canonical_version(self):
+        for suffix in ("stable_baselines3==2.7.1\n", "stable_baselines3==2.8.0\n"):
+            source, audit, smoke = fixtures()
+            smoke["pip_freeze"] += suffix
+            with self.assertRaisesRegex(ValueError, "duplicate runtime pin"):
+                freeze_inputs(source, audit, smoke)
+        source, audit, smoke = fixtures()
+        smoke["pip_freeze"] = smoke["pip_freeze"].replace("stable-baselines3==2.7.1",
+                                                           "stable_baselines3==2.8.0")
+        with self.assertRaisesRegex(ValueError, "runtime pin mismatch"):
+            freeze_inputs(source, audit, smoke)
+
     def test_archive_digest(self):
         with tempfile.TemporaryDirectory() as d:
             p = Path(d) / "input.zip"
