@@ -66,9 +66,20 @@ def freeze_inputs(source, audit, smoke):
     lock = smoke["pip_freeze"]
     version = smoke["python_version"]
     require(version == "Python 3.11.18" and isinstance(lock, str) and lock.strip(), "missing runtime lock")
-    for pin in ("stable-baselines3==2.7.1", "numpy==1.26.4", "gymnasium==1.2.3", "torch==2.5.1"):
-        require(any(line.casefold().startswith(pin.casefold()) and
-                    line[len(pin):] in ("", "+cpu") for line in lock.splitlines()), "runtime pin mismatch: " + pin)
+    # pip freeze uses distribution metadata names, e.g. stable_baselines3.
+    # PEP 503 canonicalization changes spelling only, never the pinned version.
+    pins = {"stable-baselines3": {"2.7.1"}, "numpy": {"1.26.4"},
+            "gymnasium": {"1.2.3"}, "torch": {"2.5.1", "2.5.1+cpu"}}
+    found = {}
+    for line in lock.splitlines():
+        name, sep, value = line.strip().partition("==")
+        canonical = re.sub(r"[-_.]+", "-", name).lower()
+        if canonical in pins:
+            require(sep == "==" and canonical not in found,
+                    "invalid or duplicate runtime pin: " + canonical)
+            found[canonical] = value
+    for name, versions in pins.items():
+        require(found.get(name) in versions, "runtime pin mismatch: " + name)
     return {
         "schema": "sota_r1_final_input_pre_freeze_v1",
         "sources": {"checkpoint": CHECKPOINT, "smoke": SMOKE},
