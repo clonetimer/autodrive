@@ -39,6 +39,7 @@ from src.navigation.r1_directional_gpl import (
 )
 
 VARIANTS = ("directional_gate", "brake_tail", "combined")
+TRAINING_SEEDS = {101: 16400, 202: 17400, 303: 18400}
 EPOCHS_PER_ROUND = 40
 BATCH_SIZE = 512
 LEARNING_RATE = 3e-4
@@ -182,6 +183,8 @@ def train(lineage, variant, train_dir, model_dir, output):
         raise ValueError("frozen GPL anchor provenance mismatch")
     if receipt["final_artifact"]["base_model_sha256"] != MANIFEST[lineage]["base_sha256"] or receipt["final_artifact"]["lateral_adapter_sha256"] != MANIFEST[lineage]["lateral_sha256"]:
         raise ValueError("training receipt anchor provenance mismatch")
+    if int(receipt["training_seed"]) != TRAINING_SEEDS[lineage]:
+        raise ValueError("original training-seed lineage mismatch")
     config = GatedLongitudinalConfig(**model_payload["config"])
     torch.set_num_threads(1)
     torch.manual_seed(int(receipt["training_seed"]))
