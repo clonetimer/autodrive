@@ -15,8 +15,10 @@
 | BC/DAgger | 200k | [46219905613](https://github.com/clonetimer/autodrive/actions/runs/46219905613) | 6 | 1.2M | 1.2M |
 | SAC-Lag/SAC-PID | 32k | [46160947976](https://github.com/clonetimer/autodrive/actions/runs/46160947976) | 6 | 192k | 0 |
 | SAC-Lag/SAC-PID | 100k | [46214852560](https://github.com/clonetimer/autodrive/actions/runs/46214852560) | 6 | 600k | 0 |
+| SAC-Lag/SAC-PID | 200k | [46232604353](https://github.com/clonetimer/autodrive/actions/runs/46232604353) | 6 | 1.2M | 0 |
 | EGPO-adapted (corrected v2) | 32k | [46170840580](https://github.com/clonetimer/autodrive/actions/runs/46170840580) | 3 | 96k | 96k |
 | EGPO-adapted | 100k | [46214852672](https://github.com/clonetimer/autodrive/actions/runs/46214852672) | 3 | 300k | 300k |
+| EGPO-adapted | 200k | [46232610688](https://github.com/clonetimer/autodrive/actions/runs/46232610688) | 3 | 600k | 600k |
 
 The 200k classic RL and imitation runs were manually dispatched and completed all 12 and 9 jobs respectively, including Windows/Ubuntu unit jobs and aggregate. Each run used three independent training lineages and the same 27 development scenarios. All final-access flags are false.
 
@@ -58,12 +60,12 @@ At 32k both variants had 0/36 interaction successes and near-zero speed. At 100k
 - SAC-Lag: 4/36 interaction successes, 11 collisions, 7 offroad, 18 catastrophic, 4.44 m/s.
 - SAC-PID: 1/36, 14 collisions, 5 offroad, 19 catastrophic, 4.00 m/s.
 
-The 100k result improves driving capability versus the 32k stall baseline, but neither method establishes a safety advantage. The 200k tier is implemented and awaits explicit dispatch.
+The 100k result improves driving capability versus the 32k stall baseline, but neither method establishes a safety advantage. The 200k tier has completed; see the receipt below.
 
 ### EGPO-style adaptation
 The corrected 32k run 46170840580 is included in the audit input roster (matrix 15274610881, SHA-256 `c6407b2a8bdeeac212c44259c3b08069670eff0cd3fed6ad419e54615dcade95`); the invalid trigger-logic pilot 46166842436 remains excluded. The read-only audit must validate the corrected matrix before any paired 32k-to-100k conclusions.
 
-At 100k, EGPO-adapted obtains 0/45 capability and 0/36 interaction successes, with 38 capability and 31 interaction offroad episodes. Mean speed is 2.67/2.72 m/s and route completion 6.7%/6.9%. It is a negative result. The method is explicitly an adaptation with learner-triggered C0 takeover and four cost channels, not exact reproduction of the original EGPO code. The 200k tier is implemented and awaits explicit dispatch.
+At 100k, EGPO-adapted obtains 0/45 capability and 0/36 interaction successes, with 38 capability and 31 interaction offroad episodes. Mean speed is 2.67/2.72 m/s and route completion 6.7%/6.9%. It is a negative result. The method is explicitly an adaptation with learner-triggered C0 takeover and four cost channels, not exact reproduction of the original EGPO code. The 200k tier has completed; see the receipt below.
 
 ### Paired two-way cluster-bootstrap deltas (100k → 200k, interaction)
 The read-only audit resamples the three training lineages and the 12 scenario seeds independently (two-way pigeonhole bootstrap, 5,000 replicates). Deltas are new minus old; rates are percentage points.
@@ -87,10 +89,9 @@ The SAC success-rate interval is positive in this development-only paired analys
 - No model is promoted and no deployment-safety claim is made.
 
 ## 5. Next execution
-1. Explicitly dispatch SAC-Lag/SAC-PID 200k.
-2. Explicitly dispatch EGPO-adapted 200k.
-3. After both complete, rerun this evidence audit with their 200k matrices and assess whether safe-RL/EGPO improvements persist across lineages.
-4. Freeze candidate roster, checkpoint hashes and analysis contrasts before any authorized final 600-scene evaluation.
+1. Both explicit 200k dispatches have completed; do not repeat training.
+2. Run the expanded 12-matrix read-only audit and require all 24 method-budget combinations, exact registered development seeds and all three lineages.
+3. Freeze candidate roster, checkpoint hashes and analysis contrasts before any authorized final 600-scene evaluation.
 
 
 ## 200k safe-RL result — run 46232604353
@@ -109,3 +110,13 @@ The R1 row is the previously frozen mixed300 reference, reused without retrainin
 or duplicate evaluation. It is explicitly `budget_matched=false`; this is
 strong development-domain evidence for the current R1 candidate, not a
 resource-matched superiority claim. SAC-Lag/PID 200k do not displace R1.
+
+## 200k EGPO-adapted result — run 46232610688
+All seven jobs succeeded (two OS unit tests, separate 400-step smoke, three formal arms and aggregate). Matrix artifact 15300484322, SHA-256 `581d891cfcb3b098777f210fd335da29bfdf50bad47526f42ed254facc6a4a1b`. Three input ZIP download digests and matrix upload digest match Actions artifact metadata; the corresponding six PID input digests and PID matrix digest also match. These are archive-level log/metadata checks, not a new independent checkpoint rehash.
+
+| Suite | Success | Collision | Offroad | Catastrophic | Mean completion | Mean speed |
+|---|---:|---:|---:|---:|---:|---:|
+| Capability | 0/45 | 0 | 44 | 44 | 3.37% | 1.76 m/s |
+| Interaction | 0/36 | 0 | 33 | 33 | 3.28% | 1.92 m/s |
+
+This is a driving failure, not a safety advantage. Preserve the failed adaptation at all budgets; do not scale it further or omit it from the candidate roster solely because of this result. The full 12-matrix audit is required before reporting complete paired statistics. No final-domain evaluation has been executed by this change.
