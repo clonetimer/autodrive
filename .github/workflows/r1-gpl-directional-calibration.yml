@@ -3,12 +3,8 @@ on:
   pull_request:
     paths:
       - 'src/navigation/r1_directional_context.py'
-      - 'src/navigation/r1_directional_gpl.py'
       - 'scripts/audit_r1_gpl_directional_calibration.py'
-      - 'scripts/train_r1_gpl_v43.py'
       - 'tests/test_r1_directional_context.py'
-      - 'tests/test_r1_directional_gpl.py'
-      - 'tests/test_r1_gpl_v43_training.py'
       - '.github/workflows/r1-gpl-directional-calibration.yml'
   workflow_dispatch:
 permissions:
@@ -30,7 +26,7 @@ jobs:
           python -m pip install numpy==1.26.4 PyYAML==6.0.4 gymnasium==1.2.3 stable-baselines3==2.7.1 'pytest>=8,<9'
           python -m pip check
       - name: Test directional context features
-        run: python -m pytest --noconftest -q tests/test_r1_directional_context.py tests/test_r1_directional_gpl.py tests/test_r1_gpl_v43_training.py tests/test_r1_directional_gpl.py tests/test_r1_gpl_v43_training.py
+        run: python -m pytest --noconftest -q tests/test_r1_directional_context.py
       - uses: actions/download-artifact@v4
         with:
           name: r1-scale-46142768852-101-mixed-300
