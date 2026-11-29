@@ -33,9 +33,19 @@ def test_candidate_initializer_loads_frozen_v42_weights_for_all_arms():
     action = torch.rand(5, 2) * 1.6 - .8
     with torch.no_grad():
         expected = frozen(history, action)
-    for variant in ("directional_gate", "brake_tail", "combined"):
+    for variant in ("directional_gate", "brake_tail", "combined", "continuation_control"):
         candidate = initialize_candidate_from_v42(config, state_dict, variant, seed=9876)
         with torch.no_grad():
             actual = candidate(history, action)
         for left, right in zip(expected, actual):
             torch.testing.assert_close(left, right, rtol=0, atol=1e-7)
+
+
+def test_continuation_control_retains_original_gpl_architecture():
+    config = GatedLongitudinalConfig(state_dim=62, hidden_size=128, history_len=6)
+    frozen = GatedLongitudinalTemporalAdapter(config)
+    control = initialize_candidate_from_v42(config, frozen.state_dict(), "continuation_control", seed=9876)
+    assert type(control) is GatedLongitudinalTemporalAdapter
+    assert set(control.state_dict()) == set(frozen.state_dict())
+    for key, value in frozen.state_dict().items():
+        torch.testing.assert_close(control.state_dict()[key], value, rtol=0, atol=0)
