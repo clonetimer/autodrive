@@ -1,0 +1,134 @@
+name: SOTA-R1 shared final runner (development smoke only)
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    paths:
+      - 'scripts/sota_final_runner_smoke.py'
+      - 'tests/test_sota_final_runner_smoke.py'
+      - '.github/workflows/sota-r1-final-runner-smoke.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  unit:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m unittest discover -s tests -p test_sota_final_runner_smoke.py
+  smoke:
+    needs: unit
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        method: [ppo, sac, td3, bc, dagger, sac_lag, sac_pid, egpo_adapted, r1]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install the verified original runtime
+        run: |
+          mkdir -p external/r1-inputs reports/r1_runtime
+          python -m pip install --upgrade pip wheel setuptools
+          python -m pip download --only-binary=:all: --no-deps --dest external/r1-inputs metadrive-simulator==0.4.3
+          echo 'c6f8a42baac939a0af53a8e1cd9d48ec2bf0051917e7c19083e156a6506493d9  external/r1-inputs/metadrive_simulator-0.4.3-py3-none-any.whl' | sha256sum -c -
+          python -m pip install --index-url https://download.pytorch.org/whl/cpu torch==2.5.1
+          python -m pip install numpy==1.26.4 opencv-python==4.10.0.84 gymnasium==1.2.3 PyYAML pillow packaging pettingzoo tensorboard pytest stable-baselines3==2.7.1 external/r1-inputs/metadrive_simulator-0.4.3-py3-none-any.whl
+          python -m pip check
+          python -m pip freeze > reports/r1_runtime/pip-freeze.txt
+          python --version > reports/r1_runtime/python-version.txt
+      - name: Verify public MetaDrive assets
+        run: |
+          curl --fail --location --retry 3 --output external/r1-inputs/assets.zip https://github.com/metadriverse/metadrive/releases/download/MetaDrive-0.4.3/assets.zip
+          echo '4f0da9f5143a1258131c5b55f77bdf170c0f9bce8a9f18dd41b3678df779eac9  external/r1-inputs/assets.zip' | sha256sum -c -
+          python - <<'PY'
+          import importlib.util, pathlib
+          from src.utils.metadrive_assets import asset_inventory
+          from src.utils.logger import save_json
+          from src.datasets.download import safe_extract_zip
+          p = pathlib.Path("external/r1-inputs/assets.zip")
+          inventory = asset_inventory(p, "0.4.3")
+          target = pathlib.Path(importlib.util.find_spec("metadrive").origin).parent
+          safe_extract_zip(p, target)
+          assert (target / "assets/version.txt").read_text().strip() == "0.4.3"
+          save_json(inventory, "reports/r1_runtime/assets.json")
+          PY
+      - name: Read verified checkpoint and replay only three consumed development cases
+        env:
+          GH_TOKEN: ${{ github.token }}
+          METHOD: ${{ matrix.method }}
+        run: python scripts/sota_final_runner_smoke.py --smoke --method "$METHOD" --output reports/sota_final_runner_smoke
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: final-runner-smoke-${{ matrix.method }}
+          path: |
+            reports/r1_runtime/
+            reports/sota_final_runner_smoke/
+          retention-days: 90
+  aggregate:
+    needs: smoke
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: final-runner-smoke-*
+          path: smoke_artifacts
+      - name: Audit all nine development receipts
+        run: |
+          python - <<'PY'
+          import hashlib, json, sys
+          from pathlib import Path
+          sys.path.insert(0, "scripts")
+          from sota_final_runner_smoke import SMOKE_METHODS, SMOKE_SEEDS, source_row
+          rows = {}
+          locks = set()
+          versions = set()
+          for path in Path("smoke_artifacts").rglob("smoke.json"):
+              row = json.loads(path.read_text())
+              method = row["method"]
+              assert method in SMOKE_METHODS and method not in rows
+              assert row["status"] == "complete"
+              assert all(row["source"].get(k) == v for k, v in source_row(method).items())
+              assert row["source"]["archive_verified"] is True
+              assert row["new_training_steps"] == 0
+              assert all(row[k] is False for k in ("runtime_assists", "final_accessed", "r1_holdout_accessed"))
+              assert sorted(e["seed"] for e in row["episodes"]) == list(SMOKE_SEEDS)
+              for filename, key in (("evaluation.json", "evaluation_sha256"), ("failure_traces.json", "failure_sha256")):
+                  assert hashlib.sha256((path.parent / "stage" / filename).read_bytes()).hexdigest() == row[key]
+              runtime = path.parent.parent / "r1_runtime"
+              locks.add((runtime / "pip-freeze.txt").read_text())
+              versions.add((runtime / "python-version.txt").read_text())
+              rows[method] = row
+          assert set(rows) == set(SMOKE_METHODS)
+          assert len(locks) == len(versions) == 1, "runtime versions differ between smoke arms"
+          report = {"schema":"sota_r1_final_runner_smoke_matrix_v1", "arms": rows,
+                    "unique_development_cases": 3, "total_rollouts": 27,
+                    "new_training_steps": 0, "final_accessed": False,
+                    "python_version": next(iter(versions)).strip(),
+                    "pip_freeze": next(iter(locks))}
+          Path("reports").mkdir(exist_ok=True)
+          Path("reports/sota_final_runner_smoke_matrix.json").write_text(json.dumps(report, indent=2))
+          print(json.dumps({k:v for k,v in report.items() if k not in ("arms","pip_freeze")}))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sota-final-runner-smoke-matrix
+          path: reports/sota_final_runner_smoke_matrix.json
+          retention-days: 90
