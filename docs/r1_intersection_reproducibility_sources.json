@@ -1,0 +1,86 @@
+{
+  "schema": "r1_intersection_reproducibility_sources_v1",
+  "raw_repetitions": [
+    {
+      "run": 46259598989,
+      "head": "9074bf56746e5f477b703410eeeaa7698240d8ed",
+      "artifacts": [
+        {
+          "id": 15308674091,
+          "name": "r1-gpl-v43-dev-101-v42-capability",
+          "sha256": "f16c3375ab07126425d1dc47b02cdb3a4c6b0355ba66f5a3b6e71ec7fc1b0317"
+        },
+        {
+          "id": 15309855853,
+          "name": "r1-gpl-v43-dev-101-v42-interaction",
+          "sha256": "34c7f6d87317475974a6ea61c1bb36eb4c56695410eb085d36a1792275e881b8"
+        },
+        {
+          "id": 15308789398,
+          "name": "r1-gpl-v43-dev-202-v42-capability",
+          "sha256": "83f939e44c3da0507adefc437748d6ff2d454d9d7acf3ad15c91d03b70b5b5ab"
+        },
+        {
+          "id": 15310105452,
+          "name": "r1-gpl-v43-dev-202-v42-interaction",
+          "sha256": "cc403ca8c88f267dc84bed331b71cd765162b11e3261a8fd602006dd752fa2b3"
+        },
+        {
+          "id": 15309672366,
+          "name": "r1-gpl-v43-dev-303-v42-capability",
+          "sha256": "e1f4b39286a911fc4c38199770864439efc22ab9bbe0ab398bea224ea009cb2d"
+        },
+        {
+          "id": 15309795843,
+          "name": "r1-gpl-v43-dev-303-v42-interaction",
+          "sha256": "7ca4e4bdc80973f23ad7a9603e9078abfde5dcefc02407cbe662b6b5c5895d52"
+        }
+      ]
+    },
+    {
+      "run": 46259834794,
+      "head": "dee9932def0f4d0c5c749171b7caf44ce9ffd03d",
+      "artifacts": [
+        {
+          "id": 15310196011,
+          "name": "r1-gpl-v43-dev-101-v42-capability",
+          "sha256": "ff6a77c47f0ac2ea0caf790ebb2750700cd8761f4e34619bd31639c6de91e599"
+        },
+        {
+          "id": 15310136813,
+          "name": "r1-gpl-v43-dev-101-v42-interaction",
+          "sha256": "f2ae9efb88dfa15ddeaff375b265da82832aa29c9bbf621e74df6b5b27b16cb2"
+        },
+        {
+          "id": 15309992550,
+          "name": "r1-gpl-v43-dev-202-v42-capability",
+          "sha256": "5dd6c09967564a4d4cebf9d27fae7c88af678c88a1a876e93bbdea413c5a3e16"
+        },
+        {
+          "id": 15309843326,
+          "name": "r1-gpl-v43-dev-202-v42-interaction",
+          "sha256": "7e3cc7f13ea6330b2425781f1cf05dad6a53ac35732e7e772078885b5f4d4152"
+        },
+        {
+          "id": 15309649635,
+          "name": "r1-gpl-v43-dev-303-v42-capability",
+          "sha256": "e37535367736c14c3e7a6b1b892a71e47bbbd48224cd89adba2e7f9523bee5ca"
+        },
+        {
+          "id": 15309639764,
+          "name": "r1-gpl-v43-dev-303-v42-interaction",
+          "sha256": "064207773b520b9f580641bdfa3ec354c2484833249781cc623109907f56dfda"
+        }
+      ]
+    }
+  ],
+  "shadow": {
+    "run": 46277086104,
+    "head": "d4ec9417abc565344ccb9d1545d2032012f3ef52",
+    "summary": {
+      "id": 15316416931,
+      "name": "r1-intersection-shadow-summary",
+      "sha256": "55fa26004c53928483f1a9d8ae2d577835315bb1d6a51fcdcfd6a84dd77801fc"
+    }
+  }
+}
