@@ -160,6 +160,21 @@ def fit_round(model, arrays, *, seed, variant):
     }
 
 
+
+def initialize_candidate_from_v42(config, v42_state_dict, variant, seed):
+    """Load the exact frozen v4.2 weights before any v4.3 fine-tuning."""
+    if variant not in VARIANTS:
+        raise ValueError("unknown v4.3 variant")
+    torch.manual_seed(int(seed))
+    base = GatedLongitudinalTemporalAdapter(config)
+    base.load_state_dict(v42_state_dict, strict=True)
+    if variant in ("directional_gate", "combined"):
+        candidate = DirectionalGatedLongitudinalTemporalAdapter(config)
+        candidate.copy_from_v42(base)
+        return candidate
+    return base
+
+
 def train(lineage, variant, train_dir, model_dir, output):
     if lineage not in MANIFEST or variant not in VARIANTS:
         raise ValueError("invalid lineage or variant")
@@ -187,13 +202,8 @@ def train(lineage, variant, train_dir, model_dir, output):
         raise ValueError("original training-seed lineage mismatch")
     config = GatedLongitudinalConfig(**model_payload["config"])
     torch.set_num_threads(1)
-    torch.manual_seed(int(receipt["training_seed"]))
-    initial = GatedLongitudinalTemporalAdapter(config)
-    if variant in ("directional_gate", "combined"):
-        model = DirectionalGatedLongitudinalTemporalAdapter(config)
-        model.copy_from_v42(initial)
-    else:
-        model = initial
+    model = initialize_candidate_from_v42(
+        config, model_payload["state_dict"], variant, int(receipt["training_seed"]))
 
     start = time.perf_counter()
     rounds = []
