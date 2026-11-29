@@ -40,12 +40,24 @@ def load_training_summary(path: Path):
 
 def load_reports(root: Path, expected_hashes):
     reports = {}
+    discovered = {}
+    for path in root.rglob("suite_report.json"):
+        try:
+            report = json.loads(path.read_text(encoding="utf-8"))
+        except Exception:
+            continue
+        if report.get("schema") == "r1_gpl_v43_dev_suite_v1":
+            key = (int(report.get("lineage", -1)), report.get("arm"), report.get("suite"))
+            require(key not in discovered, f"duplicate evaluation receipt: {key}")
+            discovered[key] = (path, report)
+    require(len(discovered) == len(LINEAGES) * len(ARMS) * len(SUITES),
+            f"expected 24 evaluation receipts, found {len(discovered)}")
     for lineage in LINEAGES:
         for arm in ARMS:
             for suite in SUITES:
-                path = root / str(lineage) / arm / suite / "suite_report.json"
-                require(path.is_file(), f"missing evaluation receipt: {path}")
-                report = json.loads(path.read_text(encoding="utf-8"))
+                key = (lineage, arm, suite)
+                require(key in discovered, f"missing evaluation receipt: {key}")
+                path, report = discovered[key]
                 require(report.get("schema") == "r1_gpl_v43_dev_suite_v1", "wrong evaluation schema")
                 require(report.get("status") == "development_evaluation_complete_not_promoted",
                         "wrong evaluation status")
