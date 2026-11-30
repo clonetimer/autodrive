@@ -16,6 +16,8 @@ concurrency:
   cancel-in-progress: true
 jobs:
   unit:
+    # One-shot original collection; descendants must never trigger it again.
+    if: github.event.pull_request.head.sha == '6867453e63ee9a301b7f65d343fa73c84abaceb7'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
