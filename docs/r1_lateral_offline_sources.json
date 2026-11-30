@@ -1,0 +1,18 @@
+{
+  "schema": "r1_lateral_offline_sources_v1",
+  "live": {
+    "id": 15347017989,
+    "sha256": "d7ca2504a29650f80d2d5f4f3bf53be86051afc48a76abd497305a6bb7b8e99d",
+    "entry": "r1_live_recovery.json"
+  },
+  "ablation": {
+    "id": 15304004751,
+    "sha256": "0f42dff1ddb6d6205be7d8e27ec8487c5873382b8558d29a2eb38cc6ecbaf2d2",
+    "entry": "r1_failure_attribution_replay_summary.json"
+  },
+  "continuation": {
+    "id": 15314696726,
+    "sha256": "334563c92a55c0d6ae8c170a30d09d5f1a73a61944ec0896a44451d3b06a0fc1",
+    "entry": "r1_gpl_continuation_control.json"
+  }
+}
