@@ -1,0 +1,39 @@
+name: AutoDrive R1 Studio P2 archive replay
+on:
+  pull_request:
+    paths:
+      - 'studio/replay.py'
+      - 'studio/web/replay.js'
+      - 'studio/p2_replay_sources.json'
+      - 'studio/audit_p1_replay.py'
+      - 'studio/test_replay_browser.py'
+      - '.github/workflows/r1-studio-p2-replay.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  replay:
+    if: github.head_ref == 'feat/r1-studio-p2-replay'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m compileall -q studio
+      - name: Verify original P1 evidence and all nine weights
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python studio/audit_p1_replay.py --archives archives --work replay_work --output reports/replay
+      - run: |
+          python -m pip install playwright==1.51.0
+          python -m playwright install --with-deps chromium
+      - name: Exercise actual browser on archived run
+        run: python studio/test_replay_browser.py --work replay_work --output reports/replay
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r1-studio-p2-replay-evidence
+          path: reports/replay/
+          retention-days: 90

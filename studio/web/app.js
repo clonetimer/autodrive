@@ -28,6 +28,7 @@ function history(){
 function detail(d){
  $("status").textContent=labels[d.status]||d.status;$("log").textContent=d.log_tail||"暂无日志";if(d.error)msg(d.error);
  const m=d.kind==="run"&&d.status==="complete"?d.result.metrics:null;
+ if(m)R1Replay.load(d.id);else R1Replay.clear();
  $("success").textContent=pct(m?.success_rate);$("collision").textContent=pct(m?.collision_rate);$("offroad").textContent=pct(m?.out_of_road_rate);$("completion").textContent=pct(m?.mean_route_completion);
  $("episodes").hidden=!m;$("empty").hidden=!!m;
  $("empty").textContent=d.kind==="doctor"&&d.status==="complete"?"自检通过，可以开始仿真。":d.status==="running"?"正在执行真实 MetaDrive 任务，完整提交后显示结果。":d.status==="failed"?"任务失败，查看下方日志。":"尚无完整驾驶结果。";

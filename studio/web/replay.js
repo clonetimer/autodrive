@@ -1,0 +1,72 @@
+/* Actual archived telemetry only. No background road/traffic fabrication. */
+const R1Replay=(()=>{
+ const $=id=>document.getElementById(id);
+ let selected=null,data=null,episode=null,at=0,timer=null,epoch=0,loading=false;
+ const pct=x=>(100*x).toFixed(1)+"%";
+ function stop(){if(timer!==null)clearInterval(timer);timer=null;$("replayPlay").textContent="播放";}
+ function clear(){epoch++;selected=null;data=null;episode=null;at=0;loading=false;stop();$("replay").hidden=true;}
+ async function load(id){
+  if(selected===id)return;
+  clear();selected=id;loading=true;const revision=epoch;
+  try{
+   const r=await fetch("/api/replay/"+id),d=await r.json();
+   if(revision!==epoch)return;
+   if(!r.ok)throw Error(d.error||"无法读取回放");
+   data=d;$("replay").hidden=false;const s=$("replaySeed");s.replaceChildren();
+   for(const e of d.episodes){const o=document.createElement("option");o.value=String(e.seed);o.textContent="回合 "+e.seed;s.append(o);}
+   choose(s.value);
+  }catch(e){if(revision===epoch){$("replay").hidden=false;$("replayEvent").textContent=e.message;}}
+  finally{if(revision===epoch)loading=false;}
+ }
+ function choose(seed){stop();episode=data?.episodes.find(e=>String(e.seed)===seed)||null;at=0;if(!episode)return;$("replaySlider").max=String(episode.frames.length-1);draw();}
+ function box(canvas){const c=canvas.getContext("2d");const w=canvas.width,h=canvas.height;c.clearRect(0,0,w,h);c.fillStyle="#f8fafb";c.fillRect(0,0,w,h);return {c,w,h};}
+ function line(c,points,color,width){if(!points.length)return;c.beginPath();c.moveTo(...points[0]);for(let i=1;i<points.length;i++)c.lineTo(...points[i]);c.strokeStyle=color;c.lineWidth=width;c.lineJoin="round";c.lineCap="round";c.stroke();}
+ function dot(c,x,y,color,r){c.fillStyle=color;c.beginPath();c.arc(x,y,r,0,2*Math.PI);c.fill();}
+ function text(c,x,y,t,color="#4e6570",size=12){c.font=size+"px system-ui, sans-serif";c.fillStyle=color;c.fillText(t,x,y);}
+ function plotPath(frames,f){
+  const {c,w,h}=box($("egoCanvas"));
+  const xs=frames.map(p=>p.x),ys=frames.map(p=>p.y),xmin=Math.min(...xs),xmax=Math.max(...xs),ymin=Math.min(...ys),ymax=Math.max(...ys);
+  const margin=32,s=Math.min((w-2*margin)/Math.max(1,xmax-xmin),(h-2*margin)/Math.max(1,ymax-ymin));
+  const x0=(w-s*(xmax-xmin))/2,y0=(h-s*(ymax-ymin))/2;
+  const xy=p=>[x0+(p.x-xmin)*s,h-y0-(p.y-ymin)*s];
+  line(c,frames.map(xy),"#b5c2ca",2.5);line(c,frames.slice(0,at+1).map(xy),"#1d6d91",3.5);
+  const [ax,ay]=xy(frames[0]);dot(c,ax,ay,"#16836c",4);const [bx,by]=xy(frames.at(-1));dot(c,bx,by,"#7a8790",4);
+  for(const p of frames){if(p.collision||p.out_of_road){const [x,y]=xy(p);dot(c,x,y,"#ba443d",3);}}
+  const [cx,cy]=xy(f);c.save();c.translate(cx,cy);c.rotate(-f.yaw);c.fillStyle="#155c82";c.fillRect(-8,-5,16,10);c.fillStyle="#d1e7f1";c.fillRect(2,-3,4,6);c.restore();
+  text(c,12,18,"自车轨迹（世界坐标，m）");
+  const unit=Math.pow(10,Math.floor(Math.log10(70/s)));const pixels=unit*s;
+  line(c,[[12,h-17],[12+pixels,h-17]],"#4e6570",2);text(c,12,h-23,unit+" m");
+ }
+ function chart(canvas,frames,series,min,max,label){
+  const {c,w,h}=box(canvas),left=40,top=31,right=w-12,bottom=h-24;
+  const t0=frames[0].time,t1=frames.at(-1).time,tspan=Math.max(.1,t1-t0);
+  const xx=p=>left+(p.time-t0)/tspan*(right-left), yy=v=>bottom-(v-min)/Math.max(.01,max-min)*(bottom-top);
+  text(c,12,17,label);
+  for(let j=0;j<=3;j++){const v=min+j*(max-min)/3,y=yy(v);line(c,[[left,y],[right,y]],"#dfe7eb",1);text(c,3,y+4,v.toFixed(1),"#667680",10);}
+  let lx=left;
+  for(const s of series){line(c,frames.map(p=>[xx(p),yy(s.read(p))]),s.color,1.7);text(c,lx,27,s.name,s.color,10);lx+=Math.max(67,s.name.length*11+15);}
+  const f=frames[at],x=xx(f);line(c,[[x,top],[x,bottom]],"#354c5d",1.3);
+  text(c,left,h-7,t0.toFixed(1)+" s","#667680",10);text(c,right-47,h-7,t1.toFixed(1)+" s","#667680",10);
+ }
+ function draw(){
+  if(!episode)return;const frames=episode.frames;at=Math.max(0,Math.min(at,frames.length-1));const f=frames[at];
+  $("replaySlider").value=String(at);$("replayTime").textContent=f.time.toFixed(1)+" / "+frames.at(-1).time.toFixed(1)+" s";
+  plotPath(frames,f);
+  chart($("speedCanvas"),frames,[{name:"实际车速",color:"#1d6d91",read:p=>p.speed}],0,Math.max(1,...frames.map(p=>p.speed)),"车速（m/s）");
+  chart($("controlCanvas"),frames,[{name:"转向",color:"#1d6d91",read:p=>p.action[0]},{name:"纵向",color:"#bd7a27",read:p=>p.action[1]},{name:"GPL 权限",color:"#16836c",read:p=>p.learned_adapter_longitudinal_authority}],-1,1,"实际控制指令 / 门控权限");
+  const root=$("replayTelemetry");root.replaceChildren();
+  for(const [label,value] of [["车速",f.speed.toFixed(2)+" m/s"],["车道偏移",f.lane_offset.toFixed(2)+" m"],["完成度",pct(f.route_completion)],["转向",f.action[0].toFixed(3)],["纵向指令",f.action[1].toFixed(3)],["GPL 权限",pct(f.learned_adapter_longitudinal_authority)]]){
+   const d=document.createElement("div"),a=document.createElement("span"),b=document.createElement("strong");a.textContent=label;b.textContent=value;d.append(a,b);root.append(d);
+  }
+  const e=[];if(f.collision)e.push("碰撞");if(f.out_of_road)e.push("驶离道路");if(f.success)e.push("到达目标");if(f.truncated)e.push("回合超时");if(f.terminated&&!e.length)e.push("回合结束");
+  $("replayEvent").textContent="仿真步 "+f.step+" / "+frames.length+" · "+(e.join("、")||"当前步无终止事件")+" · 原始记录，不推断故障原因";
+ }
+ window.addEventListener("DOMContentLoaded",()=>{
+  $("replaySeed").onchange=e=>choose(e.target.value);
+  $("replaySlider").oninput=e=>{stop();at=Number(e.target.value);draw();};
+  $("replayReset").onclick=()=>{stop();at=0;draw();};
+  $("replayPlay").onclick=()=>{if(!episode||loading)return;if(timer!==null){stop();return;}if(at===episode.frames.length-1)at=0;
+   $("replayPlay").textContent="暂停";timer=setInterval(()=>{at++;draw();if(at>=episode.frames.length-1)stop();},100);};
+ });
+ return {load,clear};
+})();

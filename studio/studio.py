@@ -5,6 +5,7 @@ from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 import json,os,re,secrets,signal,subprocess,sys,threading,time,urllib.parse,webbrowser
 from pathlib import Path
 from contract import *
+from replay import build_replay
 def now():return datetime.now(timezone.utc).isoformat()
 ID=re.compile(r"^[0-9a-f]{24}$")
 TERMINAL={"complete","failed","cancelled"}
@@ -121,12 +122,17 @@ def serve(app,port,open_browser):
         def do_GET(self):
             try:
                 require(self.host_ok(),"仅允许本地访问。");p=urllib.parse.urlsplit(self.path).path
-                assets={"/":("index.html","text/html"),"/app.js":("app.js","text/javascript"),"/style.css":("style.css","text/css")}
+                assets={"/":("index.html","text/html"),"/app.js":("app.js","text/javascript"),"/style.css":("style.css","text/css"),"/replay.js":("replay.js","text/javascript")}
                 if p in assets:
                     n,t=assets[p];self.send_bytes((ROOT/"web"/n).read_bytes(),t+"; charset=utf-8");return
                 if p=="/api/state":
                     with app.lock:self.json({"token":app.token,"active":app.active,"doctor":app.doctor,"profiles":PROFILES,
                          "lineages":list(ANCHORS),"history":app.records(),"engine":str(app.engine),"models":str(app.models)})
+                    return
+                m=re.fullmatch(r"/api/replay/([0-9a-f]{24})",p)
+                if m:
+                    with app.lock:
+                        self.json(build_replay(app.folder(m[1])))
                     return
                 m=re.fullmatch(r"/api/run/([0-9a-f]{24})",p)
                 if m:self.json(app.detail(m[1]));return
