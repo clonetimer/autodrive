@@ -1,0 +1,143 @@
+name: AutoDrive R1 Studio P2 scene capture
+on:
+  pull_request:
+    paths:
+      - 'studio/scene_record.py'
+      - 'studio/test_scene.py'
+      - 'studio/smoke_scene_http.py'
+      - 'studio/test_scene_browser.py'
+      - '.github/workflows/r1-studio-p2-scene.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  contract:
+    if: github.head_ref == 'feat/r1-studio-p2-scene'
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m unittest discover -s studio -p 'test_contract.py' -v
+      - run: python -m unittest discover -s studio -p 'test_scene.py' -v
+      - run: python -m compileall -q studio
+  real-http:
+    needs: contract
+    if: github.head_ref == 'feat/r1-studio-p2-scene'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: 'e748d0ec1622905d765404a30bbb39a9f171cb61'
+          path: frozen_engine
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11.18'
+      - name: Extract original training model weights
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python studio/fetch_models_ci.py --output studio/models --archives archives
+      - name: Install actual MetaDrive wheel and CPU stack
+        run: |
+          mkdir -p external
+          python -m pip download --only-binary=:all: --no-deps --dest external metadrive-simulator==0.4.3
+          echo 'c6f8a42baac939a0af53a8e1cd9d48ec2bf0051917e7c19083e156a6506493d9  external/metadrive_simulator-0.4.3-py3-none-any.whl' | sha256sum -c -
+          python -m pip install --index-url https://download.pytorch.org/whl/cpu torch==2.5.1
+          python -m pip install numpy==1.26.4 opencv-python==4.10.0.84 gymnasium==1.2.3 PyYAML pillow packaging pettingzoo tensorboard external/metadrive_simulator-0.4.3-py3-none-any.whl
+          python -m pip check
+      - name: Verify official simulator assets
+        working-directory: frozen_engine
+        run: |
+          curl --fail --location --retry 3 --output ../external/assets.zip https://github.com/metadriverse/metadrive/releases/download/MetaDrive-0.4.3/assets.zip
+          echo '4f0da9f5143a1258131c5b55f77bdf170c0f9bce8a9f18dd41b3678df779eac9  ../external/assets.zip' | sha256sum -c -
+          python - <<'PY'
+          import importlib.util,pathlib
+          from src.utils.metadrive_assets import asset_inventory
+          from src.datasets.download import safe_extract_zip
+          archive=pathlib.Path("../external/assets.zip")
+          asset_inventory(archive,"0.4.3")
+          target=pathlib.Path(importlib.util.find_spec("metadrive").origin).parent
+          safe_extract_zip(archive,target)
+          assert (target/"assets/version.txt").read_text().strip()=="0.4.3"
+          PY
+      - name: Actual scene capture on three consumed intersection scenarios
+        run: python studio/smoke_scene_http.py --engine frozen_engine --models studio/models --workspace studio_runs --receipt studio/P2_SCENE_INTEGRATION.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r1-studio-p2-scene-live
+          path: |
+            studio/P2_SCENE_INTEGRATION.json
+            studio_runs/
+          retention-days: 90
+      - uses: actions/upload-artifact@v4
+        with:
+          name: r1-studio-p2-models
+          path: studio/models/
+          retention-days: 90
+  browser-package:
+    needs: real-http
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: r1-studio-p2-scene-live
+          path: evidence
+      - uses: actions/download-artifact@v4
+        with:
+          name: r1-studio-p2-models
+          path: studio/models
+      - run: |
+          python -m pip install playwright==1.51.0
+          python -m playwright install --with-deps chromium
+      - name: Verify browser rendering and interactions
+        run: python studio/test_scene_browser.py --workspace evidence/studio_runs --models studio/models --receipt evidence/studio/P2_SCENE_INTEGRATION.json --output reports/scene
+      - name: Verify old P1 record compatibility without new simulation
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python studio/audit_p1_replay.py --archives archives --work prior_p1 --output reports/prior
+      - name: Build updated application ZIP
+        run: |
+          mkdir -p dist
+          cp evidence/studio/P2_SCENE_INTEGRATION.json studio/
+          cp reports/scene/browser_acceptance.json studio/P2_BROWSER_ACCEPTANCE.json
+          python - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile,ZIP_DEFLATED
+          import sys,hashlib
+          sys.path.insert(0,"studio")
+          from contract import check_models
+          check_models(Path("studio/models"))
+          p=Path("dist/AutoDrive_R1_Studio_P2.zip")
+          with ZipFile(p,"w",ZIP_DEFLATED) as z:
+              for f in sorted(Path("studio").rglob("*")):
+                  if f.is_file() and "__pycache__" not in f.parts:
+                      z.write(f,"AutoDrive_R1_Studio/"+str(f.relative_to("studio")))
+          assert ZipFile(p).testzip() is None
+          p.with_suffix(".zip.sha256").write_text(hashlib.sha256(p.read_bytes()).hexdigest()+"  "+p.name+"\n")
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r1-studio-p2-scene-browser
+          path: reports/
+          retention-days: 90
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AutoDrive-R1-Studio-P2
+          path: dist/
+          retention-days: 90

@@ -1,0 +1,111 @@
+"""One fixed, descriptive four-method comparison; all runs and failures retained."""
+import csv,hashlib,html,math,zipfile
+from pathlib import Path
+from contract import *
+
+SOURCES=read(ROOT/"comparison_sources.json")
+METHODS={"r1":"AutoDrive R1","base":"基础策略（BC/DAgger）","curve":"基础＋横向适配","dagger":"DAgger 200k"}
+ARM_FILES=("identity.json","evaluation.json","evaluation.complete.json","episodes.csv","evaluation.md","evaluation.html","trajectories.json","failure_traces.json","worker.log")
+EXPORTS=("comparison.json","comparison.csv","comparison_episodes.csv","comparison.md","comparison.html","comparison_evidence.zip")
+MARKER="comparison.complete.json"
+LIMITATION="同场景种子与环境参数；历史训练资源不同；已消费开发域、单谱系、每种方法3回合。不是独立验证、等训练预算SOTA结论或安全认证。"
+def weights(l,method):
+    require(l in ANCHORS and method in METHODS,"无效算法或谱系")
+    a=ANCHORS[l]
+    return {"r1":dict(a),"base":{"base":a["base"]},"curve":{"base":a["base"],"curve":a["curve"]},
+            "dagger":{"dagger":SOURCES["lineages"][l]["checkpoint_sha256"]}}[method]
+def fingerprint(l,method):
+    w=weights(l,method)
+    if method=="dagger":return w["dagger"]
+    if method=="base":return w["base"]
+    return hashlib.sha256(":".join(w[k] for k in ("base","curve","gpl") if k in w).encode("ascii")).hexdigest()
+def check_comparison_models(models):
+    for l in ANCHORS:
+        p=Path(models)/l/"dagger.pt"
+        require(p.is_file() and sha(p)==weights(l,"dagger")["dagger"],f"DAgger 对照模型缺失或校验失败：{l}。请使用完整产品包。")
+def compare_request(l,scene):
+    return {"schema":"r1_studio_comparison_request_v1","request":request(l,scene),
+            "methods":list(METHODS),"checkpoints":{m:weights(l,m) for m in METHODS},"scope":LIMITATION}
+def identity(req,method):
+    l=req["lineage"]
+    return {"schema":"r1_studio_compare_arm_v1","method":method,"request":req,
+            "component_sha256":weights(l,method),"fingerprint":fingerprint(l,method),
+            "source_commit":SOURCE_COMMIT,"training":False,"reserved_access":False}
+def number(x):return type(x) in (int,float) and math.isfinite(x)
+def arm(folder,req,method):
+    folder=Path(folder)
+    require(read(folder/"identity.json")==identity(req,method),"算法身份不一致")
+    report=verify_report(folder,req);raw=read(folder/"evaluation.json")
+    require(raw["label"]=="Studio compare / "+method,"算法报告标签不一致")
+    rows=report["episodes"];g={s:[] for s in req["profile"]["seeds"]}
+    for t in read(folder/"trajectories.json"):
+        s=t["seed"];require(s in g and t["agent"]=="agent0" and t["scenario_seed"]==s and t["backend"]=="metadrive","轨迹来源无效")
+        a=t["action"]
+        require(t["step"]==len(g[s])+1 and t["action"]==t["applied_action"] and isinstance(a,list) and len(a)==2
+            and all(number(x) and -1<=x<=1 for x in a) and t["safety_intervention"] is False and t["route_assist_intervention"] is False,"实际动作或步序无效")
+        require(not g[s] or not (g[s][-1]["terminated"] or g[s][-1]["truncated"]),"终止后轨迹")
+        g[s].append(t)
+    for e in rows:
+        ts=g[e["seed"]];require(ts and (ts[-1]["terminated"] or ts[-1]["truncated"]),"回合结束记录缺失")
+        require(all(type(e[k]) is bool for k in ("success","collision","out_of_road","truncated")) and
+            number(e["route_completion"]) and 0<=e["route_completion"]<=1 and number(e["avg_speed_mps"]) and e["avg_speed_mps"]>=0,"回合指标无效")
+        require(any(t["collision"] for t in ts)==e["collision"] and any(t["out_of_road"] for t in ts)==e["out_of_road"]
+                and ts[-1]["truncated"]==e["truncated"] and abs(ts[-1]["route_completion"]-e["route_completion"])<1e-6,"事件与原报告不一致")
+    summary=summarize_rows(rows)
+    for key,count in (("success_rate","success"),("collision_rate","collision"),("out_of_road_rate","offroad"),("mean_route_completion","mean_completion")):
+        expect=summary[count] if count=="mean_completion" else summary[count]/len(rows)
+        require(abs(raw["metrics"][key]-expect)<1e-8,"原始聚合不一致")
+    require(report["world_steps"]==sum(len(ts) for ts in g.values()),"步数不一致")
+    require(all((folder/n).is_file() for n in ARM_FILES),"对照证据缺失")
+    return {"method":method,"name":METHODS[method],"component_sha256":weights(req["lineage"],method),
+            "summary":summary,"episodes":rows,"world_steps":report["world_steps"],"metrics":raw["metrics"],
+            "env_config":raw["env_config"],"files":{n:sha(folder/n) for n in ARM_FILES}}
+def summarize_rows(rows):
+    require(len(rows)>0,"无回合")
+    n=len(rows)
+    return {"n":n,"success":sum(e["success"] for e in rows),"collision":sum(e["collision"] for e in rows),
+            "offroad":sum(e["out_of_road"] for e in rows),"catastrophic":sum(e["collision"] or e["out_of_road"] for e in rows),
+            "timeout":sum(e["truncated"] for e in rows),"mean_completion":sum(e["route_completion"] for e in rows)/n,
+            "mean_episode_speed_mps":sum(e["avg_speed_mps"] for e in rows)/n}
+def result(folder,req):
+    folder=Path(folder);arms=[arm(folder/m,req,m) for m in METHODS]
+    require(all(a["env_config"]==arms[0]["env_config"] for a in arms),"同场景环境配置不一致")
+    return {"schema":"r1_studio_comparison_v1","request":compare_request(req["lineage"],req["scene"]),
+            "arms":arms,"unique_seeds":req["profile"]["seeds"],"total_episodes":sum(a["summary"]["n"] for a in arms),
+            "world_steps":sum(a["world_steps"] for a in arms),"scope":LIMITATION,"training":False,"reserved_access":False}
+def rows_for_table(d):
+    return [{"method":a["method"],"name":a["name"],**a["summary"],"world_steps":a["world_steps"]} for a in d["arms"]]
+def exports(folder,d):
+    folder=Path(folder);write(folder/"comparison.json",d);rows=rows_for_table(d)
+    ep=[{"method":a["method"],**e} for a in d["arms"] for e in a["episodes"]]
+    for filename,table in (("comparison.csv",rows),("comparison_episodes.csv",ep)):
+        with (folder/filename).open("w",encoding="utf-8-sig",newline="") as f:
+            w=csv.DictWriter(f,fieldnames=list(table[0]));w.writeheader();w.writerows(table)
+    req=d["request"]["request"];p=req["profile"]
+    title="AutoDrive R1 Studio — 驾驶策略对比"
+    subtitle=f"谱系 {req['lineage']} · {p['title']} · 种子 {', '.join(map(str,p['seeds']))}"
+    cols=["算法","成功","碰撞","驶离道路","严重失败","超时","平均完成度","回合平均速度 (m/s)"]
+    values=[[r["name"],f'{r["success"]}/{r["n"]}',r["collision"],r["offroad"],r["catastrophic"],r["timeout"],
+             f'{r["mean_completion"]:.1%}',f'{r["mean_episode_speed_mps"]:.2f}'] for r in rows]
+    lines=["# "+title,"",subtitle,"",LIMITATION,"","| "+" | ".join(cols)+" |","| "+" | ".join(["---"]*len(cols))+" |"]
+    lines+=["| "+" | ".join(map(str,r))+" |" for r in values]
+    lines+=["","严重失败 = 碰撞或驶离道路（并集）；速度为各回合平均速度的算术平均。全部回合见 comparison_episodes.csv；原始轨迹、失败记录和模型哈希见证据包。"]
+    (folder/"comparison.md").write_text("\n".join(lines)+"\n",encoding="utf-8")
+    def tr(tag,r):return "<tr>"+"".join(f"<{tag}>{html.escape(str(v))}</{tag}>" for v in r)+"</tr>"
+    doc='<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>'+html.escape(title)+'</title><style>body{font:16px system-ui,sans-serif;margin:32px auto;max-width:1080px;padding:0 20px;color:#20313e}table{border-collapse:collapse;width:100%}th,td{padding:12px;border-bottom:1px solid #dce4ea;text-align:left}th{background:#f2f6f8}p{line-height:1.6}.scope{background:#f4f7f9;padding:12px}small{color:#546876}@media print{body{margin:0}}</style><h1>'+html.escape(title)+'</h1><p>'+html.escape(subtitle)+'</p><p class="scope">'+html.escape(LIMITATION)+'</p><table>'+tr("th",cols)+''.join(tr("td",r) for r in values)+'</table><h2>逐回合结果</h2><table>'+tr("th",["算法","种子","成功","碰撞","出界","超时","完成度"])+''.join(tr("td",[METHODS[e["method"]],e["seed"],"是" if e["success"] else "否","是" if e["collision"] else "否","是" if e["out_of_road"] else "否","是" if e["truncated"] else "否",f'{e["route_completion"]:.1%}']) for e in ep)+'</table><p><small>冻结引擎：'+SOURCE_COMMIT+'；全部模型哈希和逐帧记录见 JSON/证据 ZIP。无训练、无保留域访问。</small></p></html>'
+    (folder/"comparison.html").write_text(doc,encoding="utf-8")
+    with zipfile.ZipFile(folder/"comparison_evidence.zip","w",zipfile.ZIP_DEFLATED) as z:
+        for name in EXPORTS[:-1]:z.write(folder/name,name)
+        for m in METHODS:
+            for name in ARM_FILES:z.write(folder/m/name,m+"/"+name)
+        z.write(folder/"request.json","request.json")
+def load_comparison(folder,req):
+    folder=Path(folder);m=read(folder/MARKER)
+    require(m["status"]=="complete" and m["request_sha256"]==sha(folder/"request.json")
+            and m["exports"]=={n:sha(folder/n) for n in EXPORTS},"比较报告完整性校验失败")
+    d=result(folder,req);require(d==read(folder/"comparison.json"),"原始回合与比较报告不一致")
+    with zipfile.ZipFile(folder/"comparison_evidence.zip") as z:
+        expected={*EXPORTS[:-1],"request.json",*(a+"/"+n for a in METHODS for n in ARM_FILES)}
+        require(set(z.namelist())==expected and len(z.namelist())==len(expected) and z.testzip() is None,"证据 ZIP 不完整")
+        for n in expected:require(hashlib.sha256(z.read(n)).hexdigest()==sha(folder/n),"证据 ZIP 与原文件不一致")
+    return d
