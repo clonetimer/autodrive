@@ -1,0 +1,72 @@
+name: R1 GPL directional calibration audit
+on:
+  pull_request:
+    paths:
+      - 'src/navigation/r1_directional_context.py'
+      - 'scripts/audit_r1_gpl_directional_calibration.py'
+      - 'tests/test_r1_directional_context.py'
+      - '.github/workflows/r1-gpl-directional-calibration.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install pinned CPU analysis stack
+        run: |
+          python -m pip install --upgrade pip wheel setuptools
+          python -m pip install --index-url https://download.pytorch.org/whl/cpu torch==2.5.1
+          python -m pip install numpy==1.26.4 PyYAML==6.0.4 gymnasium==1.2.3 stable-baselines3==2.7.1 'pytest>=8,<9'
+          python -m pip check
+      - name: Test directional context features
+        run: python -m pytest --noconftest -q tests/test_r1_directional_context.py
+      - uses: actions/download-artifact@v4
+        with:
+          name: r1-scale-46142768852-101-mixed-300
+          run-id: 46142768852
+          github-token: ${{ github.token }}
+          path: artifacts/train/101
+      - uses: actions/download-artifact@v4
+        with:
+          name: r1-scale-46142768852-202-mixed-300
+          run-id: 46142768852
+          github-token: ${{ github.token }}
+          path: artifacts/train/202
+      - uses: actions/download-artifact@v4
+        with:
+          name: r1-scale-46142768852-303-mixed-300
+          run-id: 46142768852
+          github-token: ${{ github.token }}
+          path: artifacts/train/303
+      - uses: actions/download-artifact@v4
+        with:
+          name: r1-frozen-46147803653-101-mixed300
+          run-id: 46147803653
+          github-token: ${{ github.token }}
+          path: artifacts/models/101
+      - uses: actions/download-artifact@v4
+        with:
+          name: r1-frozen-46147803653-202-mixed300
+          run-id: 46147803653
+          github-token: ${{ github.token }}
+          path: artifacts/models/202
+      - uses: actions/download-artifact@v4
+        with:
+          name: r1-frozen-46147803653-303-mixed300
+          run-id: 46147803653
+          github-token: ${{ github.token }}
+          path: artifacts/models/303
+      - name: Audit exact GPL checkpoints on original diagnostic holdout
+        run: python scripts/audit_r1_gpl_directional_calibration.py --train-root artifacts/train --model-root artifacts/models --output reports/r1_gpl_directional_calibration.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: r1-gpl-directional-calibration
+          path: reports/r1_gpl_directional_calibration.json
+          retention-days: 90
