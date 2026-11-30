@@ -1,0 +1,14 @@
+{
+  "schema": "studio_p2_ux_source_v1",
+  "source_head": "2682a9d32d35bc5cc7ee1c011076d3b96884e304",
+  "source_run": 46370624900,
+  "live": {
+    "id": 15353359768,
+    "sha256": "ed089845ebe88f123fc86dbae169fd08358e726592bb0b94c4769245224e2a47"
+  },
+  "package": {
+    "id": 15354720842,
+    "sha256": "163b094232c7e509d9fed759e8fb13c85e10d129571384eb4b2262c948ce9efb",
+    "inner_sha256": "b2bcbdd6d195d71b0cb52663ee4d61f213badd6e009e9caa1df299c97e01d82b"
+  }
+}

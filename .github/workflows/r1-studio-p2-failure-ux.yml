@@ -1,0 +1,61 @@
+name: AutoDrive R1 Studio P2 failure review
+on:
+  pull_request:
+    paths:
+      - 'studio/p2_ux_sources.json'
+      - 'studio/prepare_scene_ux.py'
+      - 'studio/test_failure_ux_browser.py'
+      - '.github/workflows/r1-studio-p2-failure-ux.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  read-only-browser:
+    if: github.head_ref == 'feat/r1-studio-p2-failure-review'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m compileall -q studio
+      - name: Verify exact P2 and P1 archives, no simulation
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python studio/prepare_scene_ux.py --archives archives --work ux_work --output reports/ux
+      - run: |
+          python -m pip install playwright==1.51.0
+          python -m playwright install --with-deps chromium
+      - name: Review failure events and old record switching
+        run: python studio/test_failure_ux_browser.py --work ux_work --output reports/ux
+      - name: Build verified application
+        run: |
+          mkdir -p dist
+          cp reports/ux/ux_acceptance.json studio/P2_UX_ACCEPTANCE.json
+          python - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile,ZIP_DEFLATED
+          import sys,hashlib
+          sys.path.insert(0,"studio")
+          from contract import check_models
+          check_models(Path("studio/models"))
+          p=Path("dist/AutoDrive_R1_Studio_P2_R1.zip")
+          with ZipFile(p,"w",ZIP_DEFLATED) as z:
+              for f in sorted(Path("studio").rglob("*")):
+                  if f.is_file() and "__pycache__" not in f.parts:
+                      z.write(f,"AutoDrive_R1_Studio/"+str(f.relative_to("studio")))
+          assert ZipFile(p).testzip() is None
+          p.with_suffix(".zip.sha256").write_text(hashlib.sha256(p.read_bytes()).hexdigest()+"  "+p.name+"\n")
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r1-studio-p2-failure-ux-evidence
+          path: reports/ux/
+          retention-days: 90
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AutoDrive-R1-Studio-P2-R1
+          path: dist/
+          retention-days: 90

@@ -4,7 +4,7 @@ const R1Replay=(()=>{
  let selected=null,data=null,episode=null,at=0,timer=null,epoch=0,loading=false;
  const pct=x=>(100*x).toFixed(1)+"%";
  function stop(){if(timer!==null)clearInterval(timer);timer=null;$("replayPlay").textContent="播放";}
- function clear(){epoch++;selected=null;data=null;episode=null;at=0;loading=false;stop();$("replay").hidden=true;$("sceneView").hidden=true;$("trafficCount").textContent="";$("sceneNote").textContent="真实仿真记录 · 非实时画面";$("replaySeed").replaceChildren();$("replayTelemetry").replaceChildren();$("replayEvent").textContent="";$("replayTime").textContent="—";$("replaySlider").value="0";$("replaySlider").max="0";for(const n of ["egoCanvas","speedCanvas","controlCanvas"]){const canvas=$(n);canvas.getContext("2d").clearRect(0,0,canvas.width,canvas.height);} }
+ function clear(){epoch++;selected=null;data=null;episode=null;at=0;loading=false;stop();$("replay").hidden=true;$("sceneView").hidden=true;$("trafficCount").textContent="";$("failureSummary").textContent="—";$("failureBefore").disabled=true;$("failureJump").disabled=true;delete $("egoCanvas").dataset.actorCount;delete $("egoCanvas").dataset.mapFeatures;$("sceneNote").textContent="真实仿真记录 · 非实时画面";$("replaySeed").replaceChildren();$("replayTelemetry").replaceChildren();$("replayEvent").textContent="";$("replayTime").textContent="—";$("replaySlider").value="0";$("replaySlider").max="0";for(const n of ["egoCanvas","speedCanvas","controlCanvas"]){const canvas=$(n);canvas.getContext("2d").clearRect(0,0,canvas.width,canvas.height);} }
  async function load(id){
   if(selected===id)return;
   clear();selected=id;loading=true;const revision=epoch;
@@ -18,7 +18,13 @@ const R1Replay=(()=>{
   }catch(e){if(revision===epoch){$("replay").hidden=false;$("replayEvent").textContent=e.message;}}
   finally{if(revision===epoch)loading=false;}
  }
- function choose(seed){stop();episode=data?.episodes.find(e=>String(e.seed)===seed)||null;at=0;if(!episode)return;$("replaySlider").max=String(episode.frames.length-1);draw();}
+ function failureIndex(){return episode?episode.frames.findIndex(f=>f.collision||f.out_of_road):-1;}
+ function choose(seed){stop();episode=data?.episodes.find(e=>String(e.seed)===seed)||null;at=0;if(!episode)return;
+  $("replaySlider").max=String(episode.frames.length-1);const i=failureIndex(),f=i>=0?episode.frames[i]:null;
+  $("failureSummary").textContent=f?"首次失败："+(f.collision?"碰撞":"驶离道路")+" · "+f.time.toFixed(1)+" s":"本回合无碰撞或驶离道路事件";
+  $("failureBefore").disabled=i<0;$("failureJump").disabled=i<0;draw();
+ }
+ function jumpFailure(before){const i=failureIndex();if(i<0)return;stop();at=Math.max(0,i-(before?40:0));draw();}
  function box(canvas){const c=canvas.getContext("2d");const w=canvas.width,h=canvas.height;c.clearRect(0,0,w,h);c.fillStyle="#f8fafb";c.fillRect(0,0,w,h);return {c,w,h};}
  function line(c,points,color,width){if(!points.length)return;c.beginPath();c.moveTo(...points[0]);for(let i=1;i<points.length;i++)c.lineTo(...points[i]);c.strokeStyle=color;c.lineWidth=width;c.lineJoin="round";c.lineCap="round";c.stroke();}
  function dot(c,x,y,color,r){c.fillStyle=color;c.beginPath();c.arc(x,y,r,0,2*Math.PI);c.fill();}
@@ -45,8 +51,8 @@ const R1Replay=(()=>{
   if(follow){scale=Math.min(w/100,h/58);}
   else{
    const coords=features.flatMap(g=>g.polygon||g.polyline);
-   const xs=coords.map(p=>p[0]),ys=coords.map(p=>p[1]);
-   const loX=Math.min(...xs),hiX=Math.max(...xs),loY=Math.min(...ys),hiY=Math.max(...ys);
+   let loX=Infinity,hiX=-Infinity,loY=Infinity,hiY=-Infinity;
+   for(const [x,y] of coords){loX=Math.min(loX,x);hiX=Math.max(hiX,x);loY=Math.min(loY,y);hiY=Math.max(hiY,y);}
    cx=(loX+hiX)/2;cy=(loY+hiY)/2;scale=Math.min((w-48)/Math.max(1,hiX-loX),(h-48)/Math.max(1,hiY-loY));
   }
   const xy=p=>[w/2+(p[0]-cx)*scale,h/2-(p[1]-cy)*scale];
@@ -76,15 +82,15 @@ const R1Replay=(()=>{
   $("egoCanvas").dataset.actorCount=String(f.traffic.length);$("egoCanvas").dataset.mapFeatures=String(features.length);
  }
  function chart(canvas,frames,series,min,max,label){
-  const {c,w,h}=box(canvas),left=40,top=31,right=w-12,bottom=h-24;
+  const {c,w,h}=box(canvas),left=48,top=55,right=w-14,bottom=h-30;
   const t0=frames[0].time,t1=frames.at(-1).time,tspan=Math.max(.1,t1-t0);
   const xx=p=>left+(p.time-t0)/tspan*(right-left), yy=v=>bottom-(v-min)/Math.max(.01,max-min)*(bottom-top);
-  text(c,12,17,label);
-  for(let j=0;j<=3;j++){const v=min+j*(max-min)/3,y=yy(v);line(c,[[left,y],[right,y]],"#dfe7eb",1);text(c,3,y+4,v.toFixed(1),"#667680",12);}
+  text(c,12,22,label,"#314957",16);
+  for(let j=0;j<=3;j++){const v=min+j*(max-min)/3,y=yy(v);line(c,[[left,y],[right,y]],"#dfe7eb",1);text(c,5,y+5,v.toFixed(1),"#536571",14);}
   let lx=left;
-  for(const s of series){line(c,frames.map(p=>[xx(p),yy(s.read(p))]),s.color,1.7);text(c,lx,27,s.name,s.color,12);lx+=Math.max(67,s.name.length*11+15);}
+  for(const s of series){line(c,frames.map(p=>[xx(p),yy(s.read(p))]),s.color,1.7);text(c,lx,43,s.name,s.color,14);lx+=Math.max(86,s.name.length*15+16);}
   const f=frames[at],x=xx(f);line(c,[[x,top],[x,bottom]],"#354c5d",1.3);
-  text(c,left,h-7,t0.toFixed(1)+" s","#667680",12);text(c,right-58,h-7,t1.toFixed(1)+" s","#667680",12);
+  text(c,left,h-8,t0.toFixed(1)+" s","#536571",14);text(c,right-66,h-8,t1.toFixed(1)+" s","#536571",14);
  }
  function draw(){
   if(!episode)return;const frames=episode.frames;at=Math.max(0,Math.min(at,frames.length-1));const f=frames[at];
@@ -102,6 +108,8 @@ const R1Replay=(()=>{
  window.addEventListener("DOMContentLoaded",()=>{
   $("replaySeed").onchange=e=>choose(e.target.value);
   $("cameraMode").onchange=()=>draw();
+  $("failureBefore").onclick=()=>jumpFailure(true);
+  $("failureJump").onclick=()=>jumpFailure(false);
   $("replaySlider").oninput=e=>{stop();at=Number(e.target.value);draw();};
   $("replayReset").onclick=()=>{stop();at=0;draw();};
   $("replayPlay").onclick=()=>{if(!episode||loading)return;if(timer!==null){stop();return;}if(at===episode.frames.length-1)at=0;

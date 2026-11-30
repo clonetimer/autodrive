@@ -26,7 +26,8 @@ function history(){
  const b=node("button","查看");b.onclick=()=>{selected=r.id;msg("");refresh();};row.append(b);root.append(row);}
 }
 function detail(d){
- $("status").textContent=labels[d.status]||d.status;$("log").textContent=d.log_tail||"暂无日志";if(d.error)msg(d.error);
+ $("status").textContent=labels[d.status]||d.status;
+ $("resultContext").textContent=d.kind==="doctor"?"当前记录：环境自检":"当前记录：R1 v4.2 · "+d.lineage+" · "+(state.profiles[d.scene]?.title||d.scene)+" · "+(state.profiles[d.scene]?.seeds.join(" / ")||"");$("log").textContent=d.log_tail||"暂无日志";if(d.error)msg(d.error);
  const m=d.kind==="run"&&d.status==="complete"?d.result.metrics:null;
  if(m)R1Replay.load(d.id);else R1Replay.clear();
  $("success").textContent=pct(m?.success_rate);$("collision").textContent=pct(m?.collision_rate);$("offroad").textContent=pct(m?.out_of_road_rate);$("completion").textContent=pct(m?.mean_route_completion);
