@@ -2,6 +2,7 @@
 import argparse,os,sys,traceback
 from pathlib import Path
 from contract import *
+from scene_record import SceneRecorder
 
 def run(a):
     check_source(a.engine);check_models(a.models)
@@ -13,7 +14,7 @@ def run(a):
     from src.envs.metadrive_wrapper import prerequisite_status
     from src.evaluation.capability_suite import standard_capability_suite
     from src.evaluation.interaction_suite import interaction_stress_suite
-    from src.evaluation.learned_adapter_evaluator import evaluate
+    import src.evaluation.learned_adapter_evaluator as evaluator
     from src.multi_agent.marl_env import make_parallel_env
     from src.utils.logger import runtime_manifest
     torch.set_num_threads(1)
@@ -52,8 +53,13 @@ def run(a):
         req=read(a.output/"request.json")
         require(req==request(req["lineage"],req["scene"]),"运行请求被修改。")
         agent,cfg=load(req["lineage"])
-        evaluate(lambda name,seed:agent,env_for(cfg,req["scene"]),req["profile"]["seeds"],
-                 output=a.output,label="AutoDrive R1 v4.2 / "+req["scene"],save_trajectories=True)
+        # Inject a read-only recording wrapper into this child process only.
+        factory=evaluator.make_parallel_env
+        evaluator.make_parallel_env=lambda config:SceneRecorder(factory(config),a.output,req)
+        try:
+            evaluator.evaluate(lambda name,seed:agent,env_for(cfg,req["scene"]),req["profile"]["seeds"],
+                     output=a.output,label="AutoDrive R1 v4.2 / "+req["scene"],save_trajectories=True)
+        finally:evaluator.make_parallel_env=factory
 def main():
     p=argparse.ArgumentParser();p.add_argument("--kind",choices=("doctor","run"),required=True)
     for k in ("engine","models","output"):p.add_argument("--"+k,type=Path,required=True)

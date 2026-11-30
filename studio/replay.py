@@ -2,6 +2,7 @@
 import math
 from pathlib import Path
 from contract import *
+from scene_record import SCENE_MARKER,SCENE_FILE,load_scene
 
 FIELDS=("x","y","yaw","time","speed","lane_offset","route_completion",
         "learned_adapter_base_steering","learned_adapter_applied_steering",
@@ -43,8 +44,20 @@ def build_replay(folder):
                 "回放事件与评估报告不一致。")
         episodes.append({"seed":s,"summary":e,"frames":g})
     require(sum(len(e["frames"]) for e in episodes)==verified["world_steps"],"帧数与仿真步数不一致。")
-    return {"schema":"r1_studio_ego_replay_v1","lineage":req["lineage"],"scene":req["scene"],
+    result={"schema":"r1_studio_ego_replay_v1","lineage":req["lineage"],"scene":req["scene"],
             "source_commit":SOURCE_COMMIT,"component_sha256":req["component_sha256"],
             "trajectory_sha256":sha(folder/"trajectories.json"),"world_steps":verified["world_steps"],
             "map_geometry_available":False,"other_vehicle_geometry_available":False,
             "episodes":episodes,"simulation_executed":False}
+    # Old records have no map. New records must have complete verified geometry.
+    if receipt.get("scene_capture") is True or (folder/SCENE_MARKER).exists() or (folder/SCENE_FILE).exists():
+        d,summary=load_scene(folder,req)
+        require(receipt.get("scene_summary")==summary,"scene receipt differs")
+        for e,g in zip(episodes,d["episodes"]):
+            require(e["seed"]==g["seed"],"scene episode mismatch")
+            e["map"]=g["map"]
+            for f,s in zip(e["frames"],g["frames"]):
+                f["ego"]=s["ego"];f["traffic"]=s["traffic"];f["route"]=s["route"]
+        result.update(schema="r1_studio_scene_replay_v2",map_geometry_available=True,
+                      other_vehicle_geometry_available=True,scene_summary=summary)
+    return result

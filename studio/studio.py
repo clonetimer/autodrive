@@ -6,6 +6,7 @@ import json,os,re,secrets,signal,subprocess,sys,threading,time,urllib.parse,webb
 from pathlib import Path
 from contract import *
 from replay import build_replay
+from scene_record import load_scene,SCENE_MARKER
 def now():return datetime.now(timezone.utc).isoformat()
 ID=re.compile(r"^[0-9a-f]{24}$")
 TERMINAL={"complete","failed","cancelled"}
@@ -43,7 +44,7 @@ class Studio:
             else:self.doctor=None
             i=secrets.token_hex(12);folder=self.workspace/i;folder.mkdir()
             if req:write(folder/"request.json",req)
-            r={"id":i,"kind":kind,"status":"running","started":now(),"lineage":lineage,"scene":scene}
+            r={"id":i,"kind":kind,"status":"running","started":now(),"lineage":lineage,"scene":scene,"scene_capture":kind=="run"}
             write(folder/"receipt.json",r)
             cmd=[sys.executable,str(ROOT/"worker.py"),"--kind",kind,"--engine",str(self.engine),"--models",str(self.models),"--output",str(folder)]
             try:
@@ -68,7 +69,7 @@ class Studio:
         except ProcessLookupError:pass
     def monitor(self,i,req,p):
         f=self.folder(i);deadline=time.monotonic()+(180 if req is None else 900)
-        marker=f/("doctor.json" if req is None else "evaluation.complete.json")
+        marker=f/("doctor.json" if req is None else SCENE_MARKER)
         while True:
             with self.lock:
                 if self.active!=i:return
@@ -81,7 +82,9 @@ class Studio:
                                     and d["model_hashes"]==ANCHORS and d["source"]=={"commit":SOURCE_COMMIT,"tree":SOURCE_TREE}
                                     and d["reserved_access"] is False,"环境自检回执无效。")
                             result=d
-                        else:result=verify_report(f,req)
+                        else:
+                            result=verify_report(f,req)
+                            _,r["scene_summary"]=load_scene(f,req)
                         self.terminate(p);r.update(status="complete",result=result,ended=now())
                         if req is None:self.doctor=i
                     elif p.poll() is not None:raise Blocked(f"进程退出（{p.returncode}），请查看日志。")

@@ -1,0 +1,161 @@
+"""Capture actual MetaDrive map/snapshot geometry, independent of R1 control.
+
+All coordinates are the same world frame as the original evaluation telemetry.
+Map sampling is 2 m, not a surveyed road map. Actors are active BaseVehicle
+snapshots only, not every possible simulator object. Never fill missing data.
+"""
+from __future__ import annotations
+import json,math
+from pathlib import Path
+from contract import require,read,write,sha,verify_report,SOURCE_COMMIT
+
+SCENE_FILE="scene_record.json"
+SCENE_MARKER="scene.complete.json"
+SCHEMA="r1_studio_scene_v1"
+MAP_INTERVAL=2.
+KINDS={"lane","marking","boundary","crosswalk","sidewalk"}
+MAX_BYTES=80_000_000
+
+def number(v):return type(v) in (int,float) and math.isfinite(v)
+def points(value,min_count=2):
+    require(isinstance(value,list) and min_count<=len(value)<=20000 and all(
+        isinstance(p,list) and len(p)==2 and all(number(x) for x in p) for p in value),"invalid map or route points")
+    return value
+def same(a,b):
+    return number(a) and number(b) and abs(a-b)<=1e-7
+def vehicle(v):
+    d={"id":str(v.id),**{k:float(getattr(v,k)) for k in ("x","y","yaw","speed","length","width")}}
+    check_vehicle(d)
+    return d
+def check_vehicle(v):
+    require(isinstance(v,dict) and set(v)=={"id","x","y","yaw","speed","length","width"}
+        and isinstance(v["id"],str) and 0<len(v["id"])<=256 and all(number(v[k]) for k in ("x","y","yaw","speed","length","width"))
+        and v["speed"]>=0 and v["length"]>0 and v["width"]>0,"invalid recorded vehicle")
+def capture_map(world):
+    from metadrive.type import MetaDriveType as T
+    import numpy as np
+    raw=world.env.current_map.get_map_features(interval=MAP_INTERVAL)
+    features=[];omitted={}
+    def xy(v):
+        a=np.asarray(v,dtype=float)
+        require(a.ndim==2 and a.shape[1]>=2,"unexpected simulator geometry")
+        return a[:,:2].tolist()
+    for key,d in sorted(raw.items(),key=lambda v:str(v[0])):
+        t=d["type"]
+        if T.is_lane(t):kind="lane"
+        elif T.is_road_boundary_line(t):kind="boundary"
+        elif T.is_road_line(t):kind="marking"
+        elif T.is_crosswalk(t):kind="crosswalk"
+        elif T.is_sidewalk(t):kind="sidewalk"
+        else:omitted[str(t)]=omitted.get(str(t),0)+1;continue
+        f={"id":str(key),"kind":kind,"type":str(t)}
+        if kind in ("lane","crosswalk","sidewalk"):
+            if d.get("polygon") is None:
+                require(kind!="lane","native lane has no polygon")
+                omitted[str(t)]=omitted.get(str(t),0)+1;continue
+            f["polygon"]=xy(d["polygon"])
+            if kind=="lane":f["polyline"]=xy(d["polyline"])
+        else:
+            f["polyline"]=xy(d["polyline"])
+            f["broken"]=bool(T.is_broken_line(t));f["yellow"]=bool(T.is_yellow_line(t))
+        features.append(f)
+    result={"source":"MetaDrive.current_map.get_map_features","interval_m":MAP_INTERVAL,
+            "raw_feature_count":len(raw),"omitted_types":omitted,"features":features}
+    check_map(result);return result
+def check_map(m):
+    require(m["source"]=="MetaDrive.current_map.get_map_features" and m["interval_m"]==MAP_INTERVAL
+        and isinstance(m["features"],list) and 0<len(m["features"])<=10000,"map provenance invalid")
+    ids=set();lanes=lines=vertices=0
+    for f in m["features"]:
+        require(isinstance(f["id"],str) and f["id"] not in ids and f["kind"] in KINDS and isinstance(f["type"],str),"map feature invalid")
+        ids.add(f["id"]);kind=f["kind"]
+        if kind in ("lane","crosswalk","sidewalk"):vertices+=len(points(f["polygon"],3))
+        if kind=="lane":lanes+=1;vertices+=len(points(f["polyline"]))
+        if kind in ("marking","boundary"):
+            lines+=1;vertices+=len(points(f["polyline"]))
+            require(type(f["broken"]) is bool and type(f["yellow"]) is bool,"road line style invalid")
+    require(lanes>0 and lines>0 and vertices<=300000,"actual lane/road line geometry missing or excessive")
+    omitted=m["omitted_types"]
+    require(isinstance(omitted,dict) and all(isinstance(k,str) and type(v) is int and v>0 for k,v in omitted.items())
+            and m["raw_feature_count"]==len(ids)+sum(omitted.values()),"map feature accounting mismatch")
+    return {"lane_features":lanes,"road_line_features":lines,"recorded_features":len(ids),"omitted_types":omitted}
+
+def capture_frame(world,info):
+    snapshot=world._last_snapshots["agent0"]
+    ego=vehicle(snapshot.ego)
+    traffic=[vehicle(v) for v in snapshot.vehicles if v.active and v.id!=snapshot.ego.id]
+    traffic.sort(key=lambda x:x["id"])
+    result={"step":int(info["step"]),"time":float(info["time"]),"ego":ego,"traffic":traffic,
+            "route":snapshot.route.tolist()}
+    check_frame(result,info);return result
+def check_frame(f,t):
+    require(type(f["step"]) is int and f["step"]==t["step"] and same(f["time"],t["time"]),"scene/telemetry time mismatch")
+    ego=f["ego"];check_vehicle(ego)
+    require(ego["id"]=="agent0" and all(same(ego[k],t[k]) for k in ("x","y","yaw","speed")),"scene ego differs from actual telemetry")
+    require(isinstance(f["traffic"],list) and len(f["traffic"])<=512,"invalid actor roster")
+    ids={ego["id"]}
+    for v in f["traffic"]:
+        check_vehicle(v);require(v["id"] not in ids,"duplicate active vehicle");ids.add(v["id"])
+    points(f["route"])
+def validate_scene(data,req,telemetry):
+    require(data["schema"]==SCHEMA and data["source_commit"]==SOURCE_COMMIT
+        and data["request"]==req and data["backend"]=="metadrive" and data["training"] is False
+        and data["reserved_access"] is False and data["vehicle_source"]=="post_step_snapshot_active_BaseVehicle",
+        "scene provenance mismatch")
+    episodes=data["episodes"];seeds=req["profile"]["seeds"]
+    require([e["seed"] for e in episodes]==seeds,"scene episode roster mismatch")
+    grouped={s:[] for s in seeds}
+    for t in telemetry:
+        require(t["seed"] in grouped and t["agent"]=="agent0","unknown telemetry actor")
+        grouped[t["seed"]].append(t)
+    frames=actor_frames=max_actors=0;maps=[]
+    for e in episodes:
+        s=e["seed"];m=check_map(e["map"]);g=e["frames"];ts=grouped[s]
+        require(len(g)==len(ts)>0,"scene frames missing")
+        for i,(f,t) in enumerate(zip(g,ts),1):
+            require(f["step"]==i,"scene steps out of sequence")
+            check_frame(f,t);frames+=1;actor_frames+=len(f["traffic"]);max_actors=max(max_actors,len(f["traffic"]))
+        maps.append({"seed":s,**m,"frames":len(g)})
+    require(frames==len(telemetry),"scene frame count mismatch")
+    return {"frames":frames,"episodes":len(episodes),"traffic_actor_frames":actor_frames,
+            "max_active_other_vehicles":max_actors,"maps":maps}
+def load_scene(folder,req):
+    folder=Path(folder)
+    marker=read(folder/SCENE_MARKER)
+    require((folder/SCENE_FILE).stat().st_size<=MAX_BYTES,"scene archive too large")
+    require(marker["status"]=="complete" and marker["scene_sha256"]==sha(folder/SCENE_FILE)
+            and marker["trajectory_sha256"]==sha(folder/"trajectories.json")
+            and marker["request_sha256"]==sha(folder/"request.json"),"scene archive integrity mismatch")
+    d=read(folder/SCENE_FILE)
+    summary=validate_scene(d,req,read(folder/"trajectories.json"))
+    require(marker["summary"]==summary,"scene summary mismatch")
+    return d,summary
+
+class SceneRecorder:
+    """Delegation wrapper local to one Studio evaluator process."""
+    def __init__(self,world,folder,req):
+        self.world=world;self.folder=Path(folder);self.req=req;self.episodes=[];self.current=None
+    def __getattr__(self,name):return getattr(self.world,name)
+    def reset(self,*,seed=None,options=None):
+        require(seed in self.req["profile"]["seeds"] and seed not in [e["seed"] for e in self.episodes],"unexpected recorder seed")
+        result=self.world.reset(seed=seed,options=options)
+        self.current={"seed":seed,"map":capture_map(self.world),"frames":[]};self.episodes.append(self.current)
+        return result
+    def step(self,actions):
+        result=self.world.step(actions)
+        self.current["frames"].append(capture_frame(self.world,result[4]["agent0"]))
+        return result
+    def close(self):
+        try:
+            if (self.folder/"evaluation.complete.json").is_file():
+                verify_report(self.folder,self.req)
+                d={"schema":SCHEMA,"source_commit":SOURCE_COMMIT,"request":self.req,"backend":"metadrive",
+                   "training":False,"reserved_access":False,"vehicle_source":"post_step_snapshot_active_BaseVehicle","episodes":self.episodes}
+                summary=validate_scene(d,self.req,read(self.folder/"trajectories.json"))
+                blob=json.dumps(d,ensure_ascii=False,separators=(",",":"),allow_nan=False).encode("utf-8")
+                require(len(blob)<=MAX_BYTES,"scene archive too large")
+                p=self.folder/SCENE_FILE;tmp=p.with_suffix(".tmp");tmp.write_bytes(blob);tmp.replace(p)
+                write(self.folder/SCENE_MARKER,{"status":"complete","scene_sha256":sha(p),
+                     "trajectory_sha256":sha(self.folder/"trajectories.json"),"request_sha256":sha(self.folder/"request.json"),
+                     "summary":summary})
+        finally:self.world.close()

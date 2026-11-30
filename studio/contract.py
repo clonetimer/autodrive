@@ -18,7 +18,7 @@ PROFILES={
  "intersection_stress":dict(title="高压力路口",map="SXT",density=.08,speed=8.5,steps=800,seeds=[57056,57057,57058]),
  "dense_progress_stress":dict(title="高压力密集交通",map="SSS",density=.28,speed=10.,steps=800,seeds=[57059,57060,57061]),
 }
-FILES=("evaluation.json","episodes.csv","evaluation.md","trajectories.json","failure_traces.json","evaluation.complete.json","request.json","receipt.json","worker.log","doctor.json")
+FILES=("evaluation.json","episodes.csv","evaluation.md","trajectories.json","failure_traces.json","evaluation.complete.json","request.json","receipt.json","worker.log","doctor.json","scene_record.json","scene.complete.json")
 class Blocked(ValueError):pass
 def require(ok,msg):
     if not ok:raise Blocked(msg)
