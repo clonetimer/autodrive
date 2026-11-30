@@ -1,7 +1,7 @@
 """Actual browser failure navigation and legacy-history isolation; archived records only."""
 import argparse,subprocess,sys
 from pathlib import Path
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright,expect
 from contract import *
 def main():
     p=argparse.ArgumentParser()
@@ -17,7 +17,7 @@ def main():
             def pick(name):
                 page.locator("#history .history-row").filter(has_text=name).get_by_role("button",name="查看").click()
             pick("R1 202");page.locator("#sceneView").wait_for(state="visible")
-            page.wait_for_function("document.querySelector('#replaySeed').options.length===3")
+            expect(page.locator("#replaySeed option")).to_have_count(3)
             require("202" in page.locator("#resultContext").inner_text() and "高压力路口" in page.locator("#resultContext").inner_text(),"history context wrong")
             require("下一次仿真设置" in page.locator("aside h2").inner_text(),"next-run setup ambiguous")
             page.locator("#replaySeed").select_option("57057")
@@ -32,11 +32,14 @@ def main():
             page.locator("#cameraMode").select_option("overview")
             page.screenshot(path=str(a.output/"studio_failure_overview.png"),full_page=True)
             page.locator("#replaySeed").select_option("57056");require(page.locator("#failureJump").is_disabled(),"false failure event")
-            pick("R1 101");page.wait_for_function("document.querySelector('#resultContext').textContent.includes('弯道跟踪')")
-            page.wait_for_function("document.querySelector('#replaySeed').options.length===3 && document.querySelector('#sceneView').hidden")
+            pick("R1 101");expect(page.locator("#resultContext")).to_contain_text("弯道跟踪",timeout=10000)
+            expect(page.locator("#sceneNote")).to_contain_text("无道路/邻车几何",timeout=10000)
+            expect(page.locator("#replaySeed option")).to_have_count(3,timeout=10000)
+            expect(page.locator("#sceneView")).to_be_hidden()
             require(page.locator("#egoCanvas").get_attribute("data-actor-count") is None and page.locator("#egoCanvas").get_attribute("data-map-features") is None,"stale map/actors")
             require(page.locator("#failureJump").is_disabled() and "无道路/邻车几何" in page.locator("#sceneNote").inner_text(),"legacy misleading")
             pick("R1 202");page.locator("#sceneView").wait_for(state="visible")
+            expect(page.locator("#replaySeed option")).to_have_count(3,timeout=10000)
             page.locator("#replaySeed").select_option("57057");page.locator("#failureJump").click()
             page.set_viewport_size({"width":390,"height":844});page.wait_for_timeout(300)
             require(page.evaluate("document.documentElement.scrollWidth<=innerWidth+1"),"mobile overflow")
