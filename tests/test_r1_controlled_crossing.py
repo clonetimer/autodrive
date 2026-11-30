@@ -29,3 +29,22 @@ def test_wait_then_advance_and_frozen_steering():
 
 def test_absent_traffic_fails_closed():
     with pytest.raises(ValueError):scene_receipt({"ego":{},"traffic":[]},"cross_early",0)
+
+def test_runtime_origin_translation_and_crossing_geometry():
+    receipt=coordinate_receipt({"old_origin_in_current_coordinate":[8.,0.]})
+    assert receipt["runtime_ego_initial_xy"]==[0.,0.]
+    assert receipt["runtime_crossing_center_x"]==8.
+    with pytest.raises(ValueError):coordinate_receipt({"old_origin_in_current_coordinate":[-8.,0.]})
+    ego={"x":0.,"y":0.,"speed":0.,"yaw":0.}
+    g={"ego":ego,"traffic":[{"x":8.,"y":-8.,"speed":4.,"yaw":math.pi/2}]}
+    assert initial_check(g,"cross_early")["position_error_m"]==0.
+    g["traffic"][0]["y"]=0.
+    assert scene_receipt(g,"cross_early",20)["position_error_m"]==0.
+    with pytest.raises(ValueError):scene_receipt(g,"cross_early",0)
+
+def test_crossing_center_metric_uses_runtime_origin():
+    frame={"offset":0,"clearance_m":None,"collision":False,"offroad":False,"success":False,
+           "progress_m":4.,"speed":1.,"geometry":{"completion":.04,"ego":{"x":4.}}}
+    assert not metrics([frame],{"completion":0.})["crossing_center_passed"]
+    frame["geometry"]["ego"]["x"]=12.
+    assert metrics([frame],{"completion":0.})["crossing_center_passed"]

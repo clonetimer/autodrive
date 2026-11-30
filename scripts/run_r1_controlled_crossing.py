@@ -39,6 +39,10 @@ def worker(a):
         obs,_=env.reset(seed=0);agent.reset()
         require(env.env.config["reactive_traffic"] is False,"background must be replay")
         initial=capture_geometry(env._last_snapshots["agent0"],0,1)
+        metadata=env.env.engine.data_manager.current_scenario["metadata"]
+        print(json.dumps({"initial_ego":initial["ego"],"traffic":initial["traffic"],
+                          "source_origin_in_runtime_xy":np.asarray(metadata.get("old_origin_in_current_coordinate")).tolist()}),flush=True)
+        coordinates=coordinate_receipt(metadata)
         receipt=initial_check(initial,a.profile)
         state=np.asarray(obs["agent0"],np.float32).tolist()
         require(len(state)==62,"wrong observation")
@@ -52,7 +56,11 @@ def worker(a):
             require(np.array_equal(info["applied_action"],applied) and not info["safety_intervention"]
                     and not info["route_assist_intervention"],"unexpected runtime action modification")
             g=capture_geometry(env._last_snapshots["agent0"],0,k+2)
-            traffic_receipt=scene_receipt(g,a.profile,k+1)
+            try:
+                traffic_receipt=scene_receipt(g,a.profile,k+1)
+            except ValueError:
+                print(json.dumps({"offset":k+1,"actual_geometry":g}),flush=True)
+                raise
             frames.append(dict(offset=k,frozen_action=np.asarray(frozen).tolist(),applied_action=applied.tolist(),
                 collision=bool(info["collision"]),offroad=bool(info["out_of_road"]),success=bool(info["success"]),
                 terminated=bool(term["agent0"]),truncated=bool(trunc["agent0"]),progress_m=float(info["progress_m"]),
@@ -61,7 +69,7 @@ def worker(a):
         result=dict(schema="r1_controlled_crossing_branch_v1",lineage=a.lineage,profile=a.profile,arm=a.arm,
                     fixture_sha256=sha256(path),fixture_description=description,
                     input_sha256=sha256(a.inputs/"input_receipt.json"),frozen_hashes=list(FROZEN_ANCHORS[a.lineage]),
-                    initial_geometry=initial,initial_state=state,initial_receipt=receipt,frames=frames,
+                    initial_geometry=initial,initial_state=state,initial_receipt=receipt,coordinate_receipt=coordinates,frames=frames,
                     metrics=metrics(frames,initial),synthetic_training_only=True,real_metadrive=True,
                     background_reactive=False,teacher_queries=0,training_performed=False,
                     labels_approved=False,development_states_used=False,validation_accessed=False,

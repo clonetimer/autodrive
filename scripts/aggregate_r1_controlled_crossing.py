@@ -28,6 +28,7 @@ def main():
                         and r["teacher_queries"]==0 and all(r[k] is False for k in ("background_reactive","training_performed","labels_approved",
                                         "development_states_used","validation_accessed","release_accessed","final_accessed")),"invalid fixture branch")
                 require(sha(folder/"fixture/sd_r1_fixture.pkl")==r["fixture_sha256"],"fixture bytes mismatch")
+                require(r["coordinate_receipt"]==coordinate_receipt({"old_origin_in_current_coordinate":r["coordinate_receipt"]["source_origin_in_runtime_xy"]}),"coordinate provenance mismatch")
                 require(initial_check(r["initial_geometry"],profile)==r["initial_receipt"],"initial receipt drift")
                 for f in r["frames"]:
                     require(np.array_equal(action_for(f["frozen_action"],arm,f["offset"]),np.asarray(f["applied_action"],np.float32))

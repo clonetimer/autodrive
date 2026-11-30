@@ -10,6 +10,9 @@ DT=.1
 FRAMES=151
 HORIZON=100
 EGO_START=np.array([-8.,0.])
+# ScenarioDataManager reads with centralize=True. Source origin in runtime
+# coordinates is -source ego initial position; only translation, no rotation.
+SOURCE_ORIGIN_IN_RUNTIME=-EGO_START
 SOURCE={"id":15341860080,"sha256":"c37b561dfbfb79d0e29f7ffc1265642193eb590e0bdb6af4c8bb6556f6048b3c"}
 
 
@@ -76,6 +79,14 @@ def action_for(frozen,arm,k):
     return a
 
 
+def coordinate_receipt(metadata):
+    shift=np.asarray(metadata.get("old_origin_in_current_coordinate"),dtype=float)
+    require(shift.shape==(2,) and np.isfinite(shift).all() and np.array_equal(shift,SOURCE_ORIGIN_IN_RUNTIME),
+            "ScenarioEnv centralization metadata does not match fixture")
+    return {"source_ego_initial_xy":EGO_START.tolist(),"source_origin_in_runtime_xy":shift.tolist(),
+            "runtime_ego_initial_xy":(EGO_START+shift).tolist(),"runtime_crossing_center_x":float(shift[0])}
+
+
 def scene_receipt(g,profile,offset):
     """Verify the simulator actually contains the intended fixture traffic."""
     ego=g["ego"];traffic=g["traffic"]
@@ -85,8 +96,8 @@ def scene_receipt(g,profile,offset):
         return {"actor_count":0,"position_error_m":None,"speed_error_mps":None}
     require(len(traffic)==1,"missing/extra physical fixture traffic")
     other=traffic[0];xy,vel,yaw=target
-    # Actual world coordinates are fixed in this fixture (no centralization).
-    err=float(np.linalg.norm(np.array([other["x"],other["y"]])-xy[0]))
+    # Compare actual runtime positions against centrally translated source track.
+    err=float(np.linalg.norm(np.array([other["x"],other["y"]])-(xy[0]+SOURCE_ORIGIN_IN_RUNTIME)))
     speed_err=abs(other["speed"]-float(np.linalg.norm(vel[0])))
     require(err<=.6 and speed_err<=.6,"recorded traffic did not follow fixture")
     require(abs((other["yaw"]-yaw+math.pi)%(2*math.pi)-math.pi)<=.1,"traffic heading mismatch")
@@ -95,7 +106,7 @@ def scene_receipt(g,profile,offset):
 
 def initial_check(g,profile):
     e=g["ego"]
-    require(np.linalg.norm(np.array([e["x"],e["y"]])-EGO_START)<=.1
+    require(np.linalg.norm(np.array([e["x"],e["y"]])-(EGO_START+SOURCE_ORIGIN_IN_RUNTIME))<=.1
             and e["speed"]<=.1 and abs(e["yaw"])<=.05,"not stationary common initial ego")
     return scene_receipt(g,profile,0)
 
@@ -109,4 +120,4 @@ def metrics(frames,initial):
             "end_speed_mps":frames[-1]["speed"],
             "route_completion_delta":frames[-1]["geometry"]["completion"]-initial["completion"],
             "min_circle_clearance_m":min(clear) if clear else None,
-            "crossing_center_passed":any(f["geometry"]["ego"]["x"]>3. for f in frames)}
+            "crossing_center_passed":any(f["geometry"]["ego"]["x"]>3.+SOURCE_ORIGIN_IN_RUNTIME[0] for f in frames)}
