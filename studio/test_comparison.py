@@ -40,5 +40,5 @@ class ComparisonTests(unittest.TestCase):
             d=dict(request=compare_request("101","curve_tracking"),arms=arms,unique_seeds=req["profile"]["seeds"])
             exports(p,d)
             self.assertEqual(read(p/"comparison.json"),d)
-            with zipfile.ZipFile(p/"comparison_evidence.zip") as z:self.assertIsNone(z.testzip());self.assertEqual(len(z.namelist()),38)
+            with zipfile.ZipFile(p/"comparison_evidence.zip") as z:self.assertIsNone(z.testzip());self.assertEqual(set(z.namelist()),{*EXPORTS[:-1],"request.json",*(m+"/"+n for m in METHODS for n in ARM_FILES)})
 if __name__=="__main__":unittest.main()

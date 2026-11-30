@@ -17,7 +17,8 @@
     },
     "303": {
       "id": 15294546261,
-      "sha256": "643efa5d5bf24fff7c9ca738d6e97ed780d231b981677636c4613e21f417bf7f"
+      "sha256": "643efa5d5bf24fff7c9ca738d6e97ed780d231b981677636c4613e21f417bf7f",
+      "checkpoint_sha256": "7086aa36df7ab8db076fab558b5bf098155e40d11e2ec3115b94ee5996e7ff7e"
     }
   }
 }
