@@ -1,0 +1,168 @@
+"""Local-only browser workbench. One bounded job at a time."""
+import argparse
+from datetime import datetime,timezone
+from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
+import json,os,re,secrets,signal,subprocess,sys,threading,time,urllib.parse,webbrowser
+from pathlib import Path
+from contract import *
+def now():return datetime.now(timezone.utc).isoformat()
+ID=re.compile(r"^[0-9a-f]{24}$")
+TERMINAL={"complete","failed","cancelled"}
+class Studio:
+    def __init__(self,engine,models,workspace):
+        self.engine=Path(engine).resolve();self.models=Path(models).resolve();self.workspace=Path(workspace).resolve()
+        require(self.workspace not in (self.engine,self.models) and self.engine not in self.workspace.parents
+                and self.models not in self.workspace.parents,"结果目录必须独立于源码和模型。")
+        self.workspace.mkdir(parents=True,exist_ok=True);self.lock=threading.RLock()
+        self.active=None;self.proc=None;self.doctor=None;self.token=secrets.token_urlsafe(32)
+        for f in self.workspace.glob("*/receipt.json"):
+            if not ID.fullmatch(f.parent.name) or f.parent.is_symlink():continue
+            try:
+                r=read(f)
+                if r["status"] not in TERMINAL:
+                    r.update(status="failed",error="工作台上次退出，任务未验收。",ended=now());write(f,r)
+            except (OSError,ValueError,KeyError):pass
+    def precheck(self):return {"source":check_source(self.engine),"models":check_models(self.models)}
+    def folder(self,i):
+        require(isinstance(i,str) and ID.fullmatch(i),"无效运行编号")
+        p=self.workspace/i;require(p.is_dir() and not p.is_symlink(),"运行记录不存在");return p
+    def records(self):
+        out=[]
+        for p in sorted(self.workspace.glob("*/receipt.json"),key=lambda p:p.stat().st_mtime,reverse=True):
+            if ID.fullmatch(p.parent.name) and not p.parent.is_symlink():
+                try:out.append({k:read(p).get(k) for k in ("id","kind","status","lineage","scene","started","ended","error")})
+                except (OSError,ValueError):continue
+        return out[:100]
+    def start(self,kind,lineage=None,scene=None):
+        with self.lock:
+            require(kind in ("doctor","run"),"无效任务。");require(self.active is None,"已有任务正在运行。")
+            self.precheck();req=None
+            if kind=="run":
+                require(self.doctor is not None,"请先完成本次环境自检。");req=request(lineage,scene)
+            else:self.doctor=None
+            i=secrets.token_hex(12);folder=self.workspace/i;folder.mkdir()
+            if req:write(folder/"request.json",req)
+            r={"id":i,"kind":kind,"status":"running","started":now(),"lineage":lineage,"scene":scene}
+            write(folder/"receipt.json",r)
+            cmd=[sys.executable,str(ROOT/"worker.py"),"--kind",kind,"--engine",str(self.engine),"--models",str(self.models),"--output",str(folder)]
+            try:
+                with (folder/"worker.log").open("wb") as log:
+                    self.proc=subprocess.Popen(cmd,cwd=self.engine,stdout=log,stderr=subprocess.STDOUT,
+                         env={**os.environ,"PYTHONUNBUFFERED":"1","OMP_NUM_THREADS":"1","MKL_NUM_THREADS":"1"},
+                         start_new_session=(os.name=="posix"),creationflags=subprocess.CREATE_NEW_PROCESS_GROUP if os.name=="nt" else 0)
+            except Exception as e:
+                r.update(status="failed",error=str(e),ended=now());write(folder/"receipt.json",r);raise
+            self.active=i;threading.Thread(target=self.monitor,args=(i,req,self.proc),daemon=True).start()
+            return {"id":i,"status":"running"}
+    def terminate(self,p):
+        if p.poll() is not None:return
+        try:
+            if os.name=="posix":os.killpg(p.pid,signal.SIGTERM)
+            else:p.terminate()
+            p.wait(timeout=3)
+        except subprocess.TimeoutExpired:
+            if os.name=="posix":os.killpg(p.pid,signal.SIGKILL)
+            else:p.kill()
+            p.wait(timeout=3)
+        except ProcessLookupError:pass
+    def monitor(self,i,req,p):
+        f=self.folder(i);deadline=time.monotonic()+(180 if req is None else 900)
+        marker=f/("doctor.json" if req is None else "evaluation.complete.json")
+        while True:
+            with self.lock:
+                if self.active!=i:return
+                r=read(f/"receipt.json")
+                try:
+                    if marker.exists():
+                        if req is None:
+                            d=read(marker)
+                            require(d["status"]=="passed" and d["real_steps"]==1 and d["backend"]=="metadrive"
+                                    and d["model_hashes"]==ANCHORS and d["source"]=={"commit":SOURCE_COMMIT,"tree":SOURCE_TREE}
+                                    and d["reserved_access"] is False,"环境自检回执无效。")
+                            result=d
+                        else:result=verify_report(f,req)
+                        self.terminate(p);r.update(status="complete",result=result,ended=now())
+                        if req is None:self.doctor=i
+                    elif p.poll() is not None:raise Blocked(f"进程退出（{p.returncode}），请查看日志。")
+                    elif time.monotonic()>=deadline:raise Blocked("仿真超时，请查看日志。")
+                    else:r=None
+                except Exception as e:
+                    self.terminate(p);r=read(f/"receipt.json");r.update(status="failed",error=str(e),ended=now())
+                if r is not None:
+                    write(f/"receipt.json",r);self.active=None;self.proc=None;return
+            time.sleep(.25)
+    def stop(self):
+        with self.lock:
+            require(self.active is not None,"没有正在运行的任务。")
+            f=self.folder(self.active);self.terminate(self.proc)
+            r=read(f/"receipt.json");r.update(status="cancelled",ended=now(),error="用户停止；不作为完整结果。")
+            write(f/"receipt.json",r);self.active=None;self.proc=None;return {"status":"cancelled"}
+    def detail(self,i):
+        with self.lock:
+            f=self.folder(i);r=read(f/"receipt.json");p=f/"worker.log";tail=""
+            if p.is_file():
+                with p.open("rb") as log:
+                    log.seek(max(0,p.stat().st_size-8000));tail=log.read().decode("utf-8","replace")
+            r["log_tail"]=tail
+            r["downloads"]=[n for n in FILES if (f/n).is_file() and (r["status"]=="complete" or n in ("receipt.json","worker.log","request.json"))]
+            return r
+
+def serve(app,port,open_browser):
+    class Handler(BaseHTTPRequestHandler):
+        def send_bytes(self,body,ctype,status=200,filename=None):
+            self.send_response(status);self.send_header("Content-Type",ctype);self.send_header("Content-Length",str(len(body)))
+            self.send_header("Cache-Control","no-store");self.send_header("X-Content-Type-Options","nosniff")
+            self.send_header("Referrer-Policy","no-referrer");self.send_header("X-Frame-Options","DENY")
+            self.send_header("Content-Security-Policy","default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
+            if filename:self.send_header("Content-Disposition",f'attachment; filename="{filename}"')
+            self.end_headers();self.wfile.write(body)
+        def json(self,obj,status=200):self.send_bytes(json.dumps(obj,ensure_ascii=False,allow_nan=False).encode(),"application/json; charset=utf-8",status)
+        def host_ok(self):return self.headers.get("Host") in (f"127.0.0.1:{self.server.server_port}",f"localhost:{self.server.server_port}")
+        def do_GET(self):
+            try:
+                require(self.host_ok(),"仅允许本地访问。");p=urllib.parse.urlsplit(self.path).path
+                assets={"/":("index.html","text/html"),"/app.js":("app.js","text/javascript"),"/style.css":("style.css","text/css")}
+                if p in assets:
+                    n,t=assets[p];self.send_bytes((ROOT/"web"/n).read_bytes(),t+"; charset=utf-8");return
+                if p=="/api/state":
+                    with app.lock:self.json({"token":app.token,"active":app.active,"doctor":app.doctor,"profiles":PROFILES,
+                         "lineages":list(ANCHORS),"history":app.records(),"engine":str(app.engine),"models":str(app.models)})
+                    return
+                m=re.fullmatch(r"/api/run/([0-9a-f]{24})",p)
+                if m:self.json(app.detail(m[1]));return
+                m=re.fullmatch(r"/download/([0-9a-f]{24})/([a-z_.]+)",p)
+                if m:
+                    i,n=m.groups();require(n in app.detail(i)["downloads"],"文件未授权或未完成。")
+                    path=app.folder(i)/n;require(path.is_file() and not path.is_symlink(),"结果文件无效。")
+                    self.send_bytes(path.read_bytes(),"application/octet-stream",filename=n);return
+                self.json({"error":"路径不存在"},404)
+            except (ValueError,OSError,KeyError) as e:self.json({"error":str(e)},400)
+        def do_POST(self):
+            try:
+                require(self.host_ok() and secrets.compare_digest(self.headers.get("X-Studio-Token",""),app.token),"请求未授权。")
+                origin=self.headers.get("Origin")
+                require(origin is None or origin==f"http://{self.headers['Host']}","跨站请求被拒绝。")
+                n=int(self.headers.get("Content-Length","0"));require(0<=n<=4096,"请求过大。")
+                require(self.headers.get("Content-Type","").split(";")[0]=="application/json","需要 JSON 请求。")
+                d=json.loads(self.rfile.read(n) or b"{}");require(isinstance(d,dict),"需要对象。")
+                if self.path=="/api/doctor" and not d:self.json(app.start("doctor"));return
+                if self.path=="/api/run" and set(d)=={"lineage","scene"}:self.json(app.start("run",d["lineage"],d["scene"]));return
+                if self.path=="/api/stop" and not d:self.json(app.stop());return
+                self.json({"error":"无效请求"},400)
+            except (OSError,ValueError,KeyError,TypeError) as e:self.json({"error":str(e)},400)
+        def log_message(self,*args):pass
+    httpd=ThreadingHTTPServer(("127.0.0.1",port),Handler)
+    url=f"http://127.0.0.1:{httpd.server_port}";print(url,flush=True)
+    if open_browser:webbrowser.open(url)
+    try:httpd.serve_forever()
+    except KeyboardInterrupt:pass
+    finally:
+        if app.active is not None:app.stop()
+        httpd.server_close()
+def main():
+    p=argparse.ArgumentParser(description="AutoDrive R1 Studio 仿真科研工作台")
+    p.add_argument("--engine",type=Path,required=True);p.add_argument("--models",type=Path,default=ROOT/"models")
+    p.add_argument("--workspace",type=Path,default=ROOT.parent/"studio_runs")
+    p.add_argument("--port",type=int,default=8765);p.add_argument("--no-browser",action="store_true")
+    a=p.parse_args();serve(Studio(a.engine,a.models,a.workspace),a.port,not a.no_browser)
+if __name__=="__main__":main()

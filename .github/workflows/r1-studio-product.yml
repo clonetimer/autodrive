@@ -1,0 +1,96 @@
+name: AutoDrive R1 Studio P1
+on:
+  pull_request:
+    paths:
+      - 'studio/**'
+      - '.github/workflows/r1-studio-product.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  contract:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m unittest discover -s studio -p 'test_contract.py' -v
+      - run: python -m compileall -q studio
+  real-http:
+    needs: contract
+    if: github.head_ref == 'feat/r1-studio-product-r1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: 'e748d0ec1622905d765404a30bbb39a9f171cb61'
+          path: frozen_engine
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11.18'
+      - name: Extract original training model weights
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python studio/fetch_models_ci.py --output studio/models --archives archives
+      - name: Install actual MetaDrive wheel and CPU stack
+        run: |
+          mkdir -p external
+          python -m pip download --only-binary=:all: --no-deps --dest external metadrive-simulator==0.4.3
+          echo 'c6f8a42baac939a0af53a8e1cd9d48ec2bf0051917e7c19083e156a6506493d9  external/metadrive_simulator-0.4.3-py3-none-any.whl' | sha256sum -c -
+          python -m pip install --index-url https://download.pytorch.org/whl/cpu torch==2.5.1
+          python -m pip install numpy==1.26.4 opencv-python==4.10.0.84 gymnasium==1.2.3 PyYAML pillow packaging pettingzoo tensorboard external/metadrive_simulator-0.4.3-py3-none-any.whl
+          python -m pip check
+      - name: Verify official simulator assets
+        working-directory: frozen_engine
+        run: |
+          curl --fail --location --retry 3 --output ../external/assets.zip https://github.com/metadriverse/metadrive/releases/download/MetaDrive-0.4.3/assets.zip
+          echo '4f0da9f5143a1258131c5b55f77bdf170c0f9bce8a9f18dd41b3678df779eac9  ../external/assets.zip' | sha256sum -c -
+          python - <<'PY'
+          import importlib.util,pathlib
+          from src.utils.metadrive_assets import asset_inventory
+          from src.datasets.download import safe_extract_zip
+          archive=pathlib.Path("../external/assets.zip")
+          asset_inventory(archive,"0.4.3")
+          target=pathlib.Path(importlib.util.find_spec("metadrive").origin).parent
+          safe_extract_zip(archive,target)
+          assert (target/"assets/version.txt").read_text().strip()=="0.4.3"
+          PY
+      - name: Actual HTTP self-check and three-episode simulation
+        run: python studio/smoke_http.py --engine frozen_engine --models studio/models --workspace studio_runs --receipt studio/P1_INTEGRATION.json
+      - name: Package research application
+        run: |
+          mkdir -p dist
+          python - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile,ZIP_DEFLATED
+          import hashlib
+          p=Path("dist/AutoDrive_R1_Studio_P1.zip")
+          with ZipFile(p,"w",ZIP_DEFLATED) as z:
+              for f in sorted(Path("studio").rglob("*")):
+                  if f.is_file() and "__pycache__" not in f.parts:
+                      z.write(f,"AutoDrive_R1_Studio/"+str(f.relative_to("studio")))
+          assert ZipFile(p).testzip() is None
+          p.with_suffix(".zip.sha256").write_text(hashlib.sha256(p.read_bytes()).hexdigest()+"  "+p.name+"\n")
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r1-studio-p1-evidence
+          path: |
+            studio/P1_INTEGRATION.json
+            studio_runs/
+          retention-days: 90
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AutoDrive-R1-Studio-P1
+          path: dist/
+          retention-days: 90
