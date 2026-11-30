@@ -1,0 +1,27 @@
+{
+  "schema": "r1_blocked_preference_archive_v1",
+  "run": 46349151756,
+  "head": "33397e08afd1adcce30e3125d68dc2c27cb36e34",
+  "artifacts": [
+    {
+      "id": 15345950364,
+      "name": "r1-progress-preferences-101",
+      "sha256": "0983a83afd5bdf4b9511635cf8a376251366748d8a21684f8aa4aec611531f61"
+    },
+    {
+      "id": 15344918896,
+      "name": "r1-progress-preferences-202",
+      "sha256": "00c19a1ecf910bd325d67608321aa8cd7abc4b2e8859d6d5a12fe479f73e2a9b"
+    },
+    {
+      "id": 15345347716,
+      "name": "r1-progress-preferences-303",
+      "sha256": "6f679ef3710be23b0e7bbc7aed6c3e3536097ac7af7b73ea692bf40d859c7849"
+    },
+    {
+      "id": 15345264069,
+      "name": "r1-progress-preferences-summary",
+      "sha256": "3de0a6468ad7f13b551a607ba4fbbacf0c7adc8a18607faf575ae9e83fd6d678"
+    }
+  ]
+}
