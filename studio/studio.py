@@ -7,6 +7,7 @@ from pathlib import Path
 from contract import *
 from replay import build_replay
 from scene_record import load_scene,SCENE_MARKER
+from comparison import EXPORTS,MARKER as COMPARE_MARKER,load_comparison,check_comparison_models
 def now():return datetime.now(timezone.utc).isoformat()
 ID=re.compile(r"^[0-9a-f]{24}$")
 TERMINAL={"complete","failed","cancelled"}
@@ -37,16 +38,17 @@ class Studio:
         return out[:100]
     def start(self,kind,lineage=None,scene=None):
         with self.lock:
-            require(kind in ("doctor","run"),"无效任务。");require(self.active is None,"已有任务正在运行。")
+            require(kind in ("doctor","run","compare"),"无效任务。");require(self.active is None,"已有任务正在运行。")
             self.precheck();req=None
-            if kind=="run":
+            if kind in ("run","compare"):
                 require(self.doctor is not None,"请先完成本次环境自检。");req=request(lineage,scene)
+                if kind=="compare":check_comparison_models(self.models)
             else:self.doctor=None
             i=secrets.token_hex(12);folder=self.workspace/i;folder.mkdir()
             if req:write(folder/"request.json",req)
             r={"id":i,"kind":kind,"status":"running","started":now(),"lineage":lineage,"scene":scene,"scene_capture":kind=="run"}
             write(folder/"receipt.json",r)
-            cmd=[sys.executable,str(ROOT/"worker.py"),"--kind",kind,"--engine",str(self.engine),"--models",str(self.models),"--output",str(folder)]
+            cmd=[sys.executable,str(ROOT/("compare_runner.py" if kind=="compare" else "worker.py")),"--kind",kind,"--engine",str(self.engine),"--models",str(self.models),"--output",str(folder)]
             try:
                 with (folder/"worker.log").open("wb") as log:
                     self.proc=subprocess.Popen(cmd,cwd=self.engine,stdout=log,stderr=subprocess.STDOUT,
@@ -60,7 +62,7 @@ class Studio:
         if p.poll() is not None:return
         try:
             if os.name=="posix":os.killpg(p.pid,signal.SIGTERM)
-            else:p.terminate()
+            else:subprocess.run(["taskkill","/PID",str(p.pid),"/T","/F"],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,check=False,timeout=10)
             p.wait(timeout=3)
         except subprocess.TimeoutExpired:
             if os.name=="posix":os.killpg(p.pid,signal.SIGKILL)
@@ -68,8 +70,8 @@ class Studio:
             p.wait(timeout=3)
         except ProcessLookupError:pass
     def monitor(self,i,req,p):
-        f=self.folder(i);deadline=time.monotonic()+(180 if req is None else 900)
-        marker=f/("doctor.json" if req is None else SCENE_MARKER)
+        f=self.folder(i);kind=read(f/"receipt.json")["kind"];deadline=time.monotonic()+(180 if req is None else 1200 if kind=="compare" else 900)
+        marker=f/("doctor.json" if req is None else COMPARE_MARKER if kind=="compare" else SCENE_MARKER)
         while True:
             with self.lock:
                 if self.active!=i:return
@@ -82,6 +84,7 @@ class Studio:
                                     and d["model_hashes"]==ANCHORS and d["source"]=={"commit":SOURCE_COMMIT,"tree":SOURCE_TREE}
                                     and d["reserved_access"] is False,"环境自检回执无效。")
                             result=d
+                        elif kind=="compare":result=load_comparison(f,req)
                         else:
                             result=verify_report(f,req)
                             _,r["scene_summary"]=load_scene(f,req)
@@ -108,7 +111,7 @@ class Studio:
                 with p.open("rb") as log:
                     log.seek(max(0,p.stat().st_size-8000));tail=log.read().decode("utf-8","replace")
             r["log_tail"]=tail
-            r["downloads"]=[n for n in FILES if (f/n).is_file() and (r["status"]=="complete" or n in ("receipt.json","worker.log","request.json"))]
+            r["downloads"]=[n for n in (*FILES,*EXPORTS,COMPARE_MARKER) if (f/n).is_file() and (r["status"]=="complete" or n in ("receipt.json","worker.log","request.json"))]
             return r
 
 def serve(app,port,open_browser):
@@ -156,6 +159,7 @@ def serve(app,port,open_browser):
                 d=json.loads(self.rfile.read(n) or b"{}");require(isinstance(d,dict),"需要对象。")
                 if self.path=="/api/doctor" and not d:self.json(app.start("doctor"));return
                 if self.path=="/api/run" and set(d)=={"lineage","scene"}:self.json(app.start("run",d["lineage"],d["scene"]));return
+                if self.path=="/api/compare" and set(d)=={"lineage","scene"}:self.json(app.start("compare",d["lineage"],d["scene"]));return
                 if self.path=="/api/stop" and not d:self.json(app.stop());return
                 self.json({"error":"无效请求"},400)
             except (OSError,ValueError,KeyError,TypeError) as e:self.json({"error":str(e)},400)

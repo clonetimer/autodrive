@@ -1,0 +1,23 @@
+{
+  "schema": "studio_comparison_sources_v1",
+  "method": "dagger",
+  "budget": 200000,
+  "source_run": 46219905613,
+  "checkpoint_path": "experiments/sota_imitation/round_2/student.pt",
+  "lineages": {
+    "101": {
+      "id": 15294402548,
+      "sha256": "05ceec629f023455e47c11834fbaacf21a6dfbeaf3f9080d06e72a100ea1a624",
+      "checkpoint_sha256": "80ca968c45dc68207a1d9dacb0589c2d8c45c25cd9167ce3ab6d11301fb8122b"
+    },
+    "202": {
+      "id": 15294107284,
+      "sha256": "efa825d6aa21c6605d83d795fe5e9e6b07e39e5eff991b6f59fe405dc6897972",
+      "checkpoint_sha256": "f36c0214120e1a0e859867c2306095b46e37478fb0295b8090509ebb2262880b"
+    },
+    "303": {
+      "id": 15294546261,
+      "sha256": "643efa5d5bf24fff7c9ca738d6e97ed780d231b981677636c4613e21f417bf7f"
+    }
+  }
+}

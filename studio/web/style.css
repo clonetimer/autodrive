@@ -4,3 +4,5 @@
 .replay-grid{grid-template-columns:1fr}.replay-grid>div:nth-child(2){display:grid;grid-template-columns:1fr 1fr;gap:8px}.scene-view{display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:13px}.scene-view label{margin:0}.scene-view select{width:auto;padding:5px 8px;font-size:13px}.scene-view span{margin-left:auto;color:#536571}.replay-grid canvas{min-width:0}.replay-grid>div{min-width:0}@media(max-width:780px){.replay-grid>div:nth-child(2){grid-template-columns:1fr}.scene-view{flex-wrap:wrap}}
 
 .result-context{font-size:14px;font-weight:600;color:#274a60;background:#f4f8fa;border:1px solid #dce6eb;border-radius:6px;padding:10px 12px;margin:0 0 12px;line-height:1.5;overflow-wrap:anywhere}.failure-nav{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}.failure-nav strong{font-size:13px;color:#536571;flex:1;min-width:160px}.failure-nav button{font-size:13px;padding:6px 9px}.replay-grid>div:nth-child(2) canvas{aspect-ratio:460/245}.layout>aside,.layout>.results{min-width:0}
+
+#comparison h3{font-size:16px;margin:18px 0 8px}#compareTable td:first-child{font-weight:600}#compareTable,#compareSeeds{min-width:630px}

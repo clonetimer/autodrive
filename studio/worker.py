@@ -3,6 +3,7 @@ import argparse,os,sys,traceback
 from pathlib import Path
 from contract import *
 from scene_record import SceneRecorder
+from comparison import METHODS,identity,check_comparison_models
 
 def run(a):
     check_source(a.engine);check_models(a.models)
@@ -49,6 +50,27 @@ def run(a):
                 "model_hashes":ANCHORS,"runtime":runtime_manifest(),"real_steps":1,"seed":57000,
                 "backend":"metadrive","training":False,"reserved_access":False})
         finally:env.close()
+    elif a.kind=="compare-arm":
+        req=read(a.output/"request.json")
+        require(req==request(req["lineage"],req["scene"]) and a.method in METHODS,"比较请求无效。")
+        l=req["lineage"];f=a.models/l;_,cfg,_=load_checkpoint(f/"base.pt");cfg=cfg.env
+        require(cfg.backend=="metadrive" and cfg.observation=="state" and cfg.num_agents==1 and cfg.neighbors==6 and cfg.state_schema_version==4,"输入合同不匹配")
+        if a.method=="r1":agent,_=load(l)
+        elif a.method=="base":
+            from src.end_to_end.agent import EndToEndAgent
+            agent=EndToEndAgent(f/"base.pt")
+        elif a.method=="curve":
+            from src.navigation.learned_route_adapter import LearnedRouteAdapterAgent
+            agent=LearnedRouteAdapterAgent(f/"base.pt",f/"curve.pt")
+        else:
+            from src.navigation.sota_imitation import load_actor
+            check_comparison_models(a.models)
+            agent,_=load_actor(f/"dagger.pt",int(l),"dagger",[ANCHORS[l]["base"],ANCHORS[l]["curve"]],2)
+            agent.policy=agent.net;agent.fingerprint=sha(f/"dagger.pt")
+        ident=identity(req,a.method)
+        require(agent.fingerprint==ident["fingerprint"],"实际模型身份不一致。")
+        write(a.output/"identity.json",ident)
+        evaluator.evaluate(lambda name,seed:agent,env_for(cfg,req["scene"]),req["profile"]["seeds"],output=a.output,label="Studio compare / "+a.method,save_trajectories=True)
     else:
         req=read(a.output/"request.json")
         require(req==request(req["lineage"],req["scene"]),"运行请求被修改。")
@@ -61,7 +83,8 @@ def run(a):
                      output=a.output,label="AutoDrive R1 v4.2 / "+req["scene"],save_trajectories=True)
         finally:evaluator.make_parallel_env=factory
 def main():
-    p=argparse.ArgumentParser();p.add_argument("--kind",choices=("doctor","run"),required=True)
+    p=argparse.ArgumentParser();p.add_argument("--kind",choices=("doctor","run","compare-arm"),required=True)
+    p.add_argument("--method",choices=tuple(METHODS))
     for k in ("engine","models","output"):p.add_argument("--"+k,type=Path,required=True)
     a=p.parse_args()
     try:run(a);sys.stdout.flush();sys.stderr.flush();os._exit(0)
