@@ -1,0 +1,22 @@
+{
+  "schema": "r1_dense_label_archive_sources_v1",
+  "run": 46283414451,
+  "head": "6867453e63ee9a301b7f65d343fa73c84abaceb7",
+  "artifacts": [
+    {
+      "id": 15318709263,
+      "name": "r1-progress-conflict-labels-101",
+      "sha256": "f92b7c9a6f187d51be4b76475d3e2da53e303bc1350fbc090bb99b938f908e5b"
+    },
+    {
+      "id": 15318997561,
+      "name": "r1-progress-conflict-labels-202",
+      "sha256": "ff4c6a7ac40f0291780457bc334b493157d897cb63185327bb247cd05745148b"
+    },
+    {
+      "id": 15319360457,
+      "name": "r1-progress-conflict-labels-303",
+      "sha256": "bc2ee1a0a6be0f1a752457ec6dce720a4bbb9fef70c6e87c3f0a09a9d9cef338"
+    }
+  ]
+}

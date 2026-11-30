@@ -1,0 +1,3 @@
+# Dense label pilot archive acceptance
+
+Original #46 run 46283414451: unit and all three collection jobs passed; aggregate alone failed at "stored diagnostic mismatches reconstructed rows". The original geometry witness rows contain visible_proxy lists of Python tuples which are serialized as JSON lists, so direct equality of in-memory vs restored JSON is false. Normalize both reconstructed dictionaries via strict JSON round-trip; no change to values, thresholds, source data, gate or classifier. Pin all three original archive byte digests, re-run only the aggregate. Preserve original failed run. No new simulation, labels or fitting. Do not approve #46 labels even if engineering archive validation passes; record both original and geometry support gates.
