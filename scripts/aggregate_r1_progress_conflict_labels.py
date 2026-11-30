@@ -9,6 +9,10 @@ from r1_progress_training_label_contract import coverage_gate
 def read(p):return json.loads(p.read_text())
 def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
 
+def json_receipt(value):
+    """Normalize only JSON container representation; preserve every key/value."""
+    return json.loads(json.dumps(value,allow_nan=False))
+
 def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument("--input",type=Path,required=True);p.add_argument("--output",type=Path,required=True)
     a=p.parse_args();result={};locks=set()
@@ -45,7 +49,7 @@ def main():
             require(tuple(z.files)==FIELDS,"unexpected arrays")
             arr={k:z[k] for k in FIELDS}
         stats=summarize_arrays(arr,stage);geometry=inspect_geometry(arr,geo)
-        require(stats==r["stats"] and geometry==r["geometry_stats"] and r["teacher_queries"]==stats["samples"],
+        require(json_receipt(stats)==r["stats"] and json_receipt(geometry)==r["geometry_stats"] and r["teacher_queries"]==stats["samples"],
                 "stored diagnostic mismatches reconstructed rows")
         result[str(l)]={"stats":stats,"geometry":geometry,"original_support_gate":coverage_gate(stats["episodes"])}
     require(len(locks)==1,"runtime lock drift")
