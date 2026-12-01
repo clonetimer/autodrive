@@ -33,3 +33,38 @@
 .vehicle-equipment-catalog{padding:16px;border-left:1px solid #dfe5ea;display:flex;flex-direction:column;gap:8px}.vehicle-equipment-catalog h3{margin:0 0 4px;font-size:16px}.catalog-device{display:flex;align-items:center;gap:10px;border:1px solid #dfe5ea;border-radius:6px;padding:8px 10px;min-height:60px}.catalog-device svg{width:38px;height:38px;flex:0 0 38px;color:#4f788a}.catalog-device span{display:grid;gap:3px;min-width:0}.catalog-device strong{font-size:13px}.catalog-device small{font-size:11px;color:#687984}.catalog-device.unavailable{background:#f5f7f8;opacity:.75}.catalog-device.unavailable small{color:#9a7650}.vehicle-equipment-catalog>a{font-size:12px;margin-top:4px}
 @media(max-width:780px){.vehicle-overview-grid{grid-template-columns:1fr}.vehicle-equipment-catalog{border-left:0;border-top:1px solid #dfe5ea;display:grid;grid-template-columns:1fr 1fr}.vehicle-equipment-catalog h3,.vehicle-equipment-catalog>a{grid-column:1/-1}}
 @media(max-width:500px){.vehicle-equipment-catalog{grid-template-columns:1fr}.vehicle-equipment-catalog h3,.vehicle-equipment-catalog>a{grid-column:auto}.vehicle-overview-head{padding:12px}}
+
+/* Dark, high-contrast visual system inspired by the SatAgentSimulation workbench. */
+:root{color:#e5edf1;background:#081725}
+body{background:#081725;color:#e5edf1}
+header{background:#0d2030;border-bottom-color:#304355;color:#e5edf1}
+header span,.muted,footer{color:#a9bdca}
+aside,.results,.history,.vehicle-overview{background:#0d2030;border-color:#344956;color:#e5edf1}
+h2,h3{color:#e5edf1}
+.tag,#status{background:#142a39;border-color:#486173;color:#c8dbe4}
+select,button{background:#142a39;border-color:#486173;color:#d8e8ee}
+select:focus,button:focus-visible{outline-color:#62cfc7}
+.primary{background:#087b72;border-color:#087b72;color:#effffb}
+.profile,.empty,.replay-note{color:#a9bdca}
+.metrics div,.telemetry div,.catalog-device{background:#102635;border-color:#355264}
+.metrics span,.telemetry span,.catalog-device small{color:#a9bdca}
+.metrics strong,.telemetry strong{color:#e5edf1}
+.empty{background:#0b1d2a}
+.result-context{background:#102b39;border-color:#355264;color:#b9e5e2}
+.history-row{border-bottom-color:#30495a}
+table th,table td{border-bottom-color:#30495a;color:#d6e4eb}
+details{color:#b3c6d0}
+pre{background:#081925;color:#c7dbe4}
+a{color:#8fded7}
+#notice{background:#382b26;border-color:#8c6656;color:#ffd5c5}
+.vehicle-overview-head{border-bottom-color:#30495a}
+.vehicle-overview-head small{color:#a9bdca}
+.vehicle-equipment-catalog{background:#102331;border-left-color:#344956}
+.catalog-device{background:#122d3d}
+.catalog-device.unavailable{background:#172b38}
+.catalog-device.unavailable small{color:#d5b17a}
+.overview-live-hint{color:#a9bdca;font-size:12px}
+#live{border-top-color:#30495a}
+.failure-nav strong{color:#b4c8d3}
+#downloads a{color:#8fded7}
+@media(max-width:780px){.vehicle-equipment-catalog{border-top-color:#344956}}
