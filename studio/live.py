@@ -21,8 +21,9 @@ def validate_live(d,run_id):
     require(type(d.get("episode_seed")) is int and type(d.get("step")) is int and d["step"]>0,"live step invalid")
     require(valid_number(d.get("time")) and d["time"]>=0,"live time invalid")
     require(d.get("map_file")==LIVE_MAP_FILE,"live map reference invalid")
-    m=d.get("map");require(isinstance(m,dict) and isinstance(m.get("features"),list)
-            and 0<len(m["features"])<=10000,"live map missing")
+    if "map" in d:
+        m=d.get("map");require(isinstance(m,dict) and isinstance(m.get("features"),list)
+                and 0<len(m["features"])<=10000,"live map missing")
     latest=d.get("latest");require(isinstance(latest,dict),"live frame missing")
     require(latest.get("step")==d["step"] and latest.get("time")==d["time"],"live frame index mismatch")
     ego=latest.get("ego");require(isinstance(ego,dict) and ego.get("id")=="agent0","live ego missing")
@@ -40,7 +41,7 @@ def validate_live(d,run_id):
     require(d.get("events")=={k:latest.get(k) for k in ("collision","out_of_road","success","terminated","truncated")},"live events mismatch")
     return d
 
-def read_live(folder,run_id,status):
+def read_live(folder,run_id,status,include_map=True):
     folder=Path(folder)
     require(not folder.is_symlink(),"live run directory invalid")
     p=folder/LIVE_FILE
@@ -51,7 +52,7 @@ def read_live(folder,run_id,status):
     map_path=folder/LIVE_MAP_FILE
     require(d.get("map_file")==LIVE_MAP_FILE and map_path.is_file() and not map_path.is_symlink(),"live map unavailable")
     require(map_path.stat().st_size<=MAX_MAP_BYTES,"live map too large")
-    d["map"]=read(map_path)
+    if include_map:d["map"]=read(map_path)
     d=validate_live(d,run_id)
     d["status"]=status
     d["available"]=True
