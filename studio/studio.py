@@ -8,6 +8,7 @@ from contract import *
 from replay import build_replay
 from scene_record import load_scene,SCENE_MARKER
 from comparison import EXPORTS,MARKER as COMPARE_MARKER,load_comparison,check_comparison_models
+from live import read_live
 def now():return datetime.now(timezone.utc).isoformat()
 ID=re.compile(r"^[0-9a-f]{24}$")
 TERMINAL={"complete","failed","cancelled"}
@@ -134,6 +135,13 @@ def serve(app,port,open_browser):
                 if p=="/api/state":
                     with app.lock:self.json({"token":app.token,"active":app.active,"doctor":app.doctor,"profiles":PROFILES,
                          "lineages":list(ANCHORS),"history":app.records(),"engine":str(app.engine),"models":str(app.models)})
+                    return
+                m=re.fullmatch(r"/api/live/([0-9a-f]{24})",p)
+                if m:
+                    with app.lock:
+                        folder=app.folder(m[1]);receipt=read(folder/"receipt.json")
+                        require(receipt.get("kind")=="run","仅支持单次仿真实时状态。")
+                        self.json(read_live(folder,m[1],receipt.get("status")))
                     return
                 m=re.fullmatch(r"/api/replay/([0-9a-f]{24})",p)
                 if m:
