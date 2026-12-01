@@ -30,7 +30,16 @@ def main():
             page.locator("#lineage").select_option("202")
             page.locator("#scene").select_option("intersection_stress")
             page.locator("#run").click()
-            page.locator("#live").wait_for(state="visible",timeout=30000)
+            start_deadline=time.monotonic()+60
+            while time.monotonic()<start_deadline and page.locator("#live").is_hidden():
+                if page.locator("#status").inner_text() in ("已完成","失败","已停止"):break
+                time.sleep(.1)
+            if page.locator("#live").is_hidden():
+                diagnostic={"status":page.locator("#status").inner_text(),"notice":page.locator("#notice").inner_text(),
+                    "ready":page.locator("#ready").inner_text(),"context":page.locator("#resultContext").inner_text(),
+                    "log":page.locator("#log").inner_text(),"history":page.locator("#history").inner_text()}
+                (a.output/"LIVE_START_DIAGNOSTIC.json").write_text(json.dumps(diagnostic,ensure_ascii=False,indent=2)+"\\n",encoding="utf-8")
+                raise AssertionError("live view did not start: "+json.dumps(diagnostic,ensure_ascii=False))
             seen=[];last=None;deadline=time.monotonic()+900;live_screenshot=False
             while time.monotonic()<deadline:
                 status=page.locator("#status").inner_text()
