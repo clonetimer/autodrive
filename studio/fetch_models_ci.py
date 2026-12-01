@@ -17,5 +17,18 @@ def main():
                 require(z.testzip() is None and len(z.namelist())==len(set(z.namelist())),"原始归档损坏")
                 paths={"base":"experiments/r1_rebuild/capability/model.pt","curve":"experiments/r1_rebuild/curve/curve_route_adapter.pt"} if key=="base" else {"gpl":"experiments/r1_scale/train/iteration_2/adapter.pt"}
                 for role,path in paths.items():(out/(role+".pt")).write_bytes(z.read(path))
-    check_models(a.output);print("9 exact original weights verified.")
+    # The product package also ships the fixed DAgger comparison checkpoints.
+    comparison=read(ROOT/"comparison_sources.json")
+    for l,item in comparison["lineages"].items():
+        archive=a.archives/(str(item["id"])+".zip")
+        if not archive.is_file():
+            subprocess.run(["curl","--silent","--show-error","--fail","--location","--retry","3","--header",
+                "Authorization: Bearer "+os.environ["GH_TOKEN"],"--output",str(archive),
+                "https://api.github.com/repos/clonetimer/autodrive/actions/artifacts/"+str(item["id"])+"/zip"],check=True)
+        require(sha(archive)==item["sha256"],"DAgger 对照模型原始归档哈希错误")
+        with zipfile.ZipFile(archive) as z:
+            require(z.testzip() is None and len(z.namelist())==len(set(z.namelist())),"DAgger 对照归档损坏")
+            (a.output/l/"dagger.pt").write_bytes(z.read(comparison["checkpoint_path"]))
+    check_models(a.output);check_comparison_models(a.output)
+    print("R1 anchors and fixed DAgger comparison checkpoints verified.")
 if __name__=="__main__":main()
