@@ -9,13 +9,13 @@ def sample(run_id="a"*24):
            "collision":False,"out_of_road":False,"success":False,"terminated":False,"truncated":False}
     return {"schema":LIVE_SCHEMA,"run_id":run_id,"source_commit":SOURCE_COMMIT,"source_tree":SOURCE_TREE,
             "backend":"metadrive","status":"running","episode_seed":57000,"step":3,"time":.3,
-            "map":{"features":[{"id":"lane"}]},"latest":frame,"trail":[frame],
+            "map_file":LIVE_MAP_FILE,"map":{"features":[{"id":"lane"}]},"latest":frame,"trail":[frame],
             "events":{k:frame[k] for k in ("collision","out_of_road","success","terminated","truncated")}}
 
 class LiveTests(unittest.TestCase):
     def test_valid_snapshot_and_read(self):
         with tempfile.TemporaryDirectory() as d:
-            p=Path(d);write(p/LIVE_FILE,sample())
+            p=Path(d);d=sample();write(p/LIVE_MAP_FILE,d["map"]);d.pop("map");write(p/LIVE_FILE,d)
             r=read_live(p,"a"*24,"running")
             self.assertTrue(r["available"]);self.assertEqual(r["step"],3)
     def test_wrong_run_source_and_order_rejected(self):
@@ -32,11 +32,11 @@ class LiveTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             p=Path(d)
             self.assertEqual(read_live(p,"a"*24,"running")["reason"],"waiting")
-            write(p/LIVE_FILE,sample())
+            d=sample();write(p/LIVE_MAP_FILE,d["map"]);d.pop("map");write(p/LIVE_FILE,d)
             self.assertEqual(read_live(p,"a"*24,"cancelled")["status"],"cancelled")
     def test_symlink_rejected(self):
         with tempfile.TemporaryDirectory() as d:
-            root=Path(d);target=root/"target";target.mkdir();write(target/LIVE_FILE,sample())
+            root=Path(d);target=root/"target";target.mkdir();d=sample();write(target/LIVE_MAP_FILE,d["map"]);d.pop("map");write(target/LIVE_FILE,d)
             link=root/"link";link.symlink_to(target,target_is_directory=True)
             with self.assertRaises(Blocked):read_live(link,"a"*24,"running")
 
