@@ -59,7 +59,7 @@ assert (target/"assets/version.txt").read_text().strip()=="0.4.3"
         if ($LASTEXITCODE -ne 0) { throw "校验或安装 MetaDrive assets 失败。" }
     } finally { Pop-Location }
 
-    & $VenvPython -c "from comparison import check_models,check_comparison_models; import sys; check_models(sys.argv[1]);check_comparison_models(sys.argv[1])" $Heremodels
+    & $VenvPython -c "from comparison import check_models,check_comparison_models; import sys; check_models(sys.argv[1]);check_comparison_models(sys.argv[1])" $Here\models
     if ($LASTEXITCODE -ne 0) { throw "R1 / DAgger 模型文件缺失或哈希不匹配。" }
     Write-Host "安装完成。请运行 .\start_studio.ps1，然后在浏览器中打开显示的本地地址并执行环境自检。"
 } finally {
