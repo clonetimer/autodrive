@@ -49,6 +49,8 @@ jobs:
             if (-not $installer.Contains($required)) { throw "uv installer contract missing: $required" }
           }
           if ($installer -match 'py -3\.11|python\.exe -m venv|uv pip download') { throw 'Installer must use uv for environments/install and supported PyPI artifact download.' }
+          if (-not $installer.Contains('sys.path.insert(0, sys.argv[2])')) { throw 'Asset verification must explicitly add the frozen engine root to sys.path.' }
+          if (-not $installer.Contains('& $VenvPython $VerifyScript $Assets $Engine')) { throw 'Asset verification must receive the frozen engine path.' }
       - name: Browser script syntax
         shell: bash
         run: |
