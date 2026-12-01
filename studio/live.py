@@ -4,8 +4,10 @@ import math
 from contract import require,read,SOURCE_COMMIT,SOURCE_TREE
 
 LIVE_FILE="live.json"
+LIVE_MAP_FILE="live_map.json"
 LIVE_SCHEMA="r1_studio_live_v1"
-MAX_LIVE_BYTES=4_000_000
+MAX_LIVE_BYTES=1_000_000
+MAX_MAP_BYTES=32_000_000
 MAX_TRAIL=160
 
 def valid_number(v):
@@ -18,7 +20,9 @@ def validate_live(d,run_id):
     require(d.get("status") in ("running","complete","failed","cancelled"),"live status invalid")
     require(type(d.get("episode_seed")) is int and type(d.get("step")) is int and d["step"]>0,"live step invalid")
     require(valid_number(d.get("time")) and d["time"]>=0,"live time invalid")
-    m=d.get("map");require(isinstance(m,dict) and isinstance(m.get("features"),list),"live map missing")
+    require(d.get("map_file")==LIVE_MAP_FILE,"live map reference invalid")
+    m=d.get("map");require(isinstance(m,dict) and isinstance(m.get("features"),list)
+            and 0<len(m["features"])<=10000,"live map missing")
     latest=d.get("latest");require(isinstance(latest,dict),"live frame missing")
     require(latest.get("step")==d["step"] and latest.get("time")==d["time"],"live frame index mismatch")
     ego=latest.get("ego");require(isinstance(ego,dict) and ego.get("id")=="agent0","live ego missing")
@@ -43,7 +47,12 @@ def read_live(folder,run_id,status):
     if not p.is_file() or p.is_symlink():
         return {"schema":LIVE_SCHEMA,"run_id":run_id,"status":status,"available":False,"reason":"waiting"}
     require(p.stat().st_size<=MAX_LIVE_BYTES,"live snapshot too large")
-    d=validate_live(read(p),run_id)
+    d=read(p)
+    map_path=folder/LIVE_MAP_FILE
+    require(d.get("map_file")==LIVE_MAP_FILE and map_path.is_file() and not map_path.is_symlink(),"live map unavailable")
+    require(map_path.stat().st_size<=MAX_MAP_BYTES,"live map too large")
+    d["map"]=read(map_path)
+    d=validate_live(d,run_id)
     d["status"]=status
     d["available"]=True
     return d
