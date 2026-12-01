@@ -25,6 +25,8 @@ def main():
             page=browser.new_page(viewport={"width":1440,"height":1000})
             errors=[];page.on("pageerror",lambda e:errors.append(str(e)))
             page.goto(url,wait_until="domcontentloaded")
+            require(page.locator("#vehicleOverview").is_visible(),"persistent vehicle equipment overview missing")
+            require(page.locator(".catalog-device").count()>=5,"equipment catalog illustrations missing")
             page.locator("#doctor").click()
             wait_text(page.locator("#ready"),"环境自检通过",180)
             page.locator("#lineage").select_option("202")
@@ -68,6 +70,10 @@ def main():
             require(page.locator("#deviceWheelValue").inner_text()!="等待遥测","wheel kinematic animation not bound to speed")
             require("未接入" in page.locator(".live-device-card.unavailable").inner_text(),"unavailable sensors not disclosed")
             page.screenshot(path=str(a.output/"live_equipment_running.png"),full_page=True)
+            page.set_viewport_size({"width":390,"height":844})
+            require(page.locator("#liveEquipmentPanel").is_visible(),"mobile equipment view hidden")
+            page.screenshot(path=str(a.output/"live_equipment_mobile.png"),full_page=True)
+            page.set_viewport_size({"width":1440,"height":1000})
             page.locator("#liveRoadTab").click()
             page.locator("#replay").wait_for(state="visible",timeout=30000)
             require(page.locator("#live").is_hidden(),"live view was not cleared on completion")
@@ -79,7 +85,8 @@ def main():
             "live_steps_observed":seen,"distinct_live_steps":len(set(seen)),
             "live_view_seen_before_completion":True,"equipment_view_seen_before_completion":True,
             "equipment_step_observed":equipment_step,"steering_command_bound":True,"wheel_speed_mapping_bound":True,
-            "unavailable_sensors_disclosed":True,"completed_history_replay":True,
+            "unavailable_sensors_disclosed":True,"persistent_equipment_overview":True,
+            "mobile_equipment_view_visible":True,"completed_history_replay":True,
             "javascript_errors":errors,"native_windows_simulation":False,"reserved_access":False,"training":False}
         (a.output/"LIVE_BROWSER_ACCEPTANCE.json").write_text(json.dumps(result,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
         print(json.dumps(result,ensure_ascii=False,indent=2))
