@@ -83,6 +83,8 @@ Studio 已有本地浏览器工作台、独立仿真 worker、环境自检、固
 - [x] 原始 P1 归档兼容性审计在 run 46646035045 中通过。
 - [ ] P3 ZIP 构建第二轮发现 workflow 断言把 `index.html` 误认为包根文件；实际产品目录为 `AutoDrive_R1_Studio/web/index.html`。已修正打包路径断言，等待第三轮构建及 SHA-256 验收。
 - [ ] 原有 P1/P2/四方法对比/导出完整回归尚未执行。
+- [x] 新增 `install_studio.ps1` / `start_studio.ps1`，提供 Windows 原生 PowerShell 安装/启动入口；安装时校验冻结源码、MetaDrive wheel/assets、R1 与 DAgger 模型哈希。
+- [x] Windows runner PowerShell AST 语法检查通过（run 46647881609）；这仅证明脚本可解析，不代表原生 Windows MetaDrive 实机 PASS。
 - [ ] 原生 Windows MetaDrive 实机验收和真人试用尚未完成。
 
 上述 [x] 表示代码已提交，不代表集成验收 PASS。
