@@ -77,11 +77,12 @@ const R1Live=(()=>{
  function updateEquipment(d){
   const f=d.latest,steering=f.action[0],longitudinal=f.action[1],speed=f.ego.speed;
   const steerDeg=steering*28;
-  for(const [id,x,y] of [["wheelFL",340,191],["wheelFR",560,191]]){
-   const wheel=$(id);wheel.setAttribute("transform",`rotate(${steerDeg.toFixed(2)} ${x} ${y})`);
+  const wheelRadius=.32,wheelRate=speed/wheelRadius,phase=(wheelRate*f.time*180/Math.PI)%360;
+  for(const [id,x,y,front] of [["wheelFL",340,191,true],["wheelFR",560,191,true],["wheelRL",340,346,false],["wheelRR",560,346,false]]){
+   const wheel=$(id),turn=front?`rotate(${steerDeg.toFixed(2)} ${x} ${y}) `:"";
+   wheel.setAttribute("transform",turn+`rotate(${phase.toFixed(2)} ${x} ${y})`);
   }
   $("steeringLinkage").setAttribute("transform",`rotate(${(steering*9).toFixed(2)} 450 188)`);
-  const wheelRadius=.32,wheelRate=speed/wheelRadius,phase=(wheelRate*f.time*180/Math.PI)%360;
   const spin=$("deviceWheelValue");spin.textContent=`${wheelRate.toFixed(2)} rad/s · 运动学映射`;
   spin.style.setProperty("--wheel-phase",phase+"deg");
   $("deviceBodyValue").textContent=`${f.ego.length.toFixed(2)} × ${f.ego.width.toFixed(2)} m · ${speed.toFixed(2)} m/s`;
