@@ -32,7 +32,8 @@ def main():
             page.locator("#run").click()
             start_deadline=time.monotonic()+60
             while time.monotonic()<start_deadline and page.locator("#live").is_hidden():
-                if page.locator("#status").inner_text() in ("已完成","失败","已停止"):break
+                context=page.locator("#resultContext").inner_text()
+                if "当前记录：R1 v4.2" in context and page.locator("#status").inner_text() in ("已完成","失败","已停止"):break
                 time.sleep(.1)
             if page.locator("#live").is_hidden():
                 diagnostic={"status":page.locator("#status").inner_text(),"notice":page.locator("#notice").inner_text(),
