@@ -1,0 +1,39 @@
+name: AutoDrive R1 Studio P3 live-view contracts
+on:
+  pull_request:
+    paths:
+      - 'studio/live.py'
+      - 'studio/scene_record.py'
+      - 'studio/studio.py'
+      - 'studio/test_live.py'
+      - 'studio/web/live.js'
+      - 'studio/web/index.html'
+      - 'studio/web/app.js'
+      - 'studio/web/style.css'
+      - '.github/workflows/r1-studio-p3-live.yml'
+permissions:
+  contents: read
+jobs:
+  contracts:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Python contracts
+        run: |
+          python -m compileall -q studio
+          python -m unittest discover -s studio -p 'test_contract.py' -v
+          python -m unittest discover -s studio -p 'test_scene.py' -v
+          python -m unittest discover -s studio -p 'test_live.py' -v
+      - name: Browser script syntax
+        shell: bash
+        run: |
+          node --check studio/web/live.js
+          node --check studio/web/app.js
+          node --check studio/web/replay.js
