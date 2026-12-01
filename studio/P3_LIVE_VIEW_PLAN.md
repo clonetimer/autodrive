@@ -77,7 +77,7 @@ Studio 已有本地浏览器工作台、独立仿真 worker、环境自检、固
 - [x] P3-B 基础：新增本机只读 `GET /api/live/{run_id}`，只允许已登记 run 的单次仿真记录，并以 receipt 生命周期状态覆盖 live 状态。
 - [x] P3-C 初版：新增实时道路/车辆 canvas、速度/控制/路线指标、视角选择；运行中自动切换实时视图，完成后切换到完整历史回放。
 - [x] 新增 live snapshot schema、来源、动作、事件、轨迹顺序、符号链接和文件大小验证；新增 Windows/Linux 合同 CI。
-- [ ] P3-A/B/C 真实 MetaDrive + Chromium 集成验收尚未执行；必须证明浏览器在仿真完成前读取至少两个不同 step。
+- [ ] P3-A/B/C 真实 MetaDrive + Chromium 集成验收已多轮执行但尚未通过；已定位并修复静态资源漏配根因，最新一轮必须证明浏览器在仿真完成前读取至少两个不同 step。
 - [ ] 原有 P1/P2/四方法对比/导出完整回归尚未执行。
 - [ ] 原生 Windows MetaDrive 实机验收和真人试用尚未完成。
 
