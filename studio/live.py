@@ -6,7 +6,7 @@ from contract import require,read,SOURCE_COMMIT,SOURCE_TREE
 LIVE_FILE="live.json"
 LIVE_MAP_FILE="live_map.json"
 LIVE_SCHEMA="r1_studio_live_v1"
-MAX_LIVE_BYTES=1_000_000
+MAX_LIVE_BYTES=4_000_000
 MAX_MAP_BYTES=32_000_000
 MAX_TRAIL=160
 
