@@ -1,0 +1,68 @@
+/* Live view renders only snapshots recorded from the active MetaDrive worker. */
+const R1Live=(()=>{
+ const $=id=>document.getElementById(id);
+ let id=null,timer=null,busy=false,lastStep=0;
+ function clear(){
+  if(timer!==null)clearInterval(timer);
+  timer=null;id=null;busy=false;lastStep=0;
+  $("live").hidden=true;$("liveTelemetry").replaceChildren();
+  $("liveStatus").textContent="等待实时帧";$("liveNote").textContent="只读观测 · 运行中数据来自真实 MetaDrive";
+  const c=$("liveCanvas");c.getContext("2d").clearRect(0,0,c.width,c.height);
+ }
+ function label(status){return ({running:"仿真运行中",complete:"仿真已完成",failed:"仿真失败",cancelled:"仿真已停止"})[status]||status;}
+ function draw(d){
+  const canvas=$("liveCanvas"),c=canvas.getContext("2d"),w=canvas.width,h=canvas.height;
+  c.clearRect(0,0,w,h);c.fillStyle="#e9eef0";c.fillRect(0,0,w,h);
+  const features=d.map.features,ego=d.latest.ego;
+  const all=features.flatMap(g=>g.polygon||g.polyline||[]);
+  let xmin,xmax,ymin,ymax;
+  if(all.length){xmin=Math.min(...all.map(p=>p[0]));xmax=Math.max(...all.map(p=>p[0]));ymin=Math.min(...all.map(p=>p[1]));ymax=Math.max(...all.map(p=>p[1]));}
+  else{xmin=ego.x-50;xmax=ego.x+50;ymin=ego.y-30;ymax=ego.y+30;}
+  const spanX=Math.max(1,xmax-xmin),spanY=Math.max(1,ymax-ymin),scale=Math.min((w-40)/spanX,(h-40)/spanY);
+  const follow=$("liveCamera")?.value==="follow";
+  const cx=follow?ego.x:(xmin+xmax)/2,cy=follow?ego.y:(ymin+ymax)/2;
+  const xy=p=>[w/2+(p[0]-cx)*scale,h/2-(p[1]-cy)*scale];
+  function line(points,color,width,dash=[]){if(!points||points.length<2)return;c.beginPath();c.moveTo(...xy(points[0]));for(const p of points.slice(1))c.lineTo(...xy(p));c.strokeStyle=color;c.lineWidth=width;c.setLineDash(dash);c.stroke();c.setLineDash([]);}
+  function polygon(points,color){if(!points||points.length<3)return;c.beginPath();c.moveTo(...xy(points[0]));for(const p of points.slice(1))c.lineTo(...xy(p));c.closePath();c.fillStyle=color;c.fill();}
+  for(const f of features.filter(x=>x.kind==="sidewalk"))polygon(f.polygon,"#cbd3d7");
+  for(const f of features.filter(x=>x.kind==="lane"))polygon(f.polygon,"#59666f");
+  for(const f of features.filter(x=>x.kind==="crosswalk"))polygon(f.polygon,"#aeb9bf");
+  for(const f of features.filter(x=>x.kind==="marking"||x.kind==="boundary"))line(f.polyline,f.yellow?"#eac16a":"#f1f3f4",Math.max(1,.12*scale),f.broken?[5,5]:[]);
+  line(d.latest.route,"#5bd2c4",2.5,[7,5]);
+  line(d.trail.map(f=>[f.ego.x,f.ego.y]),"#74baf0",3);
+  function car(v,own){const [x,y]=xy([v.x,v.y]),l=Math.max(5,v.length*scale),b=Math.max(3,v.width*scale);c.save();c.translate(x,y);c.rotate(-v.yaw);c.fillStyle=own?"#168bd0":"#df9844";c.strokeStyle=own?"#d9f2ff":"#6c4a27";c.lineWidth=1.2;c.fillRect(-l/2,-b/2,l,b);c.strokeRect(-l/2,-b/2,l,b);c.fillStyle="#fff";c.fillRect(l*.18,-b*.32,l*.2,b*.64);c.restore();}
+  for(const v of d.latest.traffic)car(v,false);car(ego,true);
+  c.fillStyle="#fff";c.fillRect(8,8,270,28);c.font="14px system-ui";c.fillStyle="#314957";c.fillText("真实 MetaDrive · "+(follow?"跟随自车":"全局道路"),16,27);
+  const root=$("liveTelemetry");root.replaceChildren();
+  const f=d.latest,items=[["场景种子",d.episode_seed],["仿真步",d.step],["仿真时间",f.time.toFixed(1)+" s"],["车速",f.speed.toFixed(2)+" m/s"],["车道偏移",Number.isFinite(f.lane_offset)?f.lane_offset.toFixed(2)+" m":"—"],["路线完成度",Number.isFinite(f.route_completion)?(100*f.route_completion).toFixed(1)+"%":"—"],["转向",f.action[0].toFixed(3)],["纵向指令",f.action[1].toFixed(3)],["交通车辆",f.traffic.length]];
+  for(const [a,b] of items){const box=document.createElement("div"),k=document.createElement("span"),v=document.createElement("strong");k.textContent=a;v.textContent=String(b);box.append(k,v);root.append(box);}
+  const events=[];if(f.collision)events.push("碰撞");if(f.out_of_road)events.push("驶离道路");if(f.success)events.push("到达目标");
+  $("liveNote").textContent="来源：MetaDrive post-step snapshot · step "+d.step+" · "+(events.join(" / ")||"当前无终止事件")+" · 实时只读";
+  $("liveStatus").textContent=label(d.status);
+ }
+ async function poll(){
+  if(!id||busy)return;busy=true;
+  try{
+   const r=await fetch("/api/live/"+id,{cache:"no-store"}),d=await r.json();
+   if(!r.ok)throw Error(d.error||"实时数据读取失败");
+   $("live").hidden=false;$("liveStatus").textContent=label(d.status);
+   if(d.available){
+    if(d.step>=lastStep){draw(d);lastStep=d.step;}
+   }else $("liveNote").textContent=d.reason==="waiting"?"等待真实 MetaDrive 首帧；未使用模拟动画。":"实时数据暂不可用。";
+   if(["complete","failed","cancelled"].includes(d.status)){clearInterval(timer);timer=null;}
+  }catch(e){$("liveStatus").textContent="实时连接中断";$("liveNote").textContent=e.message;}
+  finally{busy=false;}
+ }
+ function start(runId){
+  if(id===runId){$("live").hidden=false;return;}
+  clear();id=runId;$("live").hidden=false;
+  timer=setInterval(poll,400);poll();
+ }
+ window.addEventListener("DOMContentLoaded",()=>{
+  const s=document.createElement("select");s.id="liveCamera";s.setAttribute("aria-label","实时视角");
+  for(const [v,t] of [["follow","跟随自车"],["overview","全局道路"]]){const o=document.createElement("option");o.value=v;o.textContent=t;s.append(o);}
+  $("live").querySelector(".replay-head").append(s);
+  s.onchange=()=>{if(id)poll();};
+ });
+ return {start,clear};
+})();
