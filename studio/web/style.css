@@ -8,3 +8,20 @@
 #comparison h3{font-size:16px;margin:18px 0 8px}#compareTable td:first-child{font-weight:600}#compareTable,#compareSeeds{min-width:630px}
 
 #live{margin-top:22px;border-top:1px solid #e2e7ec;padding-top:18px}#liveCanvas{width:100%;height:auto;display:block;border:1px solid #dfe5ea;border-radius:6px;background:#e9eef0;margin:12px 0}#liveCamera{width:auto;max-width:150px;padding:6px 8px;font-size:13px}
+
+.live-view-tabs{display:flex;gap:8px;margin:12px 0}.live-view-tabs button{font-size:13px;padding:7px 14px;background:#102a3a;border-color:#3b596b;color:#c7d9e2}.live-view-tabs button[aria-pressed=true]{background:#12464a;border-color:#67d4c9;color:#a5f4e9}
+.live-equipment-layout{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(260px,.85fr);gap:12px;align-items:stretch}
+.live-equipment-stage,.live-device-inspector{border:1px solid #304b5c;background:#0d2231;border-radius:7px;min-width:0}
+.live-stage-heading{display:flex;justify-content:space-between;gap:10px;padding:12px 14px;border-bottom:1px solid #304b5c;color:#e2edf2;font-size:13px}.live-stage-heading span{color:#8fb8c5;font-variant-numeric:tabular-nums}
+#vehicleEquipmentSvg{display:block;width:100%;height:auto;max-height:540px}
+.live-equipment-legend{display:flex;flex-wrap:wrap;gap:18px;padding:10px 14px;color:#a9c0cb;font-size:12px;border-top:1px solid #304b5c}
+.live-equipment-legend span{display:flex;align-items:center;gap:6px}.live-equipment-legend i{display:inline-block;width:9px;height:9px;border-radius:50%}.legend-steer{background:#65d6c9}.legend-wheel{background:#e4b56e}.legend-sensor{background:#7ca8d1}
+.live-device-inspector{padding:14px;display:flex;flex-direction:column;gap:9px}.live-device-inspector h4{font-size:16px;margin:0 0 4px;color:#e2edf2}
+.live-device-card{display:flex;align-items:center;gap:11px;padding:10px;border:1px solid #355264;border-radius:6px;background:#122d3d;min-height:74px}
+.live-device-card .device-symbol{display:grid;place-items:center;width:38px;height:38px;flex:0 0 38px;border-radius:7px;background:#1b4850;color:#8ce2d8;font-size:23px}
+.live-device-card div{min-width:0;display:grid;gap:3px}.live-device-card strong{font-size:13px;color:#e3edf2}.live-device-card small{font-size:11px;line-height:1.45;color:#a4bac6}.live-device-card b{font-size:12px;color:#8de2d7;font-variant-numeric:tabular-nums}
+.live-device-card.unavailable{opacity:.78}.live-device-card.unavailable .device-symbol{background:#34414c;color:#9aabb5}.live-device-card.unavailable b{color:#d8b77e}
+#deviceWheelValue:before{content:"";display:inline-block;vertical-align:middle;width:13px;height:13px;margin-right:7px;border:2px solid #e4b56e;border-radius:50%;background:linear-gradient(90deg,transparent 42%,#e4b56e 44%,#e4b56e 55%,transparent 57%);transform:rotate(var(--wheel-phase,0deg))}
+.live-device-disclaimer{font-size:11px;line-height:1.55;color:#91aab7;margin:4px 0 0}
+@media(max-width:900px){.live-equipment-layout{grid-template-columns:1fr}.live-equipment-stage{min-width:0}.live-device-inspector{display:grid;grid-template-columns:1fr 1fr}.live-device-inspector h4,.live-device-disclaimer{grid-column:1/-1}}
+@media(max-width:560px){.live-device-inspector{grid-template-columns:1fr}.live-device-inspector h4,.live-device-disclaimer{grid-column:auto}.live-view-tabs button{flex:1}}
