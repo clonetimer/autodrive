@@ -46,7 +46,7 @@ def main():
                 (a.output/"LIVE_START_DIAGNOSTIC.json").write_text(json.dumps(diagnostic,ensure_ascii=False,indent=2)+"\\n",encoding="utf-8")
                 raise AssertionError("live view did not start: "+json.dumps(diagnostic,ensure_ascii=False))
             seen=[];last=None;deadline=time.monotonic()+900;live_screenshot=False
-            equipment_step=None;equipment_switch_step=None;mobile_checked=False
+            equipment_step=None;equipment_switch_step=None;equipment_switched=False;mobile_checked=False
             while time.monotonic()<deadline:
                 status=page.locator("#status").inner_text()
                 raw=page.locator("#liveCanvas").get_attribute("data-step")
@@ -58,7 +58,7 @@ def main():
                         # Switch to equipment mode while the MetaDrive worker is still running.
                         if status=="运行中":
                             page.locator("#liveEquipmentTab").click()
-                            equipment_switch_step=step
+                            equipment_switch_step=step;equipment_switched=True
                 if equipment_switch_step is not None:
                     raw_equipment=page.locator("#vehicleEquipmentSvg").get_attribute("data-step")
                     if raw_equipment and int(raw_equipment)>equipment_switch_step:
@@ -75,7 +75,7 @@ def main():
             require(status=="已完成","MetaDrive run did not complete: "+status)
             require(len(set(seen))>=2,"browser did not observe multiple live MetaDrive steps: "+str(seen))
             require(live_screenshot,"no screenshot captured during active simulation")
-            require(equipment_switch_step is not None,"equipment mode was not selected during active simulation")
+            require(equipment_switched,"equipment mode was not selected during active simulation")
             require(equipment_step is not None,"equipment view did not receive a later real simulation step")
             require(page.locator("#deviceSteeringValue").inner_text()!="等待遥测","steering command not bound to device animation")
             require(page.locator("#deviceWheelValue").inner_text()!="等待遥测","wheel kinematic animation not bound to speed")
@@ -90,7 +90,7 @@ def main():
         result={"schema":"r1_studio_live_browser_acceptance_v1","backend":"metadrive",
             "live_steps_observed":seen,"distinct_live_steps":len(set(seen)),
             "live_view_seen_before_completion":True,"equipment_view_seen_before_completion":True,
-            "equipment_switch_step":equipment_switch_step,"equipment_step_observed":equipment_step,"steering_command_bound":True,"wheel_speed_mapping_bound":True,
+            "equipment_switched_during_run":equipment_switched,"equipment_step_observed":equipment_step,"steering_command_bound":True,"wheel_speed_mapping_bound":True,
             "unavailable_sensors_disclosed":True,"persistent_equipment_overview":True,
             "mobile_equipment_view_visible":True,"completed_history_replay":True,
             "javascript_errors":errors,"native_windows_simulation":False,"reserved_access":False,"training":False}
