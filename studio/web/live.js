@@ -72,7 +72,7 @@ const R1Live=(()=>{
  function start(runId){
   if(id===runId){$("live").hidden=false;return;}
   clear();id=runId;$("live").hidden=false;
-  timer=setInterval(poll,400);poll();
+  timer=setInterval(poll,100);poll();
  }
  function updateEquipment(d){
   const f=d.latest,steering=f.action[0],longitudinal=f.action[1],speed=f.ego.speed;
