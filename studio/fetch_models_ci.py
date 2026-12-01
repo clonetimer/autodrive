@@ -2,6 +2,7 @@
 import argparse,os,subprocess,zipfile
 from pathlib import Path
 from contract import *
+from comparison import check_comparison_models
 def main():
     p=argparse.ArgumentParser();p.add_argument("--output",type=Path,required=True);p.add_argument("--archives",type=Path,required=True);a=p.parse_args()
     a.archives.mkdir(parents=True,exist_ok=True);a.output.mkdir(parents=True,exist_ok=True)
