@@ -2,8 +2,8 @@
 仅限仿真、科研、教学；禁止实车控制。冻结 mixed300 v4.2 未通过正式性能晋升门槛。本工作台不重新训练模型。
 
 ## Windows 原生 PowerShell（新增，待实机验收）
-1. 安装 Git for Windows、Python 3.11 x64（包含 py.exe）及 Microsoft Visual C++ 运行库；需要可访问 GitHub、PyPI 和 PyTorch CPU wheel 源的网络。
-2. 在解压后的 `studio` 目录运行 `powershell -ExecutionPolicy Bypass -File .\\install_studio.ps1`。脚本会独立 checkout 冻结引擎、创建 `.venv`、安装 MetaDrive 0.4.3 / CPU PyTorch / 依赖、校验 wheel 与 assets SHA-256，并校验 R1 和 DAgger 权重。
+1. 安装 Git for Windows 和 Microsoft Visual C++ 运行库；不再要求预装 Python、py.exe 或手动创建 venv。需要可访问 GitHub、Astral uv 安装源、PyPI 和 PyTorch CPU wheel 源的网络。
+2. 在解压后的 `studio` 目录运行 `powershell -ExecutionPolicy Bypass -File .\\install_studio.ps1`。脚本会自动安装/调用 Astral `uv`，由 `uv python install 3.11` 管理 Python 3.11，再用 `uv venv` 创建 `.venv`，通过 `uv pip` 安装 MetaDrive 0.4.3 / CPU PyTorch / 依赖；同时校验 wheel 与 assets SHA-256，以及 R1 和 DAgger 权重。
 3. 运行 `powershell -ExecutionPolicy Bypass -File .\\start_studio.ps1`，在浏览器打开终端显示的 127.0.0.1 地址，点击环境自检。
 4. Windows PowerShell 启动脚本和安装脚本已加入语法 CI；这不等同于原生 Windows MetaDrive 实机通过。原生安装、Panda3D/VC++ 运行库、仿真、实时视图和导出仍需在真实 Windows 10/11 机器完成 Issue #65 验收。
 
