@@ -53,7 +53,7 @@ const R1Live=(()=>{
     if(!cachedMap||cachedSeed!==d.episode_seed){
      const mr=await fetch("/api/live/"+id+"?map=1",{cache:"no-store"}),md=await mr.json();
      if(!mr.ok)throw Error(md.error||"道路几何读取失败");
-     if(md.available){cachedMap=md.map;cachedSeed=md.episode_seed;d=md;}
+     if(md.available){cachedMap=md.map;cachedSeed=md.episode_seed;lastStep=0;d=md;}
     }
     if(cachedMap&&cachedSeed===d.episode_seed&&d.step>=lastStep){d.map=cachedMap;draw(d);lastStep=d.step;}
    }else $("liveNote").textContent=d.reason==="waiting"?"等待真实 MetaDrive 首帧；未使用模拟动画。":"实时数据暂不可用。";
