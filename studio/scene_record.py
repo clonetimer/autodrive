@@ -81,7 +81,7 @@ def check_map(m):
             and m["raw_feature_count"]==len(ids)+sum(omitted.values()),"map feature accounting mismatch")
     return {"lane_features":lanes,"road_line_features":lines,"recorded_features":len(ids),"omitted_types":omitted}
 
-def capture_frame(world,info,action):
+def capture_frame(world,info,action,terminated,truncated):
     snapshot=world._last_snapshots["agent0"]
     ego=vehicle(snapshot.ego)
     traffic=[vehicle(v) for v in snapshot.vehicles if v.active and v.id!=snapshot.ego.id]
@@ -92,8 +92,9 @@ def capture_frame(world,info,action):
                 "learned_adapter_base_steering","learned_adapter_applied_steering",
                 "learned_adapter_base_longitudinal","learned_adapter_applied_longitudinal",
                 "learned_adapter_longitudinal_authority","learned_adapter_gate_probability",
-                "collision","out_of_road","success","terminated","truncated"):
+                "collision","out_of_road","success"):
         if key in info:result[key]=info[key]
+    result["terminated"]=bool(terminated);result["truncated"]=bool(truncated)
     check_frame(result,info);return result
 def check_frame(f,t):
     require(type(f["step"]) is int and f["step"]==t["step"] and same(f["time"],t["time"]),"scene/telemetry time mismatch")
@@ -162,7 +163,7 @@ class SceneRecorder:
         return result
     def step(self,actions):
         result=self.world.step(actions)
-        frame=capture_frame(self.world,result[4]["agent0"],actions["agent0"])
+        frame=capture_frame(self.world,result[4]["agent0"],actions["agent0"],result[2]["agent0"],result[3]["agent0"])
         self.current["frames"].append(frame)
         if frame["step"]%3==0 or frame.get("terminated") or frame.get("truncated"):
             self.publish_live(frame,final=bool(frame.get("terminated") or frame.get("truncated")))
