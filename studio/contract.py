@@ -1,5 +1,5 @@
 """Studio contract: immutable R1 artifacts and consumed development scenarios."""
-import hashlib,json,subprocess
+import hashlib,json,subprocess,time,uuid
 from pathlib import Path
 
 ROOT=Path(__file__).resolve().parent
@@ -29,8 +29,26 @@ def sha(path):
     return h.hexdigest()
 def read(path):return json.loads(Path(path).read_text(encoding="utf-8"))
 def write(path,obj):
-    path=Path(path);tmp=path.with_suffix(path.suffix+".tmp")
-    tmp.write_text(json.dumps(obj,ensure_ascii=False,indent=2,allow_nan=False)+"\n",encoding="utf-8");tmp.replace(path)
+    """Atomically publish JSON, retrying transient Windows reader/share locks."""
+    path=Path(path)
+    tmp=path.with_name(path.name+"."+uuid.uuid4().hex+".tmp")
+    try:
+        tmp.write_text(json.dumps(obj,ensure_ascii=False,indent=2,allow_nan=False)+"\n",encoding="utf-8")
+        last_error=None
+        for attempt in range(40):
+            try:
+                tmp.replace(path)
+                return
+            except PermissionError as exc:
+                # Windows may deny replacement while the local HTTP reader has
+                # the previous snapshot open without FILE_SHARE_DELETE.
+                last_error=exc
+                if attempt==39:raise
+                time.sleep(0.025)
+        if last_error:raise last_error
+    finally:
+        try:tmp.unlink(missing_ok=True)
+        except OSError:pass
 def git(repo,*args):
     try:return subprocess.check_output(["git","-C",str(repo),*args],stderr=subprocess.STDOUT,text=True,timeout=20).strip()
     except (OSError,subprocess.SubprocessError) as e:raise Blocked("无法核验源码，请安装 Git 并选择冻结源码目录。") from e
