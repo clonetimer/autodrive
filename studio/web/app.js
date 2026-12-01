@@ -48,7 +48,8 @@ async function refresh(){
  if(refreshing)return;refreshing=true;
  try{const next=await api("/api/state");const first=!state;state=next;if(first)init(state);controls();history();
  if(!selected)selected=state.active||state.history[0]?.id||null;
- if(selected)detail(await api("/api/run/"+selected));
+ const selectedId=selected;
+ if(selectedId){const current=await api("/api/run/"+selectedId);if(selected===selectedId)detail(current);}
  }catch(e){msg(e.message);}finally{refreshing=false;}
 }
 async function submit(path,body){if(busy||!state)return;busy=true;msg("");controls();try{const r=await api(path,body);if(r.id){selected=r.id;if(path==="/api/run")R1Live.start(r.id);}}catch(e){msg(e.message);}finally{busy=false;await refresh();}}
