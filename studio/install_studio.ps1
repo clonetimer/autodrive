@@ -75,6 +75,7 @@ try {
 import importlib.util
 import pathlib
 import sys
+sys.path.insert(0, sys.argv[2])
 from src.utils.metadrive_assets import asset_inventory
 from src.datasets.download import safe_extract_zip
 archive = pathlib.Path(sys.argv[1])
@@ -86,7 +87,7 @@ assert (target / "assets/version.txt").read_text().strip() == "0.4.3"
     Set-Content -Path $VerifyScript -Value $VerifyCode -Encoding UTF8
     Push-Location $Engine
     try {
-        & $VenvPython $VerifyScript $Assets
+        & $VenvPython $VerifyScript $Assets $Engine
         if ($LASTEXITCODE -ne 0) { throw "Failed to verify or install MetaDrive assets." }
     } finally { Pop-Location }
 
