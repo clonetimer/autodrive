@@ -25,6 +25,7 @@ class LiveTests(unittest.TestCase):
             recorder=SceneRecorder(None,folder,request("101","curve_tracking"))
             frame=sample()["latest"]
             recorder.current={"seed":57000,"map":{"features":[{"id":"lane"}]},"frames":[frame]}
+            write(folder/LIVE_MAP_FILE,recorder.current["map"])
             recorder.publish_live(frame)
             self.assertEqual(read_live(folder,folder.name,"running")["latest"]["action"],[.1,.2])
     def test_wrong_run_source_and_order_rejected(self):
