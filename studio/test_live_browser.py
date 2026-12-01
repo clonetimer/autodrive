@@ -4,6 +4,13 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 from contract import require
 
+def wait_text(locator,needle,timeout):
+    end=time.monotonic()+timeout
+    while time.monotonic()<end:
+        if needle in locator.inner_text():return
+        time.sleep(.1)
+    raise TimeoutError("browser text not observed: "+needle)
+
 def main():
     p=argparse.ArgumentParser()
     for k in ("engine","models","workspace","output"):p.add_argument("--"+k,type=Path,required=True)
@@ -19,11 +26,11 @@ def main():
             errors=[];page.on("pageerror",lambda e:errors.append(str(e)))
             page.goto(url,wait_until="domcontentloaded")
             page.locator("#doctor").click()
-            page.wait_for_function("document.querySelector('#ready').textContent.includes('环境自检通过')",timeout=180000)
+            wait_text(page.locator("#ready"),"环境自检通过",180)
             page.locator("#lineage").select_option("202")
             page.locator("#scene").select_option("intersection_stress")
             page.locator("#run").click()
-            page.wait_for_function("!document.querySelector('#live').hidden",timeout=30000)
+            page.locator("#live").wait_for(state="visible",timeout=30000)
             seen=[];last=None;deadline=time.monotonic()+900;live_screenshot=False
             while time.monotonic()<deadline:
                 status=page.locator("#status").inner_text()
@@ -38,7 +45,7 @@ def main():
             require(status=="已完成","MetaDrive run did not complete: "+status)
             require(len(set(seen))>=2,"browser did not observe multiple live MetaDrive steps: "+str(seen))
             require(live_screenshot,"no screenshot captured during active simulation")
-            page.wait_for_function("!document.querySelector('#replay').hidden",timeout=30000)
+            page.locator("#replay").wait_for(state="visible",timeout=30000)
             require(page.locator("#live").is_hidden(),"live view was not cleared on completion")
             require(page.locator("#sceneView").is_visible(),"completed run did not switch to archived scene replay")
             require(not errors,"browser JavaScript errors: "+str(errors))
