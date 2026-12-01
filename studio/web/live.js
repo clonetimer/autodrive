@@ -18,8 +18,9 @@ const R1Live=(()=>{
   let xmin,xmax,ymin,ymax;
   if(all.length){xmin=Math.min(...all.map(p=>p[0]));xmax=Math.max(...all.map(p=>p[0]));ymin=Math.min(...all.map(p=>p[1]));ymax=Math.max(...all.map(p=>p[1]));}
   else{xmin=ego.x-50;xmax=ego.x+50;ymin=ego.y-30;ymax=ego.y+30;}
-  const spanX=Math.max(1,xmax-xmin),spanY=Math.max(1,ymax-ymin),scale=Math.min((w-40)/spanX,(h-40)/spanY);
+  const spanX=Math.max(1,xmax-xmin),spanY=Math.max(1,ymax-ymin);
   const follow=$("liveCamera")?.value==="follow";
+  const scale=follow?Math.min(w/100,h/58):Math.min((w-40)/spanX,(h-40)/spanY);
   const cx=follow?ego.x:(xmin+xmax)/2,cy=follow?ego.y:(ymin+ymax)/2;
   const xy=p=>[w/2+(p[0]-cx)*scale,h/2-(p[1]-cy)*scale];
   function line(points,color,width,dash=[]){if(!points||points.length<2)return;c.beginPath();c.moveTo(...xy(points[0]));for(const p of points.slice(1))c.lineTo(...xy(p));c.strokeStyle=color;c.lineWidth=width;c.setLineDash(dash);c.stroke();c.setLineDash([]);}
