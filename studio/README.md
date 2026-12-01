@@ -34,7 +34,7 @@ Windows/Linux stdlib 合同测试不是 Windows 原生真实 MetaDrive 验收。
 
 仿真完成后自动切换至已验收的完整历史回放；旧 P1/P2 记录继续按原方式回放，不补造实时帧。取消、失败或超时任务不作为完整记录。
 
-P3 当前代码已接入开发分支。真实 MetaDrive 0.4.3 + Chromium 浏览器集成已通过：浏览器观察到 87 个不同 live step，运行中切换设备动态、设备状态更新、移动端设备视图和完成后历史回放通过，JavaScript errors = []。Windows/Linux 合同测试通过。新增 Windows PowerShell 安装与启动脚本，但原生 Windows MetaDrive 实机和真人试用仍需另行验收（Issue #65）。
+P3 独立产品包已构建并通过 ZIP CRC、入口文件和启动脚本清单检查：`AutoDrive_R1_Studio_P3.zip`，SHA-256 为 `3c1b569db89294b425f51287cbf02d74fbb008bb60c9b3e1aa2e493a3a783eb5`。GitHub Actions artifact ID：`15489695385`（从对应 Actions run 下载）。真实 MetaDrive 0.4.3 + Chromium 浏览器集成已通过，最近一次观察到 89 个不同 live step，运行中切换设备动态、设备状态更新、移动端设备视图和完成后历史回放通过，JavaScript errors = []。Windows/Linux 合同测试和 PowerShell 脚本语法检查通过。原生 Windows MetaDrive 实机和真人试用仍需另行验收（Issue #65）。
 
 ## P2 失败回放与历史上下文修正
 
