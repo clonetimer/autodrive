@@ -79,7 +79,9 @@ Studio 已有本地浏览器工作台、独立仿真 worker、环境自检、固
 - [x] 新增 live snapshot schema、来源、动作、事件、轨迹顺序、符号链接和文件大小验证；新增 Windows/Linux 合同 CI。
 - [x] P3-A/B/C 真实 MetaDrive + Chromium 集成验收通过（run 46644709363）；浏览器实际读取多个不同 step 并完成设备动态切换及历史回放。
 - [x] 原始 P1 归档兼容性审计通过（run 46646035045）；没有重新运行历史仿真，原始归档哈希和轨迹回放完整性通过。
-- [ ] 首次 P3 ZIP 构建发现产品包遗漏四方法比较所需的 DAgger 对照权重；已修复 `fetch_models_ci.py`，现在按冻结归档 ID/SHA256 提取三条谱系 DAgger checkpoint，再执行 `check_comparison_models`。修复后流水线重新验收中。
+- [x] 修复模型物化脚本：按冻结归档 ID/SHA256 提取三条谱系 DAgger checkpoint，并执行 `check_comparison_models`；修复后的流水线已证明 9 个 R1 anchor 与 3 个 DAgger 对照权重全部通过校验。
+- [x] 原始 P1 归档兼容性审计在 run 46646035045 中通过。
+- [ ] P3 ZIP 构建第二轮发现 workflow 断言把 `index.html` 误认为包根文件；实际产品目录为 `AutoDrive_R1_Studio/web/index.html`。已修正打包路径断言，等待第三轮构建及 SHA-256 验收。
 - [ ] 原有 P1/P2/四方法对比/导出完整回归尚未执行。
 - [ ] 原生 Windows MetaDrive 实机验收和真人试用尚未完成。
 
