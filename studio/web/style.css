@@ -162,3 +162,6 @@ body[data-page="history"] .history{display:block;margin-top:4px}
  .layout>aside{position:static}.intro h1{font-size:22px}
 }
 @media(min-width:781px) and (max-width:1100px){.layout{grid-template-columns:270px minmax(0,1fr)}main{padding:0 18px}}
+
+/* Preserve semantic hidden state over page layout rules. */
+[hidden]{display:none!important}
