@@ -1,7 +1,7 @@
 """Bounded, read-only live snapshot contract for the local Studio UI."""
 from pathlib import Path
 import math
-from contract import require,read
+from contract import require,read,SOURCE_COMMIT,SOURCE_TREE
 
 LIVE_FILE="live.json"
 LIVE_SCHEMA="r1_studio_live_v1"
@@ -14,7 +14,7 @@ def valid_number(v):
 def validate_live(d,run_id):
     require(isinstance(d,dict) and d.get("schema")==LIVE_SCHEMA,"live schema invalid")
     require(d.get("run_id")==run_id and d.get("backend")=="metadrive","live provenance mismatch")
-    require(d.get("source_commit") and d.get("source_tree"),"live source missing")
+    require(d.get("source_commit")==SOURCE_COMMIT and d.get("source_tree")==SOURCE_TREE,"live source mismatch")
     require(d.get("status") in ("running","complete","failed","cancelled"),"live status invalid")
     require(type(d.get("episode_seed")) is int and type(d.get("step")) is int and d["step"]>0,"live step invalid")
     require(valid_number(d.get("time")) and d["time"]>=0,"live time invalid")
@@ -24,7 +24,12 @@ def validate_live(d,run_id):
     ego=latest.get("ego");require(isinstance(ego,dict) and ego.get("id")=="agent0","live ego missing")
     require(all(valid_number(ego.get(k)) for k in ("x","y","yaw","speed","length","width")),"live ego invalid")
     traffic=latest.get("traffic");require(isinstance(traffic,list) and len(traffic)<=512,"live traffic invalid")
-    require(isinstance(latest.get("route"),list) and len(latest["route"])<=20000,"live route invalid")
+    require(isinstance(latest.get("route"),list) and 2<=len(latest["route"])<=20000
+            and all(isinstance(p,list) and len(p)==2 and all(valid_number(x) for x in p) for p in latest["route"]),"live route invalid")
+    action=latest.get("action")
+    require(isinstance(action,list) and len(action)==2 and all(valid_number(x) and -1<=x<=1 for x in action),"live action invalid")
+    for flag in ("collision","out_of_road","success","terminated","truncated"):
+        require(type(latest.get(flag)) is bool,"live event flag invalid")
     trail=d.get("trail");require(isinstance(trail,list) and 1<=len(trail)<=MAX_TRAIL,"live trail invalid")
     steps=[f.get("step") for f in trail]
     require(all(type(s) is int and s>0 for s in steps) and steps==sorted(set(steps)) and steps[-1]==d["step"],"live trail order invalid")
