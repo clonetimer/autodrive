@@ -61,11 +61,38 @@ jobs:
           PY
       - name: Observe real live steps in Chromium before simulation completion
         run: python studio/test_live_browser.py --engine frozen_engine --models studio/models --workspace studio_runs --output reports/live
+      - name: Verify original P1 archive compatibility without new simulation
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python studio/audit_p1_replay.py --archives prior_archives --work prior_p1 --output reports/prior_p1
+      - name: Build and verify standalone Studio source package
+        run: |
+          mkdir -p dist
+          python studio/package_studio.py --root studio --output dist/AutoDrive_R1_Studio_P3.zip
+          python - <<'PY'
+          from pathlib import Path
+          import hashlib,zipfile
+          p=Path("dist/AutoDrive_R1_Studio_P3.zip")
+          with zipfile.ZipFile(p) as z:
+              assert z.testzip() is None
+              names=set(z.namelist())
+              assert "AutoDrive_R1_Studio/index.html" in names
+              assert "AutoDrive_R1_Studio/web/live.js" in names
+              assert "AutoDrive_R1_Studio/web/style.css" in names
+          print("package_sha256",hashlib.sha256(p.read_bytes()).hexdigest())
+          PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: r1-studio-p3-live-browser-evidence
           path: |
             reports/live/
+            reports/prior_p1/
             studio_runs/
+          retention-days: 90
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: AutoDrive-R1-Studio-P3
+          path: dist/
           retention-days: 90
