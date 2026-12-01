@@ -93,7 +93,10 @@ Studio 已有本地浏览器工作台、独立仿真 worker、环境自检、固
 - [x] Windows/Linux 合同 CI 通过（run 46667717180）；P1 CI 通过（run 46667717268）。
 - [x] 完整 P3 集成与产品 ZIP 构建通过（run 46667717398），包含真实 MetaDrive + Chromium、P1 归档审计、ZIP CRC 与 PowerShell 安装脚本文件清单。
 - [x] 最新产品 ZIP：`AutoDrive_R1_Studio_P3.zip`，SHA-256 `a5aa83ba50932835aefe58a6d52d05777ba272529d0386d1862fc73dc0360b19`，Artifact ID `15499152043`。
-- [ ] 原生 Windows MetaDrive 实机安装、运行与真人验收仍待用户机器验证（Issue #65）。
+- [x] Windows 原生运行首轮发现实时快照写入与 HTTP 读取并发时，`os.replace(live.json.tmp, live.json)` 遇到 WinError 5 sharing violation；worker log 确认是 live snapshot 发布阶段失败，而非仿真引擎/模型错误。
+- [x] 修复 JSON 原子写入：每次使用唯一临时文件名；Windows `PermissionError` / sharing violation 最多重试 40 次、每次间隔 25 ms；无论成功失败均清理临时文件。
+- [x] 增加模拟 Windows sharing violation 的单元测试，验证短暂锁冲突后成功替换且不遗留临时文件。
+- [ ] 修复后的 Windows 原生 MetaDrive 实机重跑与真人验收仍待用户机器验证（Issue #65）。
 - [x] Windows runner PowerShell AST 语法检查通过（run 46647881609）；这仅证明脚本可解析，不代表原生 Windows MetaDrive 实机 PASS。
 - [ ] 原生 Windows MetaDrive 实机验收和真人试用尚未完成。
 
