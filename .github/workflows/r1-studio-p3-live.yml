@@ -45,10 +45,10 @@ jobs:
             if ($errors.Count -gt 0) { throw ($errors | Out-String) }
           }
           $installer = Get-Content 'studio/install_studio.ps1' -Raw
-          foreach ($required in @('$Uv python install 3.11','$Uv python find 3.11','$Uv venv --python','$Uv pip install --python','$Uv pip check --python')) {
+          foreach ($required in @('$Uv python install 3.11','$Uv python find 3.11','$Uv venv --python','$Uv pip install --python','$Uv pip check --python','https://pypi.org/pypi/metadrive-simulator/0.4.3/json','Invoke-WebRequest -Uri $WheelInfo.url')) {
             if (-not $installer.Contains($required)) { throw "uv installer contract missing: $required" }
           }
-          if ($installer -match 'py -3\.11|python\.exe -m venv') { throw 'Installer must use uv, not py launcher or direct venv creation.' }
+          if ($installer -match 'py -3\.11|python\.exe -m venv|uv pip download') { throw 'Installer must use uv for environments/install and supported PyPI artifact download.' }
       - name: Browser script syntax
         shell: bash
         run: |
