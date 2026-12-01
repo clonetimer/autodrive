@@ -23,7 +23,7 @@ function history(){
  for(const r of state.history){const row=document.createElement("div");row.className="history-row";
  const title=r.kind==="doctor"?"环境自检":(r.kind==="compare"?"算法对比 ":"R1 ")+r.lineage+" · "+(state.profiles[r.scene]?.title||r.scene);
  row.append(node("span",title+"　"+(labels[r.status]||r.status)));
- const b=node("button","查看");b.onclick=()=>{selected=r.id;msg("");refresh();};row.append(b);root.append(row);}
+ const b=node("button","查看");b.onclick=()=>{selected=r.id;msg("");setPage(r.kind==="run"&&r.status==="running"?"live":"results");refresh();};row.append(b);root.append(row);}
 }
 function detail(d){
  $("status").textContent=labels[d.status]||d.status;
@@ -52,7 +52,7 @@ async function refresh(){
  if(selectedId){const current=await api("/api/run/"+selectedId);if(selected===selectedId)detail(current);}
  }catch(e){msg(e.message);}finally{refreshing=false;}
 }
-async function submit(path,body){if(busy||!state)return;busy=true;msg("");controls();try{const r=await api(path,body);if(r.id){selected=r.id;if(path==="/api/run")R1Live.start(r.id);}}catch(e){msg(e.message);}finally{busy=false;await refresh();}}
+async function submit(path,body){if(busy||!state)return;busy=true;msg("");controls();try{const r=await api(path,body);if(r.id){selected=r.id;if(path==="/api/run"){R1Live.start(r.id);setPage("live");}else if(path==="/api/compare"){setPage("results");}}}catch(e){msg(e.message);}finally{busy=false;await refresh();}}
 $("doctor").onclick=()=>submit("/api/doctor",{});
 $("run").onclick=()=>submit("/api/run",{lineage:$("lineage").value,scene:$("scene").value});
 $("compare").onclick=()=>submit("/api/compare",{lineage:$("lineage").value,scene:$("scene").value});
