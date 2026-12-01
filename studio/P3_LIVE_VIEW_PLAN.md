@@ -78,7 +78,8 @@ Studio 已有本地浏览器工作台、独立仿真 worker、环境自检、固
 - [x] P3-C 初版：新增实时道路/车辆 canvas、速度/控制/路线指标、视角选择；运行中自动切换实时视图，完成后切换到完整历史回放。
 - [x] 新增 live snapshot schema、来源、动作、事件、轨迹顺序、符号链接和文件大小验证；新增 Windows/Linux 合同 CI。
 - [x] P3-A/B/C 真实 MetaDrive + Chromium 集成验收通过（run 46644709363）；浏览器实际读取多个不同 step 并完成设备动态切换及历史回放。
-- [ ] 新增原始 P1 归档兼容性审计和 P3 独立产品 ZIP 构建（run 46646035045）正在执行，成功后补齐发布证据。
+- [x] 原始 P1 归档兼容性审计通过（run 46646035045）；没有重新运行历史仿真，原始归档哈希和轨迹回放完整性通过。
+- [ ] 首次 P3 ZIP 构建发现产品包遗漏四方法比较所需的 DAgger 对照权重；已修复 `fetch_models_ci.py`，现在按冻结归档 ID/SHA256 提取三条谱系 DAgger checkpoint，再执行 `check_comparison_models`。修复后流水线重新验收中。
 - [ ] 原有 P1/P2/四方法对比/导出完整回归尚未执行。
 - [ ] 原生 Windows MetaDrive 实机验收和真人试用尚未完成。
 
