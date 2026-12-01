@@ -55,6 +55,20 @@ def main():
             require(status=="已完成","MetaDrive run did not complete: "+status)
             require(len(set(seen))>=2,"browser did not observe multiple live MetaDrive steps: "+str(seen))
             require(live_screenshot,"no screenshot captured during active simulation")
+            page.locator("#liveEquipmentTab").click()
+            equipment_step=None;equipment_deadline=time.monotonic()+20
+            while time.monotonic()<equipment_deadline:
+                raw=page.locator("#vehicleEquipmentSvg").get_attribute("data-step")
+                if raw and int(raw)>0:
+                    equipment_step=int(raw)
+                    if page.locator("#deviceSteeringValue").inner_text()!="等待遥测":break
+                time.sleep(.1)
+            require(equipment_step is not None,"equipment view did not receive a real simulation step")
+            require(page.locator("#deviceSteeringValue").inner_text()!="等待遥测","steering command not bound to device animation")
+            require(page.locator("#deviceWheelValue").inner_text()!="等待遥测","wheel kinematic animation not bound to speed")
+            require("未接入" in page.locator(".live-device-card.unavailable").inner_text(),"unavailable sensors not disclosed")
+            page.screenshot(path=str(a.output/"live_equipment_running.png"),full_page=True)
+            page.locator("#liveRoadTab").click()
             page.locator("#replay").wait_for(state="visible",timeout=30000)
             require(page.locator("#live").is_hidden(),"live view was not cleared on completion")
             require(page.locator("#sceneView").is_visible(),"completed run did not switch to archived scene replay")
@@ -63,7 +77,9 @@ def main():
             browser.close()
         result={"schema":"r1_studio_live_browser_acceptance_v1","backend":"metadrive",
             "live_steps_observed":seen,"distinct_live_steps":len(set(seen)),
-            "live_view_seen_before_completion":True,"completed_history_replay":True,
+            "live_view_seen_before_completion":True,"equipment_view_seen_before_completion":True,
+            "equipment_step_observed":equipment_step,"steering_command_bound":True,"wheel_speed_mapping_bound":True,
+            "unavailable_sensors_disclosed":True,"completed_history_replay":True,
             "javascript_errors":errors,"native_windows_simulation":False,"reserved_access":False,"training":False}
         (a.output/"LIVE_BROWSER_ACCEPTANCE.json").write_text(json.dumps(result,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
         print(json.dumps(result,ensure_ascii=False,indent=2))
