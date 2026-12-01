@@ -44,6 +44,11 @@ jobs:
             [System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path $file), [ref]$tokens, [ref]$errors) | Out-Null
             if ($errors.Count -gt 0) { throw ($errors | Out-String) }
           }
+          $installer = Get-Content 'studio/install_studio.ps1' -Raw
+          foreach ($required in @('uv python install 3.11','uv python find 3.11','uv venv --python','uv pip install --python','uv pip check --python')) {
+            if (-not $installer.Contains($required)) { throw "uv installer contract missing: $required" }
+          }
+          if ($installer -match 'py -3\.11|python\.exe -m venv') { throw 'Installer must use uv, not py launcher or direct venv creation.' }
       - name: Browser script syntax
         shell: bash
         run: |
