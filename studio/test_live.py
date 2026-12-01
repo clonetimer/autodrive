@@ -1,0 +1,43 @@
+import tempfile,unittest
+from pathlib import Path
+from contract import *
+from live import *
+
+def sample(run_id="a"*24):
+    frame={"step":3,"time":.3,"ego":{"id":"agent0","x":1.,"y":2.,"yaw":.1,"speed":3.,"length":4.,"width":1.8},
+           "traffic":[],"route":[[1.,2.],[4.,2.]],"action":[.1,.2],
+           "collision":False,"out_of_road":False,"success":False,"terminated":False,"truncated":False}
+    return {"schema":LIVE_SCHEMA,"run_id":run_id,"source_commit":SOURCE_COMMIT,"source_tree":SOURCE_TREE,
+            "backend":"metadrive","status":"running","episode_seed":57000,"step":3,"time":.3,
+            "map":{"features":[{"id":"lane"}]},"latest":frame,"trail":[frame],
+            "events":{k:frame[k] for k in ("collision","out_of_road","success","terminated","truncated")}}
+
+class LiveTests(unittest.TestCase):
+    def test_valid_snapshot_and_read(self):
+        with tempfile.TemporaryDirectory() as d:
+            p=Path(d);write(p/LIVE_FILE,sample())
+            r=read_live(p,"a"*24,"running")
+            self.assertTrue(r["available"]);self.assertEqual(r["step"],3)
+    def test_wrong_run_source_and_order_rejected(self):
+        for mutate in (
+            lambda x:x.update(run_id="b"*24),
+            lambda x:x.update(source_tree="wrong"),
+            lambda x:x.update(step=4),
+            lambda x:x["trail"].append(dict(x["trail"][0])),
+            lambda x:x["latest"].update(action=[2.,0.])
+        ):
+            d=sample();mutate(d)
+            with self.assertRaises(Blocked):validate_live(d,"a"*24)
+    def test_missing_file_is_waiting_and_terminal_status_propagates(self):
+        with tempfile.TemporaryDirectory() as d:
+            p=Path(d)
+            self.assertEqual(read_live(p,"a"*24,"running")["reason"],"waiting")
+            write(p/LIVE_FILE,sample())
+            self.assertEqual(read_live(p,"a"*24,"cancelled")["status"],"cancelled")
+    def test_symlink_rejected(self):
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d);target=root/"target";target.mkdir();write(target/LIVE_FILE,sample())
+            link=root/"link";link.symlink_to(target,target_is_directory=True)
+            with self.assertRaises(Blocked):read_live(link,"a"*24,"running")
+
+if __name__=="__main__":unittest.main()
