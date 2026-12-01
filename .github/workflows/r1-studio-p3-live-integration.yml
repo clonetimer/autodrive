@@ -82,7 +82,7 @@ jobs:
           with zipfile.ZipFile(p) as z:
               assert z.testzip() is None
               names=set(z.namelist())
-              assert "AutoDrive_R1_Studio/index.html" in names
+              assert "AutoDrive_R1_Studio/web/index.html" in names
               assert "AutoDrive_R1_Studio/web/live.js" in names
               assert "AutoDrive_R1_Studio/web/style.css" in names
           print("package_sha256",hashlib.sha256(p.read_bytes()).hexdigest())
