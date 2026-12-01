@@ -69,7 +69,7 @@ def main():
                             mobile_checked=page.locator("#liveEquipmentPanel").is_visible()
                             if mobile_checked:page.screenshot(path=str(a.output/"live_equipment_mobile.png"),full_page=True)
                             page.set_viewport_size({"width":1440,"height":1000})
-                            break
+                            equipment_switch_step=None
                 if status in ("已完成","失败","已停止"):break
                 time.sleep(.1)
             require(status=="已完成","MetaDrive run did not complete: "+status)
