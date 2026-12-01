@@ -29,6 +29,11 @@ def main():
             require(live_asset.status==200 and "R1Live" in live_asset.text(),"live browser module is not served")
             require(page.locator("#vehicleOverview").is_visible(),"persistent vehicle equipment overview missing")
             require(page.locator(".catalog-device").count()>=5,"equipment catalog illustrations missing")
+            for target in ("workspace","live","results","history"):
+                page.locator('[data-page-target="'+target+'"]').click()
+                require(page.locator("body").get_attribute("data-page")==target,"navigation failed: "+target)
+            page.locator('[data-page-target="workspace"]').click()
+            require(page.locator("#vehicleOverview").is_visible(),"workspace overview hidden after navigation")
             page.locator("#doctor").click()
             wait_text(page.locator("#ready"),"环境自检通过",180)
             page.locator("#lineage").select_option("202")
