@@ -141,7 +141,8 @@ def serve(app,port,open_browser):
                     with app.lock:
                         folder=app.folder(m[1]);receipt=read(folder/"receipt.json")
                         require(receipt.get("kind")=="run","仅支持单次仿真实时状态。")
-                        self.json(read_live(folder,m[1],receipt.get("status")))
+                        include_map=urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query).get("map",["0"])[0]=="1"
+                        self.json(read_live(folder,m[1],receipt.get("status"),include_map=include_map))
                     return
                 m=re.fullmatch(r"/api/replay/([0-9a-f]{24})",p)
                 if m:
