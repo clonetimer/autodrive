@@ -1,10 +1,10 @@
 /* Live view renders only snapshots recorded from the active MetaDrive worker. */
 const R1Live=(()=>{
  const $=id=>document.getElementById(id);
- let id=null,timer=null,busy=false,lastStep=0;
+ let id=null,timer=null,busy=false,lastStep=0,cachedMap=null,cachedSeed=null;
  function clear(){
   if(timer!==null)clearInterval(timer);
-  timer=null;id=null;busy=false;lastStep=0;
+  timer=null;id=null;busy=false;lastStep=0;cachedMap=null;cachedSeed=null;
   $("live").hidden=true;$("liveTelemetry").replaceChildren();
   $("liveStatus").textContent="等待实时帧";$("liveNote").textContent="只读观测 · 运行中数据来自真实 MetaDrive";
   const c=$("liveCanvas");c.getContext("2d").clearRect(0,0,c.width,c.height);
@@ -46,11 +46,16 @@ const R1Live=(()=>{
  async function poll(){
   if(!id||busy)return;busy=true;
   try{
-   const r=await fetch("/api/live/"+id,{cache:"no-store"}),d=await r.json();
+   const r=await fetch("/api/live/"+id,{cache:"no-store"});let d=await r.json();
    if(!r.ok)throw Error(d.error||"实时数据读取失败");
    $("live").hidden=false;$("liveStatus").textContent=label(d.status);
    if(d.available){
-    if(d.step>=lastStep){draw(d);lastStep=d.step;}
+    if(!cachedMap||cachedSeed!==d.episode_seed){
+     const mr=await fetch("/api/live/"+id+"?map=1",{cache:"no-store"}),md=await mr.json();
+     if(!mr.ok)throw Error(md.error||"道路几何读取失败");
+     if(md.available){cachedMap=md.map;cachedSeed=md.episode_seed;d=md;}
+    }
+    if(cachedMap&&cachedSeed===d.episode_seed&&d.step>=lastStep){d.map=cachedMap;draw(d);lastStep=d.step;}
    }else $("liveNote").textContent=d.reason==="waiting"?"等待真实 MetaDrive 首帧；未使用模拟动画。":"实时数据暂不可用。";
    if(["complete","failed","cancelled"].includes(d.status)){clearInterval(timer);timer=null;}
   }catch(e){$("liveStatus").textContent="实时连接中断";$("liveNote").textContent=e.message;}
