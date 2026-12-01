@@ -81,7 +81,10 @@ Studio 已有本地浏览器工作台、独立仿真 worker、环境自检、固
 - [x] 原始 P1 归档兼容性审计通过（run 46646035045）；没有重新运行历史仿真，原始归档哈希和轨迹回放完整性通过。
 - [x] 修复模型物化脚本：按冻结归档 ID/SHA256 提取三条谱系 DAgger checkpoint，并执行 `check_comparison_models`；修复后的流水线已证明 9 个 R1 anchor 与 3 个 DAgger 对照权重全部通过校验。
 - [x] 原始 P1 归档兼容性审计在 run 46646035045 中通过。
-- [ ] P3 ZIP 构建第二轮发现 workflow 断言把 `index.html` 误认为包根文件；实际产品目录为 `AutoDrive_R1_Studio/web/index.html`。已修正打包路径断言，等待第三轮构建及 SHA-256 验收。
+- [x] P3 独立产品 ZIP 构建通过（run 46647881771）：模型物化（9 个 R1 anchor + 3 个 DAgger 对照）、真实 MetaDrive + Chromium、原始 P1 归档审计、ZIP CRC 与产品入口/Windows 启动脚本清单检查全部通过。
+- [x] 产品包：`AutoDrive_R1_Studio_P3.zip`，SHA-256 `3c1b569db89294b425f51287cbf02d74fbb008bb60c9b3e1aa2e493a3a783eb5`；GitHub Actions artifact ID `15489695385`。
+- [x] 浏览器/历史兼容性证据 artifact ID `15489830226`；真实浏览器观察到 89 个不同 live step，设备动态运行中切换和历史回放通过。
+- [ ] 原生 Windows MetaDrive 实机验收和真人试用仍未完成（Issue #65）。
 - [ ] 原有 P1/P2/四方法对比/导出完整回归尚未执行。
 - [x] 新增 `install_studio.ps1` / `start_studio.ps1`，提供 Windows 原生 PowerShell 安装/启动入口；安装时校验冻结源码、MetaDrive wheel/assets、R1 与 DAgger 模型哈希。
 - [x] Windows runner PowerShell AST 语法检查通过（run 46647881609）；这仅证明脚本可解析，不代表原生 Windows MetaDrive 实机 PASS。
