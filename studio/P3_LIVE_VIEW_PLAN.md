@@ -88,7 +88,12 @@ Studio 已有本地浏览器工作台、独立仿真 worker、环境自检、固
 - [ ] 原有 P1/P2/四方法对比/导出完整回归尚未执行。
 - [x] 新增 `install_studio.ps1` / `start_studio.ps1`，提供 Windows 原生 PowerShell 安装/启动入口；安装时校验冻结源码、MetaDrive wheel/assets、R1 与 DAgger 模型哈希。
 - [x] Windows 安装统一迁移到 Astral uv 管理 Python 3.11、venv 和依赖；MetaDrive wheel 不使用不存在的 `uv pip download` 子命令，改为读取 PyPI 版本元数据、核对 PyPI digest 与冻结 SHA-256 后下载，再由 `uv pip install` 安装。
-- [ ] 修复 uv wheel 下载流程的 Windows PowerShell 合同 CI（run 46659698386）待完成；新产品 ZIP 待该 CI 和完整 P3 构建通过后发布。
+- [x] uv wheel 下载流程修复：不再调用不存在的 `uv pip download`，改为通过 PyPI JSON 获取固定 wheel URL，校验 PyPI digest 和冻结 SHA-256 后下载。
+- [x] MetaDrive assets 校验修复：临时 `verify_assets.py` 显式接收冻结引擎目录并加入 `sys.path`，解决 Windows `ModuleNotFoundError: No module named 'src'`。
+- [x] Windows/Linux 合同 CI 通过（run 46667717180）；P1 CI 通过（run 46667717268）。
+- [x] 完整 P3 集成与产品 ZIP 构建通过（run 46667717398），包含真实 MetaDrive + Chromium、P1 归档审计、ZIP CRC 与 PowerShell 安装脚本文件清单。
+- [x] 最新产品 ZIP：`AutoDrive_R1_Studio_P3.zip`，SHA-256 `a5aa83ba50932835aefe58a6d52d05777ba272529d0386d1862fc73dc0360b19`，Artifact ID `15499152043`。
+- [ ] 原生 Windows MetaDrive 实机安装、运行与真人验收仍待用户机器验证（Issue #65）。
 - [x] Windows runner PowerShell AST 语法检查通过（run 46647881609）；这仅证明脚本可解析，不代表原生 Windows MetaDrive 实机 PASS。
 - [ ] 原生 Windows MetaDrive 实机验收和真人试用尚未完成。
 
