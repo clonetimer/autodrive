@@ -8,7 +8,7 @@ from __future__ import annotations
 import json,math
 from pathlib import Path
 from contract import require,read,write,sha,verify_report,SOURCE_COMMIT,SOURCE_TREE
-from live import LIVE_FILE,LIVE_SCHEMA,MAX_TRAIL
+from live import LIVE_FILE,LIVE_MAP_FILE,LIVE_SCHEMA,MAX_TRAIL
 
 SCENE_FILE="scene_record.json"
 SCENE_MARKER="scene.complete.json"
@@ -149,13 +149,16 @@ class SceneRecorder:
         live={"schema":LIVE_SCHEMA,"run_id":self.run_id,"source_commit":SOURCE_COMMIT,"source_tree":SOURCE_TREE,
               "backend":"metadrive","status":"complete" if final else "running",
               "episode_seed":self.current["seed"],"step":frame["step"],"time":frame["time"],
-              "map":self.current["map"],"latest":frame,"trail":trail,
+              "map_file":LIVE_MAP_FILE,"latest":frame,"trail":trail,
               "events":{k:frame.get(k,False) for k in ("collision","out_of_road","success","terminated","truncated")}}
         write(self.folder/LIVE_FILE,live)
     def reset(self,*,seed=None,options=None):
         require(seed in self.req["profile"]["seeds"] and seed not in [e["seed"] for e in self.episodes],"unexpected recorder seed")
         result=self.world.reset(seed=seed,options=options)
         self.current={"seed":seed,"map":capture_map(self.world),"frames":[]};self.episodes.append(self.current)
+        stale=self.folder/LIVE_FILE
+        if stale.exists() and not stale.is_symlink():stale.unlink()
+        write(self.folder/LIVE_MAP_FILE,self.current["map"])
         return result
     def step(self,actions):
         result=self.world.step(actions)
