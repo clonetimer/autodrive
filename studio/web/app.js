@@ -30,7 +30,9 @@ function detail(d){
  $("resultContext").textContent=d.kind==="doctor"?"当前记录：环境自检":(d.kind==="compare"?"当前记录：四种算法对比 · ":"当前记录：R1 v4.2 · ")+d.lineage+" · "+(state.profiles[d.scene]?.title||d.scene)+" · "+(state.profiles[d.scene]?.seeds.join(" / ")||"");$("log").textContent=d.log_tail||"暂无日志";if(d.error)msg(d.error);
  const m=d.kind==="run"&&d.status==="complete"?d.result.metrics:null;
  const cmp=d.kind==="compare"&&d.status==="complete"?d.result:null;
- if(m)R1Replay.load(d.id);else R1Replay.clear();
+ if(m){R1Live.clear();R1Replay.load(d.id);}
+ else if(d.kind==="run"&&d.status==="running"){R1Replay.clear();R1Live.start(d.id);}
+ else{R1Live.clear();R1Replay.clear();}
  $("summaryMetrics").hidden=d.kind==="compare";$("comparison").hidden=!cmp;if(cmp)renderComparison(cmp);
  $("success").textContent=pct(m?.success_rate);$("collision").textContent=pct(m?.collision_rate);$("offroad").textContent=pct(m?.out_of_road_rate);$("completion").textContent=pct(m?.mean_route_completion);
  $("episodes").hidden=!m;$("empty").hidden=!!m||!!cmp;
