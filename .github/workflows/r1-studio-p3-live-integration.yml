@@ -8,6 +8,9 @@ on:
       - 'studio/test_live_browser.py'
       - 'studio/fetch_models_ci.py'
       - 'studio/package_studio.py'
+      - 'studio/install_studio.ps1'
+      - 'studio/start_studio.ps1'
+      - 'studio/README.md'
       - 'studio/audit_p1_replay.py'
       - 'studio/comparison.py'
       - 'studio/comparison_sources.json'
@@ -85,6 +88,8 @@ jobs:
               assert "AutoDrive_R1_Studio/web/index.html" in names
               assert "AutoDrive_R1_Studio/web/live.js" in names
               assert "AutoDrive_R1_Studio/web/style.css" in names
+              assert "AutoDrive_R1_Studio/install_studio.ps1" in names
+              assert "AutoDrive_R1_Studio/start_studio.ps1" in names
           print("package_sha256",hashlib.sha256(p.read_bytes()).hexdigest())
           PY
       - uses: actions/upload-artifact@v4
