@@ -25,6 +25,8 @@ def main():
             page=browser.new_page(viewport={"width":1440,"height":1000})
             errors=[];page.on("pageerror",lambda e:errors.append(str(e)))
             page.goto(url,wait_until="domcontentloaded")
+            live_asset=page.request.get(url+"/live.js")
+            require(live_asset.status==200 and "R1Live" in live_asset.text(),"live browser module is not served")
             require(page.locator("#vehicleOverview").is_visible(),"persistent vehicle equipment overview missing")
             require(page.locator(".catalog-device").count()>=5,"equipment catalog illustrations missing")
             page.locator("#doctor").click()
