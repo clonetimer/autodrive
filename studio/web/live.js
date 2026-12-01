@@ -14,10 +14,11 @@ const R1Live=(()=>{
   const canvas=$("liveCanvas"),c=canvas.getContext("2d"),w=canvas.width,h=canvas.height;
   c.clearRect(0,0,w,h);c.fillStyle="#e9eef0";c.fillRect(0,0,w,h);
   const features=d.map.features,ego=d.latest.ego;
-  const all=features.flatMap(g=>g.polygon||g.polyline||[]);
-  let xmin,xmax,ymin,ymax;
-  if(all.length){xmin=Math.min(...all.map(p=>p[0]));xmax=Math.max(...all.map(p=>p[0]));ymin=Math.min(...all.map(p=>p[1]));ymax=Math.max(...all.map(p=>p[1]));}
-  else{xmin=ego.x-50;xmax=ego.x+50;ymin=ego.y-30;ymax=ego.y+30;}
+  let xmin=Infinity,xmax=-Infinity,ymin=Infinity,ymax=-Infinity;
+  for(const g of features){for(const p of (g.polygon||g.polyline||[])){
+   xmin=Math.min(xmin,p[0]);xmax=Math.max(xmax,p[0]);ymin=Math.min(ymin,p[1]);ymax=Math.max(ymax,p[1]);
+  }}
+  if(!Number.isFinite(xmin)){xmin=ego.x-50;xmax=ego.x+50;ymin=ego.y-30;ymax=ego.y+30;}
   const spanX=Math.max(1,xmax-xmin),spanY=Math.max(1,ymax-ymin);
   const follow=$("liveCamera")?.value==="follow";
   const scale=follow?Math.min(w/100,h/58):Math.min((w-40)/spanX,(h-40)/spanY);
