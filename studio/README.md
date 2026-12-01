@@ -1,6 +1,12 @@
 # AutoDrive R1 Studio · 产品化 R1 / P1
 仅限仿真、科研、教学；禁止实车控制。冻结 mixed300 v4.2 未通过正式性能晋升门槛。本工作台不重新训练模型。
 
+## Windows 原生 PowerShell（新增，待实机验收）
+1. 安装 Git for Windows、Python 3.11 x64（包含 py.exe）及 Microsoft Visual C++ 运行库；需要可访问 GitHub、PyPI 和 PyTorch CPU wheel 源的网络。
+2. 在解压后的 `studio` 目录运行 `powershell -ExecutionPolicy Bypass -File .\\install_studio.ps1`。脚本会独立 checkout 冻结引擎、创建 `.venv`、安装 MetaDrive 0.4.3 / CPU PyTorch / 依赖、校验 wheel 与 assets SHA-256，并校验 R1 和 DAgger 权重。
+3. 运行 `powershell -ExecutionPolicy Bypass -File .\\start_studio.ps1`，在浏览器打开终端显示的 127.0.0.1 地址，点击环境自检。
+4. Windows PowerShell 启动脚本和安装脚本已加入语法 CI；这不等同于原生 Windows MetaDrive 实机通过。原生安装、Panda3D/VC++ 运行库、仿真、实时视图和导出仍需在真实 Windows 10/11 机器完成 Issue #65 验收。
+
 ## Linux / WSL2
 1. 准备 Git、Python 3.11、网络，解压 Studio 包（或将 Research Kit 的 models/ 复制到 studio/）。
 2. 执行 `bash install_studio.sh`。单独克隆并 checkout 冻结引擎、安装依赖和 MetaDrive assets。需要联网，不含 wheelhouse/assets。
@@ -28,7 +34,7 @@ Windows/Linux stdlib 合同测试不是 Windows 原生真实 MetaDrive 验收。
 
 仿真完成后自动切换至已验收的完整历史回放；旧 P1/P2 记录继续按原方式回放，不补造实时帧。取消、失败或超时任务不作为完整记录。
 
-P3 当前代码已接入开发分支；Windows/Linux 合同测试已通过。真实 MetaDrive 0.4.3 + Chromium 浏览器集成仍在验收中，尚不能据此宣称用户机器上的实时体验已通过。原生 Windows MetaDrive 实机和真人试用另行验收。
+P3 当前代码已接入开发分支。真实 MetaDrive 0.4.3 + Chromium 浏览器集成已通过：浏览器观察到 87 个不同 live step，运行中切换设备动态、设备状态更新、移动端设备视图和完成后历史回放通过，JavaScript errors = []。Windows/Linux 合同测试通过。新增 Windows PowerShell 安装与启动脚本，但原生 Windows MetaDrive 实机和真人试用仍需另行验收（Issue #65）。
 
 ## P2 失败回放与历史上下文修正
 
