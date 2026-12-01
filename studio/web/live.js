@@ -2,10 +2,17 @@
 const R1Live=(()=>{
  const $=id=>document.getElementById(id);
  let id=null,timer=null,busy=false,lastStep=0,cachedMap=null,cachedSeed=null;
+ let activeView="road";
+ function selectView(view){
+  activeView=view;
+  $("liveRoadPanel").hidden=view!=="road";$("liveEquipmentPanel").hidden=view!=="equipment";
+  $("liveRoadTab").setAttribute("aria-pressed",String(view==="road"));
+  $("liveEquipmentTab").setAttribute("aria-pressed",String(view==="equipment"));
+ }
  function clear(){
   if(timer!==null)clearInterval(timer);
   timer=null;id=null;busy=false;lastStep=0;cachedMap=null;cachedSeed=null;
-  $("live").hidden=true;$("liveTelemetry").replaceChildren();
+  $("live").hidden=true;$("liveTelemetry").replaceChildren();selectView("road");
   $("liveStatus").textContent="等待实时帧";$("liveNote").textContent="只读观测 · 运行中数据来自真实 MetaDrive";
   const c=$("liveCanvas");c.getContext("2d").clearRect(0,0,c.width,c.height);
  }
@@ -36,6 +43,7 @@ const R1Live=(()=>{
   for(const v of d.latest.traffic)car(v,false);car(ego,true);
   c.fillStyle="#fff";c.fillRect(8,8,270,28);c.font="14px system-ui";c.fillStyle="#314957";c.fillText("真实 MetaDrive · "+(follow?"跟随自车":"全局道路"),16,27);
   $("liveCanvas").dataset.step=String(d.step);$("liveCanvas").dataset.runId=d.run_id;
+  updateEquipment(d);
   const root=$("liveTelemetry");root.replaceChildren();
   const f=d.latest,items=[["场景种子",d.episode_seed],["仿真步",d.step],["仿真时间",f.time.toFixed(1)+" s"],["车速",f.speed.toFixed(2)+" m/s"],["车道偏移",Number.isFinite(f.lane_offset)?f.lane_offset.toFixed(2)+" m":"—"],["路线完成度",Number.isFinite(f.route_completion)?(100*f.route_completion).toFixed(1)+"%":"—"],["转向",f.action[0].toFixed(3)],["纵向指令",f.action[1].toFixed(3)],["交通车辆",f.traffic.length]];
   for(const [a,b] of items){const box=document.createElement("div"),k=document.createElement("span"),v=document.createElement("strong");k.textContent=a;v.textContent=String(b);box.append(k,v);root.append(box);}
@@ -66,11 +74,31 @@ const R1Live=(()=>{
   clear();id=runId;$("live").hidden=false;
   timer=setInterval(poll,400);poll();
  }
+ function updateEquipment(d){
+  const f=d.latest,steering=f.action[0],longitudinal=f.action[1],speed=f.ego.speed;
+  const steerDeg=steering*28;
+  for(const [id,x,y] of [["wheelFL",340,191],["wheelFR",560,191]]){
+   const wheel=$(id);wheel.setAttribute("transform",`rotate(${steerDeg.toFixed(2)} ${x} ${y})`);
+  }
+  $("steeringLinkage").setAttribute("transform",`rotate(${(steering*9).toFixed(2)} 450 188)`);
+  const wheelRadius=.32,wheelRate=speed/wheelRadius,phase=(wheelRate*f.time*180/Math.PI)%360;
+  const spin=$("deviceWheelValue");spin.textContent=`${wheelRate.toFixed(2)} rad/s · 运动学映射`;
+  spin.style.setProperty("--wheel-phase",phase+"deg");
+  $("deviceBodyValue").textContent=`${f.ego.length.toFixed(2)} × ${f.ego.width.toFixed(2)} m · ${speed.toFixed(2)} m/s`;
+  $("deviceSteeringValue").textContent=`action = ${steering.toFixed(3)} · 示意转角 ${steerDeg.toFixed(1)}°`;
+  $("deviceLongitudinalValue").textContent=`action = ${longitudinal.toFixed(3)}`;
+  $("deviceTrafficValue").textContent=`${f.traffic.length} 辆活动交通车辆 · 路线点 ${f.route.length}`;
+  $("equipmentStep").textContent=`step ${d.step} · ${f.time.toFixed(1)} s`;
+  $("vehicleEquipmentSvg").dataset.step=String(d.step);
+  $("vehicleEquipmentSvg").dataset.runId=d.run_id;
+ }
  window.addEventListener("DOMContentLoaded",()=>{
+  $("liveRoadTab").onclick=()=>selectView("road");
+  $("liveEquipmentTab").onclick=()=>selectView("equipment");
   const s=document.createElement("select");s.id="liveCamera";s.setAttribute("aria-label","实时视角");
   for(const [v,t] of [["follow","跟随自车"],["overview","全局道路"]]){const o=document.createElement("option");o.value=v;o.textContent=t;s.append(o);}
   $("live").querySelector(".replay-head").append(s);
   s.onchange=()=>{if(id)poll();};
  });
- return {start,clear};
+ return {start,clear,selectView};
 })();
