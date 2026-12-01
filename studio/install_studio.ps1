@@ -48,10 +48,15 @@ if (-not (Test-Path $VenvPython)) { throw "uv environment is missing .venv\Scrip
 $Tmp = Join-Path $env:TEMP ("autodrive-studio-" + [guid]::NewGuid().ToString("N"))
 New-Item -ItemType Directory -Path $Tmp | Out-Null
 try {
-    & $Uv pip download --python $VenvPython --no-deps --dest $Tmp metadrive-simulator==0.4.3
-    if ($LASTEXITCODE -ne 0) { throw "uv failed to download MetaDrive wheel." }
-    $Wheel = Join-Path $Tmp "metadrive_simulator-0.4.3-py3-none-any.whl"
-    if (-not (Test-Path $Wheel)) { throw "Expected MetaDrive 0.4.3 wheel was not downloaded." }
+    # uv manages the interpreter/environment and installs the verified wheel.
+    # uv pip intentionally has no "download" subcommand, so fetch the exact PyPI artifact
+    # from its release metadata, then verify both PyPI's digest and the frozen project digest.
+    $Release = Invoke-RestMethod -Uri "https://pypi.org/pypi/metadrive-simulator/0.4.3/json"
+    $WheelInfo = @($Release.urls | Where-Object { $_.filename -eq "metadrive_simulator-0.4.3-py3-none-any.whl" }) | Select-Object -First 1
+    if (-not $WheelInfo) { throw "MetaDrive 0.4.3 wheel not found in PyPI release metadata." }
+    if ($WheelInfo.digests.sha256.ToLower() -ne $WheelHash) { throw "PyPI MetaDrive wheel digest differs from the frozen expected digest." }
+    $Wheel = Join-Path $Tmp $WheelInfo.filename
+    Invoke-WebRequest -Uri $WheelInfo.url -OutFile $Wheel
     if ((Get-FileHash $Wheel -Algorithm SHA256).Hash.ToLower() -ne $WheelHash) { throw "MetaDrive wheel SHA-256 mismatch." }
 
     & $Uv pip install --python $VenvPython --index-url https://download.pytorch.org/whl/cpu torch==2.5.1
