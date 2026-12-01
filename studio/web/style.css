@@ -68,3 +68,97 @@ a{color:#8fded7}
 .failure-nav strong{color:#b4c8d3}
 #downloads a{color:#8fded7}
 @media(max-width:780px){.vehicle-equipment-catalog{border-top-color:#344956}}
+
+/* R1 Studio UI polish: information architecture and reusable visual tokens. */
+:root{
+ --app-bg:#071522;--surface-1:#0d2030;--surface-2:#112a3b;--surface-3:#173447;
+ --line:#2c485b;--line-strong:#456579;--text:#e7f0f4;--muted:#9eb3bf;
+ --accent:#43c6b7;--accent-strong:#087b72;--success:#55c99a;--warning:#e7b96f;--danger:#e47f7f;
+ --radius-sm:7px;--radius-md:11px;--radius-lg:15px;--space-1:6px;--space-2:10px;--space-3:16px;--space-4:22px;
+ color:var(--text);background:var(--app-bg)
+}
+body{background:var(--app-bg);color:var(--text);line-height:1.5}
+header{position:sticky;top:0;z-index:30;min-height:62px;padding:12px max(24px,calc((100vw - 1320px)/2));background:rgba(9,27,41,.96);border-bottom:1px solid var(--line);backdrop-filter:blur(12px)}
+.brand{font-size:20px;letter-spacing:.01em}.brand strong{color:var(--accent)}
+header span{color:var(--muted);font-size:12px}
+.studio-nav{position:sticky;top:62px;z-index:25;display:flex;gap:6px;padding:9px max(24px,calc((100vw - 1320px)/2));background:rgba(11,31,46,.96);border-bottom:1px solid var(--line);backdrop-filter:blur(12px)}
+.studio-nav button{border:1px solid transparent;border-radius:8px;padding:8px 16px;background:transparent;color:var(--muted);font-size:13px;font-weight:600}
+.studio-nav button:hover{background:var(--surface-2);color:var(--text)}
+.studio-nav button[aria-current="page"]{background:#123c46;border-color:#26756f;color:#b8fff0;box-shadow:inset 0 -2px 0 var(--accent)}
+main{max-width:1320px;margin:24px auto;padding:0 24px}
+.intro{align-items:flex-end;margin:8px 0 18px}.intro h1{font-size:25px;letter-spacing:-.02em}.intro p{margin:6px 0 0;color:var(--muted)}
+.layout{grid-template-columns:300px minmax(0,1fr);gap:18px;align-items:start}
+aside,.results,.history,.vehicle-overview{background:var(--surface-1);border:1px solid var(--line);border-radius:var(--radius-md);box-shadow:0 8px 24px rgba(0,0,0,.12)}
+.layout>aside{position:sticky;top:132px}
+aside,.results,.history{padding:20px}
+h2{font-size:16px;letter-spacing:.01em}
+label{font-size:13px;color:#c4d5dd}
+select,button{border-radius:8px;border-color:var(--line-strong);background:var(--surface-2);color:var(--text)}
+select{min-height:40px}
+button{transition:background .15s ease,border-color .15s ease,transform .15s ease}
+button:not(:disabled):active{transform:translateY(1px)}
+button:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.primary{background:var(--accent-strong);border-color:var(--accent-strong);font-weight:650}
+.primary:hover:not(:disabled){background:#0b9488}
+.profile{padding:12px;margin-top:12px;background:var(--surface-2);border:1px solid var(--line);border-radius:8px;color:#b5c9d3}
+.metrics{gap:12px}.metrics div{min-height:88px;background:var(--surface-2);border-color:var(--line);border-radius:9px;padding:14px}
+.metrics strong{font-size:26px;color:var(--text)}
+.result-context{background:#102f3d;border-color:#2c5c67;color:#c5f4ed;border-radius:8px}
+.empty{min-height:190px;border:1px dashed var(--line-strong);border-radius:9px;background:#0a1b29;color:var(--muted)}
+table{font-size:13px}th{color:#9fb7c3;font-weight:650}td{color:#d5e3e9}
+.tag,#status{border-radius:999px;background:var(--surface-2);border-color:var(--line-strong);color:#c9dce4}
+.history{margin-top:18px}.history-row{padding:13px 4px;border-color:var(--line)}
+.history-row button{border-radius:7px}
+#notice{border-radius:9px;background:#38262a;border-color:#75434b;color:#ffd9d9}
+#downloads a{display:inline-flex;align-items:center;padding:8px 11px;border:1px solid var(--line-strong);border-radius:8px;background:var(--surface-2);color:#a9eee3;text-decoration:none}
+#downloads a:hover{background:var(--surface-3);border-color:var(--accent)}
+details{padding-top:10px;border-top:1px solid var(--line)}
+footer{border-top:1px solid var(--line);padding-top:14px;color:#8fa6b3}
+.vehicle-overview{margin-top:18px;overflow:hidden}
+.vehicle-overview-head{background:var(--surface-2);border-color:var(--line)}
+.vehicle-equipment-catalog{background:var(--surface-1);border-color:var(--line)}
+.catalog-device{border-color:var(--line);border-radius:8px}
+#live,#replay{border-top-color:var(--line)}
+#liveCanvas,.replay-grid canvas{border-color:var(--line);border-radius:10px}
+.telemetry div{background:var(--surface-2);border-color:var(--line);border-radius:8px;padding:10px}
+.telemetry span{color:var(--muted)}.telemetry strong{color:var(--text)}
+.live-view-tabs{padding:5px;background:var(--surface-2);border:1px solid var(--line);border-radius:10px;width:max-content}
+.live-view-tabs button{border-radius:7px}
+.live-equipment-stage,.live-device-inspector{border-radius:10px}
+.live-device-card{border-color:var(--line);border-radius:9px;background:var(--surface-2)}
+/* Navigation keeps each workflow focused; no duplicate long-page dashboard. */
+body[data-page="workspace"] #live,body[data-page="workspace"] #replay,
+body[data-page="workspace"] #comparison{display:none!important}
+body[data-page="workspace"] .history{display:none}
+body[data-page="workspace"] #vehicleOverview{display:block}
+body[data-page="live"] .intro,body[data-page="live"] .layout>aside,
+body[data-page="live"] #summaryMetrics,body[data-page="live"] #episodes,
+body[data-page="live"] #comparison,body[data-page="live"] #empty,
+body[data-page="live"] #downloads,body[data-page="live"] #logs,
+body[data-page="live"] #vehicleOverview,body[data-page="live"] .history{display:none!important}
+body[data-page="live"] .layout{display:block}
+body[data-page="live"] .results{padding:18px}
+body[data-page="live"] #live,body[data-page="live"] #replay{display:block}
+body[data-page="results"] .intro,body[data-page="results"] .layout>aside,
+body[data-page="results"] #live,body[data-page="results"] #replay,
+body[data-page="results"] #vehicleOverview,body[data-page="results"] .history{display:none!important}
+body[data-page="results"] .layout{display:block}
+body[data-page="results"] #summaryMetrics,body[data-page="results"] #episodes,
+body[data-page="results"] #comparison,body[data-page="results"] #downloads,
+body[data-page="results"] #logs{display:block}
+body[data-page="history"] .intro,body[data-page="history"] .layout>aside,
+body[data-page="history"] #summaryMetrics,body[data-page="history"] #episodes,
+body[data-page="history"] #comparison,body[data-page="history"] #live,
+body[data-page="history"] #replay,body[data-page="history"] #vehicleOverview,
+body[data-page="history"] #empty,body[data-page="history"] #downloads,
+body[data-page="history"] #logs{display:none!important}
+body[data-page="history"] .layout{display:block}
+body[data-page="history"] .results{display:none}
+body[data-page="history"] .history{display:block;margin-top:4px}
+@media(max-width:780px){
+ header{top:0;padding:12px 16px}.studio-nav{top:60px;padding:8px 12px;overflow-x:auto}
+ .studio-nav button{flex:1;white-space:nowrap;padding:8px 10px}
+ main{padding:0 14px;margin:18px auto}.layout{grid-template-columns:1fr}
+ .layout>aside{position:static}.intro h1{font-size:22px}
+}
+@media(min-width:781px) and (max-width:1100px){.layout{grid-template-columns:270px minmax(0,1fr)}main{padding:0 18px}}
