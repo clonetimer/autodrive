@@ -56,4 +56,34 @@
 </div>
 </div>
 </section><section id="replay" hidden aria-label="驾驶回放"><div class="replay-head"><h3>驾驶轨迹回放</h3><select id="replaySeed" aria-label="选择回合"></select></div><p id="sceneNote" class="replay-note">真实仿真记录 · 非实时画面</p><div class="replay-grid"><div><div id="sceneView" class="scene-view" hidden><label for="cameraMode">视角</label><select id="cameraMode"><option value="follow">跟随自车</option><option value="overview">全局道路</option></select><span id="trafficCount"></span></div><canvas id="egoCanvas" width="900" height="520" aria-label="实际驾驶场景或自车轨迹"></canvas><p id="replayLegend" class="replay-note">灰线：完整轨迹 · 蓝线：已回放部分 · 方块：当前自车</p></div><div><canvas id="speedCanvas" width="460" height="245" aria-label="车速随时间变化"></canvas><canvas id="controlCanvas" width="460" height="180" aria-label="归一化转向和纵向指令"></canvas></div></div><div class="failure-nav"><strong id="failureSummary">—</strong><button id="failureBefore" disabled>失败前 4 秒</button><button id="failureJump" disabled>定位失败</button></div><div class="replay-controls"><button id="replayPlay">播放</button><button id="replayReset">回到起点</button><input id="replaySlider" type="range" min="0" max="0" value="0" aria-label="回放时间"><span id="replayTime">—</span></div><div id="replayTelemetry" class="telemetry" aria-live="off"></div><p id="replayEvent" class="replay-note" role="status"></p></section><div id="downloads"></div><details id="logs"><summary>运行日志</summary><pre id="log"></pre></details></section></div>
+<section id="vehicleOverview" class="vehicle-overview">
+<div class="vehicle-overview-head"><div><small>车辆结构 / 设备目录</small><h2>车辆数字样机</h2></div><span class="tag">结构示意 · 非 CAD</span></div>
+<div class="vehicle-overview-grid">
+<div class="vehicle-overview-stage">
+<svg viewBox="0 0 760 340" role="img" aria-label="车辆俯视结构示意，标出车身、转向、车轮、动力与感知设备位置">
+<defs><linearGradient id="overviewCar" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7895a5"/><stop offset="1" stop-color="#314f61"/></linearGradient><pattern id="overviewGrid" width="28" height="28" patternUnits="userSpaceOnUse"><path d="M28 0H0V28" fill="none" stroke="#294354" stroke-width="1"/></pattern></defs>
+<rect width="760" height="340" fill="#091b29"/><rect width="760" height="340" fill="url(#overviewGrid)"/>
+<path d="M380 40C330 40 305 74 298 119L280 245Q280 292 330 302H430Q480 292 480 245L462 119C455 74 430 40 380 40Z" fill="url(#overviewCar)" stroke="#c6dbe4" stroke-width="4"/>
+<path d="M380 62C344 62 326 88 321 126H439C434 88 416 62 380 62Z" fill="#173b50" stroke="#92aebb" stroke-width="2"/>
+<path d="M321 143H439L451 223H309Z" fill="#24495f" stroke="#91aebd" stroke-width="2"/>
+<rect x="344" y="156" width="72" height="46" rx="8" fill="#177d82" stroke="#8de3d9" stroke-width="2"/>
+<path d="M295 111H465" stroke="#65d6c9" stroke-width="6" stroke-linecap="round"/>
+<g fill="#18232c" stroke="#9bb2bd" stroke-width="2"><rect x="275" y="93" width="32" height="66" rx="8"/><rect x="453" y="93" width="32" height="66" rx="8"/><rect x="275" y="221" width="32" height="66" rx="8"/><rect x="453" y="221" width="32" height="66" rx="8"/></g>
+<g fill="#e6bd78" stroke="#fff0c7" stroke-width="2"><circle cx="380" cy="46" r="9"/><circle cx="380" cy="290" r="8"/></g>
+<g stroke="#8ce1d8" stroke-width="2" fill="none"><path d="M275 112H95L55 80"/><path d="M465 110H655L700 75"/><path d="M380 180H140L95 230"/><path d="M380 290H650L700 275"/></g>
+<g fill="#d8e9ef" font-size="14"><text x="24" y="66">前轮 / 转向</text><text x="625" y="58">车身 / 底盘</text><text x="24" y="250">动力控制</text><text x="625" y="300">传感器安装位</text></g>
+</svg>
+<p>当前数字样机用于定位设备与解释可观测量；仿真中的实际位置、朝向、速度和控制指令以 MetaDrive 遥测为准。</p>
+</div>
+<aside class="vehicle-equipment-catalog">
+<h3>设备与系统</h3>
+<div class="catalog-device"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="14" fill="none" stroke="currentColor" stroke-width="3"/><path d="M20 20L9 11M20 20L31 11M20 20V34" stroke="#65d6c9" stroke-width="3"/></svg><span><strong>转向系统</strong><small>转向策略指令 · 实时动态</small></span></div>
+<div class="catalog-device"><svg viewBox="0 0 40 40" aria-hidden="true"><rect x="6" y="8" width="28" height="24" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 15H28M12 21H25M12 27H29" stroke="#65d6c9" stroke-width="2"/></svg><span><strong>纵向控制</strong><small>纵向 action · 实时动态</small></span></div>
+<div class="catalog-device"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="15" fill="#182b38" stroke="currentColor" stroke-width="2"/><circle cx="20" cy="20" r="8" fill="none" stroke="#e4b56e" stroke-width="2"/><path d="M20 5V35M5 20H35" stroke="#e4b56e" stroke-width="1.5"/></svg><span><strong>车轮 / 轮胎</strong><small>车速映射运动学动画</small></span></div>
+<div class="catalog-device"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M5 12H35M5 20H35M5 28H35" stroke="#829aaa" stroke-width="2" stroke-dasharray="4 3"/><path d="M20 5L26 16H14Z" fill="#65d6c9"/><rect x="15" y="22" width="10" height="12" rx="2" fill="#d9b36e"/></svg><span><strong>道路 / 交通环境</strong><small>真实地图与活动车辆快照</small></span></div>
+<div class="catalog-device unavailable"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="14" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="3 3"/><circle cx="20" cy="20" r="6" fill="none" stroke="#d9b36e" stroke-width="2"/></svg><span><strong>摄像头 / LiDAR / Radar / IMU / GNSS</strong><small>未接入独立传感器遥测</small></span></div>
+<a href="#live" id="overviewLiveHint">开始仿真后查看设备实时动画</a>
+</aside>
+</div>
+</section>
 <section class="history"><h2>历史记录</h2><div id="history">暂无运行记录</div></section><footer>冻结 R1 尚未达到正式性能晋升门槛。禁止实车控制。此处结果不能作为独立测试或安全认证证据。</footer></main></body></html>
