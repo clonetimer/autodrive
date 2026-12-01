@@ -10,6 +10,8 @@ on:
       - 'studio/web/index.html'
       - 'studio/web/app.js'
       - 'studio/web/style.css'
+      - 'studio/install_studio.ps1'
+      - 'studio/start_studio.ps1'
       - '.github/workflows/r1-studio-p3-live.yml'
 permissions:
   contents: read
@@ -31,6 +33,17 @@ jobs:
           python -m unittest discover -s studio -p 'test_contract.py' -v
           python -m unittest discover -s studio -p 'test_scene.py' -v
           python -m unittest discover -s studio -p 'test_live.py' -v
+      - name: Windows PowerShell installer syntax
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $files = @('studio/install_studio.ps1','studio/start_studio.ps1')
+          foreach ($file in $files) {
+            $tokens = $null
+            $errors = $null
+            [System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path $file), [ref]$tokens, [ref]$errors) | Out-Null
+            if ($errors.Count -gt 0) { throw ($errors | Out-String) }
+          }
       - name: Browser script syntax
         shell: bash
         run: |
