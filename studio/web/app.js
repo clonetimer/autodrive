@@ -51,7 +51,7 @@ async function refresh(){
  if(selected)detail(await api("/api/run/"+selected));
  }catch(e){msg(e.message);}finally{refreshing=false;}
 }
-async function submit(path,body){if(busy||!state)return;busy=true;msg("");controls();try{const r=await api(path,body);if(r.id)selected=r.id;}catch(e){msg(e.message);}finally{busy=false;await refresh();}}
+async function submit(path,body){if(busy||!state)return;busy=true;msg("");controls();try{const r=await api(path,body);if(r.id){selected=r.id;if(path==="/api/run")R1Live.start(r.id);}}catch(e){msg(e.message);}finally{busy=false;await refresh();}}
 $("doctor").onclick=()=>submit("/api/doctor",{});
 $("run").onclick=()=>submit("/api/run",{lineage:$("lineage").value,scene:$("scene").value});
 $("compare").onclick=()=>submit("/api/compare",{lineage:$("lineage").value,scene:$("scene").value});
