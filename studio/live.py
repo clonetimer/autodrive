@@ -1,0 +1,44 @@
+"""Bounded, read-only live snapshot contract for the local Studio UI."""
+from pathlib import Path
+import math
+from contract import require,read
+
+LIVE_FILE="live.json"
+LIVE_SCHEMA="r1_studio_live_v1"
+MAX_LIVE_BYTES=4_000_000
+MAX_TRAIL=160
+
+def valid_number(v):
+    return type(v) in (int,float) and math.isfinite(v)
+
+def validate_live(d,run_id):
+    require(isinstance(d,dict) and d.get("schema")==LIVE_SCHEMA,"live schema invalid")
+    require(d.get("run_id")==run_id and d.get("backend")=="metadrive","live provenance mismatch")
+    require(d.get("source_commit") and d.get("source_tree"),"live source missing")
+    require(d.get("status") in ("running","complete","failed","cancelled"),"live status invalid")
+    require(type(d.get("episode_seed")) is int and type(d.get("step")) is int and d["step"]>0,"live step invalid")
+    require(valid_number(d.get("time")) and d["time"]>=0,"live time invalid")
+    m=d.get("map");require(isinstance(m,dict) and isinstance(m.get("features"),list),"live map missing")
+    latest=d.get("latest");require(isinstance(latest,dict),"live frame missing")
+    require(latest.get("step")==d["step"] and latest.get("time")==d["time"],"live frame index mismatch")
+    ego=latest.get("ego");require(isinstance(ego,dict) and ego.get("id")=="agent0","live ego missing")
+    require(all(valid_number(ego.get(k)) for k in ("x","y","yaw","speed","length","width")),"live ego invalid")
+    traffic=latest.get("traffic");require(isinstance(traffic,list) and len(traffic)<=512,"live traffic invalid")
+    require(isinstance(latest.get("route"),list) and len(latest["route"])<=20000,"live route invalid")
+    trail=d.get("trail");require(isinstance(trail,list) and 1<=len(trail)<=MAX_TRAIL,"live trail invalid")
+    steps=[f.get("step") for f in trail]
+    require(all(type(s) is int and s>0 for s in steps) and steps==sorted(set(steps)) and steps[-1]==d["step"],"live trail order invalid")
+    require(d.get("events")=={k:latest.get(k) for k in ("collision","out_of_road","success","terminated","truncated")},"live events mismatch")
+    return d
+
+def read_live(folder,run_id,status):
+    folder=Path(folder)
+    require(not folder.is_symlink(),"live run directory invalid")
+    p=folder/LIVE_FILE
+    if not p.is_file() or p.is_symlink():
+        return {"schema":LIVE_SCHEMA,"run_id":run_id,"status":status,"available":False,"reason":"waiting"}
+    require(p.stat().st_size<=MAX_LIVE_BYTES,"live snapshot too large")
+    d=validate_live(read(p),run_id)
+    d["status"]=status
+    d["available"]=True
+    return d
