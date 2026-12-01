@@ -34,6 +34,7 @@ const R1Live=(()=>{
   function car(v,own){const [x,y]=xy([v.x,v.y]),l=Math.max(5,v.length*scale),b=Math.max(3,v.width*scale);c.save();c.translate(x,y);c.rotate(-v.yaw);c.fillStyle=own?"#168bd0":"#df9844";c.strokeStyle=own?"#d9f2ff":"#6c4a27";c.lineWidth=1.2;c.fillRect(-l/2,-b/2,l,b);c.strokeRect(-l/2,-b/2,l,b);c.fillStyle="#fff";c.fillRect(l*.18,-b*.32,l*.2,b*.64);c.restore();}
   for(const v of d.latest.traffic)car(v,false);car(ego,true);
   c.fillStyle="#fff";c.fillRect(8,8,270,28);c.font="14px system-ui";c.fillStyle="#314957";c.fillText("真实 MetaDrive · "+(follow?"跟随自车":"全局道路"),16,27);
+  $("liveCanvas").dataset.step=String(d.step);$("liveCanvas").dataset.runId=d.run_id;
   const root=$("liveTelemetry");root.replaceChildren();
   const f=d.latest,items=[["场景种子",d.episode_seed],["仿真步",d.step],["仿真时间",f.time.toFixed(1)+" s"],["车速",f.speed.toFixed(2)+" m/s"],["车道偏移",Number.isFinite(f.lane_offset)?f.lane_offset.toFixed(2)+" m":"—"],["路线完成度",Number.isFinite(f.route_completion)?(100*f.route_completion).toFixed(1)+"%":"—"],["转向",f.action[0].toFixed(3)],["纵向指令",f.action[1].toFixed(3)],["交通车辆",f.traffic.length]];
   for(const [a,b] of items){const box=document.createElement("div"),k=document.createElement("span"),v=document.createElement("strong");k.textContent=a;v.textContent=String(b);box.append(k,v);root.append(box);}
