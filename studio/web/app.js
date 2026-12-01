@@ -59,7 +59,22 @@ $("compare").onclick=()=>submit("/api/compare",{lineage:$("lineage").value,scene
 $("stop").onclick=()=>submit("/api/stop",{});
 refresh();setInterval(refresh,1000);
 
-function renderComparison(d){
+
+function setPage(page){
+ const allowed=["workspace","live","results","history"];
+ if(!allowed.includes(page))return;
+ document.body.dataset.page=page;
+ for(const b of document.querySelectorAll("[data-page-target]")){
+  const active=b.dataset.pageTarget===page;
+  b.setAttribute("aria-current",active?"page":"false");
+ }
+ if(page==="live"&&selected)refresh();
+ if(page==="results"&&selected)refresh();
+}
+for(const b of document.querySelectorAll("[data-page-target]")){
+ b.addEventListener("click",()=>setPage(b.dataset.pageTarget));
+}
+\nfunction renderComparison(d){
  $("compareScope").textContent=d.scope;
  const tbody=$("compareTable").querySelector("tbody");tbody.replaceChildren();
  for(const a of d.arms){const r=a.summary,tr=document.createElement("tr");
