@@ -44,6 +44,10 @@ jobs:
             [System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path $file), [ref]$tokens, [ref]$errors) | Out-Null
             if ($errors.Count -gt 0) { throw ($errors | Out-String) }
           }
+          foreach ($file in $files) {
+            $raw = [System.IO.File]::ReadAllBytes((Resolve-Path $file))
+            if ($raw | Where-Object { $_ -gt 127 }) { throw "PowerShell scripts must remain ASCII-safe for Windows PowerShell 5.1: $file" }
+          }
           $installer = Get-Content 'studio/install_studio.ps1' -Raw
           foreach ($required in @('$Uv python install 3.11','$Uv python find 3.11','$Uv venv --python','$Uv pip install --python','$Uv pip check --python','https://pypi.org/pypi/metadrive-simulator/0.4.3/json','Invoke-WebRequest -Uri $WheelInfo.url')) {
             if (-not $installer.Contains($required)) { throw "uv installer contract missing: $required" }
