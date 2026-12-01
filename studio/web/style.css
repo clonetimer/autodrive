@@ -25,3 +25,5 @@
 .live-device-disclaimer{font-size:11px;line-height:1.55;color:#91aab7;margin:4px 0 0}
 @media(max-width:900px){.live-equipment-layout{grid-template-columns:1fr}.live-equipment-stage{min-width:0}.live-device-inspector{display:grid;grid-template-columns:1fr 1fr}.live-device-inspector h4,.live-device-disclaimer{grid-column:1/-1}}
 @media(max-width:560px){.live-device-inspector{grid-template-columns:1fr}.live-device-inspector h4,.live-device-disclaimer{grid-column:auto}.live-view-tabs button{flex:1}}
+
+.live-device-card{min-height:82px}.device-illustration{width:44px;height:44px;flex:0 0 44px;color:#a9c9d6;filter:drop-shadow(0 2px 3px #06131d)}.live-device-card.unavailable .device-illustration{opacity:.55;filter:grayscale(.75)}
