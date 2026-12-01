@@ -28,6 +28,11 @@ class LiveTests(unittest.TestCase):
             write(folder/LIVE_MAP_FILE,recorder.current["map"])
             recorder.publish_live(frame)
             self.assertEqual(read_live(folder,folder.name,"running")["latest"]["action"],[.1,.2])
+    def test_frame_poll_does_not_repeat_map_geometry(self):
+        with tempfile.TemporaryDirectory() as d:
+            p=Path(d);snap=sample();write(p/LIVE_MAP_FILE,snap["map"]);snap.pop("map");write(p/LIVE_FILE,snap)
+            r=read_live(p,"a"*24,"running",include_map=False)
+            self.assertNotIn("map",r);self.assertEqual(r["step"],3)
     def test_wrong_run_source_and_order_rejected(self):
         for mutate in (
             lambda x:x.update(run_id="b"*24),
