@@ -1,0 +1,58 @@
+"""Real MetaDrive + Chromium acceptance for the live Studio view."""
+import argparse,json,subprocess,sys,time
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+from contract import require
+
+def main():
+    p=argparse.ArgumentParser()
+    for k in ("engine","models","workspace","output"):p.add_argument("--"+k,type=Path,required=True)
+    a=p.parse_args();a.output.mkdir(parents=True,exist_ok=True)
+    proc=subprocess.Popen([sys.executable,str(Path(__file__).with_name("studio.py")),"--engine",str(a.engine.resolve()),
+        "--models",str(a.models.resolve()),"--workspace",str(a.workspace.resolve()),"--port","0","--no-browser"],
+        stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+    try:
+        url=proc.stdout.readline().strip();require(url.startswith("http://127.0.0.1:"),"Studio server failed: "+url)
+        with sync_playwright() as pw:
+            browser=pw.chromium.launch(headless=True,args=["--no-sandbox"])
+            page=browser.new_page(viewport={"width":1440,"height":1000})
+            errors=[];page.on("pageerror",lambda e:errors.append(str(e)))
+            page.goto(url,wait_until="domcontentloaded")
+            page.locator("#doctor").click()
+            page.wait_for_function("document.querySelector('#ready').textContent.includes('环境自检通过')",timeout=180000)
+            page.locator("#lineage").select_option("202")
+            page.locator("#scene").select_option("intersection_stress")
+            page.locator("#run").click()
+            page.wait_for_function("!document.querySelector('#live').hidden",timeout=30000)
+            seen=[];last=None;deadline=time.monotonic()+900;live_screenshot=False
+            while time.monotonic()<deadline:
+                status=page.locator("#status").inner_text()
+                raw=page.locator("#liveCanvas").get_attribute("data-step")
+                if raw:
+                    step=int(raw)
+                    if step!=last:seen.append(step);last=step
+                    if not live_screenshot and len(seen)>=2 and not page.locator("#live").is_hidden():
+                        page.screenshot(path=str(a.output/"live_running.png"),full_page=True);live_screenshot=True
+                if status in ("已完成","失败","已停止"):break
+                time.sleep(.15)
+            require(status=="已完成","MetaDrive run did not complete: "+status)
+            require(len(set(seen))>=2,"browser did not observe multiple live MetaDrive steps: "+str(seen))
+            require(live_screenshot,"no screenshot captured during active simulation")
+            page.wait_for_function("!document.querySelector('#replay').hidden",timeout=30000)
+            require(page.locator("#live").is_hidden(),"live view was not cleared on completion")
+            require(page.locator("#sceneView").is_visible(),"completed run did not switch to archived scene replay")
+            require(not errors,"browser JavaScript errors: "+str(errors))
+            page.screenshot(path=str(a.output/"completed_replay.png"),full_page=True)
+            browser.close()
+        result={"schema":"r1_studio_live_browser_acceptance_v1","backend":"metadrive",
+            "live_steps_observed":seen,"distinct_live_steps":len(set(seen)),
+            "live_view_seen_before_completion":True,"completed_history_replay":True,
+            "javascript_errors":errors,"native_windows_simulation":False,"reserved_access":False,"training":False}
+        (a.output/"LIVE_BROWSER_ACCEPTANCE.json").write_text(json.dumps(result,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+        print(json.dumps(result,ensure_ascii=False,indent=2))
+    finally:
+        proc.terminate()
+        try:proc.wait(timeout=10)
+        except subprocess.TimeoutExpired:proc.kill();proc.wait()
+
+if __name__=="__main__":main()
