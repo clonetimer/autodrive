@@ -55,3 +55,61 @@ def diagnose_neighbors(ego: dict, traffic: list[dict], lane_width_m: float) -> d
             "limitations":["lateral bands are not proof of a connected/legal target lane",
                            "TTC is constant-velocity longitudinal projection, not a collision guarantee",
                            "no maneuver recommendation is produced"]}
+
+def _lane_id(lane):
+    value=getattr(lane,"index",None)
+    if value is None:return None
+    if isinstance(value,(tuple,list)):return [str(x) for x in value]
+    return [str(value)]
+
+
+def diagnose_lane_topology(ego, traffic):
+    """Read native MetaDrive reference-lane topology; never infer it from lateral bands."""
+    navigation=getattr(ego,"navigation",None)
+    if navigation is None or not hasattr(navigation,"current_ref_lanes"):
+        return {"schema":"r1_native_lane_topology_v1","status":"unavailable",
+                "reason":"MetaDrive navigation reference lanes are unavailable"}
+    lanes=list(navigation.current_ref_lanes or [])
+    ego_lane=getattr(ego,"lane",None)
+    if not lanes or ego_lane not in lanes:
+        return {"schema":"r1_native_lane_topology_v1","status":"unavailable",
+                "reason":"ego lane is not present in current reference-lane roster"}
+    current_index=lanes.index(ego_lane)
+    next_ref=navigation.next_ref_lanes
+    next_lanes=list(next_ref or [])
+    road_network=getattr(getattr(navigation,"map",None),"road_network",None)
+    def describe(lane,idx):
+        connected=[]
+        if next_ref is None:
+            connection_known=True
+            connected_to_next=None
+        else:
+            connection_known=road_network is not None and hasattr(road_network,"has_connection")
+            if connection_known:
+                for nxt in next_lanes:
+                    try:
+                        linked=bool(lane.is_previous_lane_of(nxt) or road_network.has_connection(lane.index,nxt.index))
+                    except (AttributeError,TypeError,ValueError):
+                        linked=False
+                    if linked:connected.append(_lane_id(nxt))
+                connected_to_next=bool(connected)
+            else:
+                connected_to_next=None
+        assigned=[v for v in traffic if getattr(v,"lane",None) is lane]
+        lane_id=_lane_id(lane)
+        return {"reference_order_index":idx,"lane_id":lane_id,
+                "lane_index":lane_id[-1] if lane_id else None,
+                "connected_next_lane_ids":connected,"connected_to_next_route":connected_to_next,
+                "connectivity_known":connection_known,
+                "assigned_vehicle_count":len(assigned),
+                "assigned_vehicle_ids":[str(getattr(v,"id","")) for v in assigned]}
+    left=describe(lanes[current_index-1],current_index-1) if current_index>0 else None
+    right=describe(lanes[current_index+1],current_index+1) if current_index+1<len(lanes) else None
+    current=describe(ego_lane,current_index)
+    return {"schema":"r1_native_lane_topology_v1","status":"available",
+            "ordering_source":"MetaDrive IDMPolicy: current_ref_lanes index-1 is left; index+1 is right",
+            "current_lane":current,"current_ref_lane_count":len(lanes),
+            "left":left,"right":right,"next_ref_lane_ids":[_lane_id(x) for x in next_lanes],
+            "route_end":next_ref is None,
+            "limitations":["topology describes simulator route lanes, not a legal road-traffic certification",
+                           "connectivity is unknown when MetaDrive road-network API is unavailable"]}
