@@ -53,6 +53,8 @@ def main():
             expect(page.locator("#sceneView")).to_be_visible(timeout=15000)
             expect(page.locator("#replaySeed option")).to_have_count(1)
             page.locator("#replaySeed").select_option("58000")
+            expect(page.locator("#laneGapDiagnostics")).to_be_visible()
+            expect(page.locator("#laneGapValues .lane-gap-card")).to_have_count(2)
             custom_provenance=page.locator("#experimentProvenance").inner_text()
             require("exploratory_noncanonical" in custom_provenance and "7.5" in custom_provenance and "0.12" in custom_provenance and "100" in custom_provenance,
                     "custom replay provenance lost its exploratory label or resolved parameters")
