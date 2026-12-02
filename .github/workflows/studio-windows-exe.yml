@@ -54,8 +54,9 @@ jobs:
           if ($p.ExitCode -ne 0) { throw 'Installed runtime check failed' }
           $python = Join-Path $target 'AutoDrive_R1_Studio/.venv/Scripts/python.exe'
           $engine = Join-Path $target 'r1_engine'
-          $models = Join-Path $target 'AutoDrive_R1_Studio/models'
-          & $python studio/smoke_http.py --engine $engine --models $models --workspace (Join-Path $target 'studio_runs') --receipt (Join-Path $env:RUNNER_TEMP 'windows-meta-drive-smoke.json')
+          $studioPayload = Join-Path $target 'AutoDrive_R1_Studio'
+          $models = Join-Path $studioPayload 'models'
+          & $python (Join-Path $studioPayload 'smoke_http.py') --engine $engine --models $models --workspace (Join-Path $target 'studio_runs') --receipt (Join-Path $env:RUNNER_TEMP 'windows-meta-drive-smoke.json')
           if ($LASTEXITCODE -ne 0) { throw 'Real Windows MetaDrive HTTP smoke failed' }
       - name: Verify installer checksum
         shell: pwsh
