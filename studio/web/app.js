@@ -34,7 +34,7 @@ function history(){
  const info=document.createElement("div");info.className="history-record-info";
  const heading=node("strong",title);const meta=node("small",(labels[r.status]||r.status)+" · "+r.id);info.append(heading,meta);row.append(info);
  const badge=node("span",labels[r.status]||r.status);badge.className="history-status status-"+r.status;row.append(badge);
- const b=node("button","查看记录");b.onclick=()=>{selected=r.id;msg("");setPage(r.kind==="run"&&r.status==="running"?"live":"results");refresh();};row.append(b);root.append(row);}
+ const b=node("button","查看记录");b.onclick=()=>{selected=r.id;msg("");setPage(r.kind==="run"?"live":"results");refresh();};row.append(b);root.append(row);}
 }
 function detail(d){
  $("status").textContent=labels[d.status]||d.status;
