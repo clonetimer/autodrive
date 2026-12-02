@@ -109,3 +109,29 @@ def load_comparison(folder,req):
         require(set(z.namelist())==expected and len(z.namelist())==len(expected) and z.testzip() is None,"证据 ZIP 不完整")
         for n in expected:require(hashlib.sha256(z.read(n)).hexdigest()==sha(folder/n),"证据 ZIP 与原文件不一致")
     return d
+
+def trajectory_overlay(folder,seed):
+    """Return validated, archived world-coordinate trajectories for one common seed."""
+    folder=Path(folder)
+    req=read(folder/"request.json")
+    d=load_comparison(folder,req)
+    require(type(seed) is int and seed in d["unique_seeds"],"无效比较种子")
+    out=[]
+    for method in METHODS:
+        records=read(folder/method/"trajectories.json")
+        points=[]
+        for t in records:
+            if t.get("seed")!=seed:continue
+            require(t.get("backend")=="metadrive" and t.get("agent")=="agent0","轨迹来源无效")
+            x,y=t.get("x"),t.get("y")
+            require(number(x) and number(y),"轨迹缺少有效世界坐标")
+            point={"step":t["step"],"x":x,"y":y}
+            for key in ("yaw","time","collision","out_of_road","terminated","truncated"):
+                if key in t:point[key]=t[key]
+            points.append(point)
+        require(points and [p["step"] for p in points]==list(range(1,len(points)+1)),
+                f"{METHODS[method]} 的 seed {seed} 轨迹不完整")
+        out.append({"method":method,"name":METHODS[method],"points":points})
+    return {"schema":"r1_studio_trajectory_overlay_v1","seed":seed,
+            "scene":req["scene"],"lineage":req["lineage"],"arms":out,
+            "source":"archived MetaDrive trajectories.json","training":False,"reserved_access":False}
