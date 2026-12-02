@@ -80,6 +80,11 @@ def main():
             page.locator('[data-page-target="history"]').click()
             page.locator("#history .history-row").filter(has_text="算法对比 202").get_by_role("button",name="查看记录").click()
             expect(page.locator("#comparison")).to_be_visible()
+            expect(page.locator("#experimentProvenance")).to_be_visible()
+            provenance=page.locator("#provenanceFields").inner_text()
+            require("冻结源码" in provenance and "模型组件 SHA-256" in provenance,"comparison detail provenance panel incomplete")
+            for method in METHODS:
+                require(METHODS[method] in provenance,"comparison detail missing method provenance: "+method)
             require(not errors,"JavaScript errors: "+str(errors));b.close()
         for n in EXPORTS:shutil.copyfile(folder/n,a.output/n)
         write(a.output/"P3_ACCEPTANCE.json",{"schema":"r1_studio_product_r1_acceptance_v1","source_commit":SOURCE_COMMIT,
