@@ -1,0 +1,77 @@
+name: Publish AutoDrive R1 Studio 1.1
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/publish-studio-r1-1.yml"
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download the accepted product artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p dist
+          gh run download 46877995274 \
+            --repo clonetimer/autodrive \
+            --name AutoDrive-R1-Studio-R1 \
+            --dir dist
+          find dist -maxdepth 3 -type f -print
+
+      - name: Verify product package and prepare checksum sidecar
+        id: verify
+        run: |
+          ZIP="$(find dist -type f -name 'AutoDrive_R1_Studio_R1.zip' -print -quit)"
+          test -n "$ZIP"
+          EXPECTED="721b43c58a435060ce443b3bee5cf298f4b2b4434e3d037f8677bb00a520c9e6"
+          ACTUAL="$(sha256sum "$ZIP" | awk '{print $1}')"
+          test "$ACTUAL" = "$EXPECTED"
+          printf '%s  %s\n' "$EXPECTED" "$(basename "$ZIP")" > "$ZIP.sha256"
+          cp "$ZIP" ./AutoDrive_R1_Studio_R1.zip
+          cp "$ZIP.sha256" ./AutoDrive_R1_Studio_R1.zip.sha256
+          sha256sum -c ./AutoDrive_R1_Studio_R1.zip.sha256
+          echo "zip=AutoDrive_R1_Studio_R1.zip" >> "$GITHUB_OUTPUT"
+
+      - name: Create GitHub Release and upload accepted assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view studio-r1.1 --repo clonetimer/autodrive >/dev/null 2>&1; then
+            echo "Release studio-r1.1 already exists; refusing to overwrite."
+            exit 1
+          fi
+          cat > release-notes.md <<'EOF'
+          # AutoDrive R1 Studio 1.1
+
+          Mature, locally operated autonomous-driving simulation research workbench.
+
+          ## Included capabilities
+          - Four-area workspace: experiment workspace, live monitoring, results, and history.
+          - Real MetaDrive 0.4.3 live road view and telemetry-driven vehicle/device animation.
+          - Four-method comparison with same-scene/same-seed world-coordinate trajectory overlays and synchronized step telemetry.
+          - Episode replay, event timeline, speed/control chart seeking, and failure localization.
+          - Experiment provenance, source/model identity and checkpoint SHA-256 reporting.
+          - HTML, Markdown, CSV, JSON, and raw evidence ZIP exports.
+
+          ## Validation
+          The uploaded ZIP is the accepted product artifact from installed-product acceptance run 46877995274.
+          Its SHA-256 is verified during release publishing:
+          `721b43c58a435060ce443b3bee5cf298f4b2b4434e3d037f8677bb00a520c9e6`.
+
+          The product is intended for simulation research and teaching only; it is not for real-vehicle control.
+          Windows native MetaDrive runtime and end-user usability remain subject to the separately recorded user-machine acceptance.
+          EOF
+          gh release create studio-r1.1 \
+            ./AutoDrive_R1_Studio_R1.zip \
+            ./AutoDrive_R1_Studio_R1.zip.sha256 \
+            --repo clonetimer/autodrive \
+            --target "$GITHUB_SHA" \
+            --title "AutoDrive R1 Studio 1.1 · 成熟仿真实验工作台" \
+            --notes-file release-notes.md
