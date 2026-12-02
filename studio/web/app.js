@@ -16,7 +16,7 @@ function init(s){
 }
 function profile(){const p=state.profiles[$("scene").value];$("profile").textContent="地图 "+p.map+" · 标准交通密度 "+p.density+" · 标准目标速度 "+p.speed+" m/s · 标准步数 "+p.steps+" · 3 回合";
  $("customSpeed").value=p.speed;$("customDensity").value=p.density;$("customSteps").value=p.steps;$("customEpisodes").value="3";$("customSeed").value=58000;}
-function controls(){const active=!!state.active;$("doctor").disabled=active||busy;$("run").disabled=active||busy||!state.doctor;$("customRun").disabled=active||busy||!state.doctor;$("compare").disabled=active||busy||!state.doctor;$("stop").disabled=!active||busy;$("lineage").disabled=active||busy;$("scene").disabled=active||busy;$("ready").textContent=state.doctor?"环境自检通过 · 9 个原始模型已校验":"尚未完成本次环境自检";}
+function controls(){const active=!!state.active;$("doctor").disabled=active||busy;$("run").disabled=active||busy||!state.doctor;$("customRun").disabled=active||busy||!state.doctor;$("compare").disabled=active||busy||!state.doctor;$("stop").disabled=!active||busy;$("lineage").disabled=active||busy;$("scene").disabled=active||busy;for(const id of ["customSpeed","customDensity","customSteps","customEpisodes","customSeed"])$(id).disabled=active||busy;$("ready").textContent=state.doctor?"环境自检通过 · 9 个原始模型已校验":"尚未完成本次环境自检";}
 function pct(x){return typeof x==="number"?(100*x).toFixed(1)+"%":"—";}
 function history(){
  const root=$("history");root.replaceChildren();
@@ -68,7 +68,8 @@ $("copyRunId").onclick=async()=>{if(!selected)return;try{await navigator.clipboa
 function detail(d){
  renderProvenance(d);
  $("status").textContent=labels[d.status]||d.status;
- $("resultContext").textContent=d.kind==="doctor"?"当前记录：环境自检":(d.kind==="compare"?"当前记录：四种算法基准对比 · ":d.kind==="custom-run"?"当前记录：自定义探索实验 · ":"当前记录：R1 v4.2 标准基准 · ")+d.lineage+" · "+(state.profiles[d.scene]?.title||d.scene)+" · "+(state.profiles[d.scene]?.seeds.join(" / ")||"");$("log").textContent=d.log_tail||"暂无日志";if(d.error)msg(d.error);
+ const req=d.request?.request||d.request||{};
+ $("resultContext").textContent=d.kind==="doctor"?"当前记录：环境自检":(d.kind==="compare"?"当前记录：四种算法基准对比 · ":d.kind==="custom-run"?"当前记录：自定义探索实验 · ":"当前记录：R1 v4.2 标准基准 · ")+d.lineage+" · "+(state.profiles[d.scene]?.title||d.scene)+" · "+((req.profile?.seeds||state.profiles[d.scene]?.seeds||[]).join(" / "));$("log").textContent=d.log_tail||"暂无日志";if(d.error)msg(d.error);
  const isSimulation=d.kind==="run"||d.kind==="custom-run";
  const m=isSimulation&&d.status==="complete"?d.result.metrics:null;
  const cmp=d.kind==="compare"&&d.status==="complete"?d.result:null;
@@ -78,6 +79,10 @@ function detail(d){
  $("summaryMetrics").hidden=d.kind==="compare";$("comparison").hidden=!cmp;if(cmp&&renderedComparisonId!==d.id){renderedComparisonId=d.id;renderComparison(cmp,d.id);}else if(!cmp)renderedComparisonId=null;
  $("success").textContent=pct(m?.success_rate);$("collision").textContent=pct(m?.collision_rate);$("offroad").textContent=pct(m?.out_of_road_rate);$("completion").textContent=pct(m?.mean_route_completion);
  $("episodes").hidden=!m;$("empty").hidden=!!m||!!cmp;
+ const laneRoot=$("laneDiagnostics"),laneBody=$("laneDiagnosticsBody");laneBody.replaceChildren();
+ const laneRows=d.scene_summary?.lane_diagnostics||[];
+ laneRoot.hidden=!m||!laneRows.length;
+ for(const row of laneRows){const item=node("p","Seed "+row.seed+" · 记录帧 "+row.recorded_lane_index_frames+" · lane-index 变化 "+row.lane_index_transitions);laneBody.append(item);}
  $("empty").textContent=d.kind==="doctor"&&d.status==="complete"?"自检通过，可以开始仿真。":d.status==="running"?(d.kind==="custom-run"?"正在执行自定义探索实验；该结果不属于冻结基准。":"正在执行真实 MetaDrive 任务，完整提交后显示结果。"):d.status==="failed"?"任务失败，查看下方日志。":"尚无完整驾驶结果。";
  const rows=$("episodes").querySelector("tbody");rows.replaceChildren();
  if(m)for(const e of d.result.episodes){const tr=document.createElement("tr");const outcome=e.success?"成功":e.collision?"碰撞":e.out_of_road?"驶离道路":e.truncated?"超时":"未完成";
