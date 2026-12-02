@@ -147,6 +147,16 @@ const R1Replay=(()=>{
      const rear=document.createElement("span");
      rear.textContent="原生车道后车："+fmt(laneData?.rear);
      card.append(rear);
+     const observation=f.lane_change_observation_v5;
+     if(observation?.status==="measured"){
+      const gain=document.createElement("span");
+      const value=observation[side]?.front_speed_gain_vs_current_mps;
+      gain.textContent="前车速度收益："+(value===null||value===undefined?"不可判定":Number(value).toFixed(2)+" m/s");
+      card.append(gain);
+      const route=document.createElement("span"),candidate=observation[side];
+      route.textContent="路线兼容性："+(candidate?.route_compatible===true?"兼容":candidate?.route_compatible===false?"不兼容":"不可判定");
+      card.append(route);
+     }
     }
     gapValues.append(card);
    }
