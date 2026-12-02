@@ -1,3 +1,4 @@
+import math
 import unittest
 from lane_change_diagnostics import diagnose_neighbors
 
@@ -31,7 +32,7 @@ class LaneChangeDiagnosticTests(unittest.TestCase):
         # Equal speed magnitudes do not imply zero closing speed when headings differ.
         actor=self.actor("left-front",20.0,3.6,10.0,yaw=0.2)
         result=diagnose_neighbors({**self.ego,"lane_offset_m":0.0},[actor],3.6)
-        closing=10.0-10.0*__import__("math").cos(0.2)
+        closing=10.0-10.0*math.cos(0.2)
         expected_gap=20.0-(4.5+4.5)/2
         self.assertAlmostEqual(result["left"]["front_closing_speed_mps"],closing)
         self.assertAlmostEqual(result["left"]["front_ttc_s"],expected_gap/closing)
