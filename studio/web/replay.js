@@ -4,7 +4,7 @@ const R1Replay=(()=>{
  let selected=null,data=null,episode=null,at=0,timer=null,epoch=0,loading=false;
  const pct=x=>(100*x).toFixed(1)+"%";
  function stop(){if(timer!==null)clearInterval(timer);timer=null;$("replayPlay").textContent="播放";}
- function clear(){epoch++;selected=null;data=null;episode=null;at=0;loading=false;stop();$("replay").hidden=true;$("sceneView").hidden=true;$("trafficCount").textContent="";$("failureSummary").textContent="—";$("failureBefore").disabled=true;$("failureJump").disabled=true;delete $("egoCanvas").dataset.actorCount;delete $("egoCanvas").dataset.mapFeatures;$("sceneNote").textContent="真实仿真记录 · 非实时画面";$("replaySeed").replaceChildren();$("replayTelemetry").replaceChildren();$("replayEventTimeline").replaceChildren();$("replayEvent").textContent="";$("replayTime").textContent="—";$("replaySlider").value="0";$("replaySlider").max="0";for(const n of ["egoCanvas","speedCanvas","controlCanvas"]){const canvas=$(n);canvas.getContext("2d").clearRect(0,0,canvas.width,canvas.height);} }
+ function clear(){epoch++;selected=null;data=null;episode=null;at=0;loading=false;stop();$("replay").hidden=true;$("sceneView").hidden=true;$("trafficCount").textContent="";$("failureSummary").textContent="—";$("failureBefore").disabled=true;$("failureJump").disabled=true;delete $("egoCanvas").dataset.actorCount;delete $("egoCanvas").dataset.mapFeatures;$("sceneNote").textContent="真实仿真记录 · 非实时画面";$("replaySeed").replaceChildren();$("replayTelemetry").replaceChildren();$("laneGapDiagnostics").hidden=true;$("laneGapValues").replaceChildren();$("replayEventTimeline").replaceChildren();$("replayEvent").textContent="";$("replayTime").textContent="—";$("replaySlider").value="0";$("replaySlider").max="0";for(const n of ["egoCanvas","speedCanvas","controlCanvas"]){const canvas=$(n);canvas.getContext("2d").clearRect(0,0,canvas.width,canvas.height);} }
  async function load(id){
   if(selected===id)return;
   clear();selected=id;loading=true;const revision=epoch;
@@ -128,6 +128,18 @@ const R1Replay=(()=>{
   const root=$("replayTelemetry");root.replaceChildren();
   for(const [label,value] of [["车速",f.speed.toFixed(2)+" m/s"],["车道偏移",f.lane_offset.toFixed(2)+" m"],["完成度",pct(f.route_completion)],["转向",f.action[0].toFixed(3)],["纵向指令",f.action[1].toFixed(3)],["GPL 权限",pct(f.learned_adapter_longitudinal_authority)]]){
    const d=document.createElement("div"),a=document.createElement("span"),b=document.createElement("strong");a.textContent=label;b.textContent=value;d.append(a,b);root.append(d);
+  }
+  const gapRoot=$("laneGapDiagnostics"),gapValues=$("laneGapValues");gapValues.replaceChildren();
+  const proxy=f.neighbor_geometry;
+  gapRoot.hidden=!proxy;
+  if(proxy){
+   for(const [side,label] of [["left","左侧区域"],["right","右侧区域"]]){
+    const item=proxy[side],card=document.createElement("div");card.className="lane-gap-card";
+    const heading=document.createElement("strong");heading.textContent=label+" · 观测车辆 "+item.observed_actor_count;card.append(heading);
+    const fields=[["前车间隙",item.front_gap_m],["后车间隙",item.rear_gap_m],["前向 TTC",item.front_ttc_s],["后向 TTC",item.rear_ttc_s]];
+    for(const [name,value] of fields){const row=document.createElement("span");row.textContent=name+"："+(value===null||value===undefined?"无可计算值":Number(value).toFixed(2)+(name.includes("TTC")?" s":" m"));card.append(row);}
+    gapValues.append(card);
+   }
   }
   const e=[];if(f.collision)e.push("碰撞");if(f.out_of_road)e.push("驶离道路");if(f.success)e.push("到达目标");if(f.truncated)e.push("回合超时");if(f.terminated&&!e.length)e.push("回合结束");
   $("replayEvent").textContent="仿真步 "+f.step+" / "+frames.length+" · "+(e.join("、")||"当前步无终止事件")+" · 原始记录，不推断故障原因";
