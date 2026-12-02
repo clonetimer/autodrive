@@ -52,7 +52,10 @@ function renderProvenance(d){
  for(const [label,value] of entries){const wrap=document.createElement("div"),dt=node("dt",label),dd=node("dd",String(value));wrap.append(dt,dd);root.append(wrap);}
  if(Array.isArray(d.result?.arms)){
   const wrap=document.createElement("div");wrap.className="provenance-hashes";wrap.append(node("dt","各算法权重 SHA-256"));
-  for(const arm of d.result.arms){const line=node("dd",arm.name+" · "+arm.component_sha256);wrap.append(line);}
+  for(const arm of d.result.arms){
+   const hashes=arm.component_sha256&&typeof arm.component_sha256==="object"?Object.entries(arm.component_sha256).map(([name,digest])=>name+": "+digest).join(" · "):String(arm.component_sha256||"未提供");
+   const line=node("dd",arm.name+" · "+hashes);wrap.append(line);
+  }
   root.append(wrap);
  }
  panel.hidden=false;
