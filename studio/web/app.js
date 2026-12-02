@@ -124,6 +124,7 @@ async function renderComparison(d,runId){
 }
 
 const trajectoryColors={r1:"#35b7a6",base:"#e6b65c",curve:"#6fa8e8",dagger:"#c18ce0"};
+let activeTrajectory=null;
 async function loadTrajectoryOverlay(runId,seed){
  const requestId=++trajectoryRequest;
  const canvas=$("comparisonTrajectory"),note=$("trajectoryNote"),legend=$("trajectoryLegend");
@@ -131,7 +132,10 @@ async function loadTrajectoryOverlay(runId,seed){
  try{
   const response=await fetch("/api/compare/"+runId+"/trajectory?seed="+encodeURIComponent(seed));
   const data=await response.json();if(requestId!==trajectoryRequest)return;if(!response.ok)throw Error(data.error||"轨迹读取失败");
-  drawTrajectoryOverlay(canvas,data);
+  activeTrajectory=data;
+  const step=$("trajectoryStep");step.min="1";step.max=String(Math.max(...data.arms.map(a=>a.points.length)));step.value="1";step.disabled=false;
+  step.oninput=()=>drawTrajectoryOverlay(canvas,activeTrajectory,Number(step.value));
+  drawTrajectoryOverlay(canvas,data,1);
   for(const arm of data.arms){
    const item=document.createElement("span"),swatch=document.createElement("i"),label=document.createElement("b");
    swatch.style.background=trajectoryColors[arm.method]||"#9aa";label.textContent=arm.name;
@@ -140,8 +144,10 @@ async function loadTrajectoryOverlay(runId,seed){
   note.textContent="Seed "+seed+" · "+data.scene+" · "+data.arms.map(a=>a.points.length+" 帧").join(" / ")+" · 来源：已归档 MetaDrive 轨迹";
  }catch(error){note.textContent="轨迹叠加不可用："+error.message;const ctx=canvas.getContext("2d");ctx.clearRect(0,0,canvas.width,canvas.height);}
 }
-function drawTrajectoryOverlay(canvas,data){
+function drawTrajectoryOverlay(canvas,data,step=1){
  const ctx=canvas.getContext("2d"),w=canvas.width,h=canvas.height,pad=54;
+ $("trajectoryStepLabel").textContent="Step "+step;
+ const telemetry=$("trajectoryTelemetry");telemetry.replaceChildren();
  ctx.clearRect(0,0,w,h);ctx.fillStyle="#f5f8fa";ctx.fillRect(0,0,w,h);
  const all=data.arms.flatMap(a=>a.points),xs=all.map(p=>p.x),ys=all.map(p=>p.y);
  const minX=Math.min(...xs),maxX=Math.max(...xs),minY=Math.min(...ys),maxY=Math.max(...ys);
@@ -158,6 +164,15 @@ function drawTrajectoryOverlay(canvas,data){
   ctx.fillStyle=color;ctx.beginPath();ctx.arc(sx,sy,4.5,0,Math.PI*2);ctx.fill();
   ctx.strokeStyle=color;ctx.lineWidth=2;ctx.beginPath();ctx.arc(ex,ey,6,0,Math.PI*2);ctx.stroke();
   for(const p of points){if(p.collision||p.out_of_road){const [x,y]=xy(p);ctx.fillStyle=p.collision?"#c84343":"#c58a32";ctx.beginPath();ctx.arc(x,y,5,0,Math.PI*2);ctx.fill();}}
+  const current=points[Math.min(step-1,points.length-1)];
+  if(current){
+   const [cx,cy]=xy(current);ctx.fillStyle=color;ctx.strokeStyle="#ffffff";ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(cx,cy,7,0,Math.PI*2);ctx.fill();ctx.stroke();
+   const item=document.createElement("div");item.className="trajectory-telemetry-item";
+   const name=node("strong",arm.name);const speed=node("span",Number.isFinite(current.speed)?current.speed.toFixed(2)+" m/s":"速度未记录");
+   const action=node("span",Array.isArray(current.action)?"转向 "+current.action[0].toFixed(3)+" · 纵向 "+current.action[1].toFixed(3):"控制量未记录");
+   const status=node("span",current.collision?"碰撞":current.out_of_road?"驶离道路":current.terminated?"回合终止":"运行中");
+   item.style.setProperty("--method-color",color);item.append(name,speed,action,status);telemetry.append(item);
+  }
  }
  ctx.fillStyle="#344c5a";ctx.font="12px system-ui";ctx.fillText("世界坐标 X (m)",w/2-35,h-12);ctx.save();ctx.translate(15,h/2+35);ctx.rotate(-Math.PI/2);ctx.fillText("世界坐标 Y (m)",0,0);ctx.restore();
  ctx.fillStyle="#23856f";ctx.beginPath();ctx.arc(pad-18,pad-15,4,0,Math.PI*2);ctx.fill();ctx.fillStyle="#344c5a";ctx.fillText("起点",pad-9,pad-11);
