@@ -44,7 +44,9 @@ function renderProvenance(d){
  const env=d.result?.env_config||d.result?.arms?.[0]?.env_config||{};
  const entries=[
   ["运行编号",d.id],["任务类型",d.kind==="compare"?"四算法基准比较":d.kind==="custom-run"?"自定义探索实验":d.kind==="run"?"标准基准仿真":"环境自检"],
-  ["运行状态",labels[d.status]||d.status],["模型谱系",req.lineage||d.lineage||"—"],
+  ["运行状态",labels[d.status]||d.status],
+  ["评估类别",req.evaluation_class==="exploratory_noncanonical"?"探索性非基准实验（exploratory_noncanonical）":"标准基准"],
+  ["模型谱系",req.lineage||d.lineage||"—"],
   ["驾驶场景",profile.title||d.scene||"—"],["场景 ID",req.scene||d.scene||"—"],
   ["随机种子",Array.isArray(profile.seeds)?profile.seeds.join(" / "):"—"],
   ["交通密度",req.parameters?.traffic_density??profile.density??"—"],["目标速度 m/s",req.parameters?.target_speed??profile.speed??"—"],
