@@ -48,7 +48,7 @@ class Studio:
             else:self.doctor=None
             i=secrets.token_hex(12);folder=self.workspace/i;folder.mkdir()
             if req:write(folder/"request.json",req)
-            r={"id":i,"kind":kind,"status":"running","started":now(),"lineage":lineage,"scene":scene,"scene_capture":kind=="run"}
+            r={"id":i,"kind":kind,"status":"running","started":now(),"lineage":lineage,"scene":scene,"scene_capture":kind in ("run","custom-run")}
             write(folder/"receipt.json",r)
             cmd=[sys.executable,str(ROOT/("compare_runner.py" if kind=="compare" else "worker.py")),"--kind",kind,"--engine",str(self.engine),"--models",str(self.models),"--output",str(folder)]
             try:
