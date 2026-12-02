@@ -77,6 +77,20 @@ for(const b of document.querySelectorAll("[data-page-target]")){
 
 function renderComparison(d){
  $("compareScope").textContent=d.scope;
+ const visual=$("compareVisual");visual.replaceChildren();
+ const metrics=[["成功率","success_rate","success_rate"],["碰撞率","collision_rate","collision"],["驶离道路率","out_of_road_rate","offroad"],["平均路线完成度","mean_completion","mean_completion"]];
+ for(const [title,key,field] of metrics){
+  const group=document.createElement("section");group.className="compare-metric";
+  const heading=node("h4",title);group.append(heading);
+  for(const arm of d.arms){
+   const value=key==="success_rate"?(arm.summary.success/Math.max(1,arm.summary.n)):(key==="collision_rate"?(arm.summary.collision/Math.max(1,arm.summary.n)):(key==="out_of_road_rate"?(arm.summary.offroad/Math.max(1,arm.summary.n)):arm.summary.mean_completion));
+   const row=document.createElement("div");row.className="compare-bar-row";
+   const name=node("span",arm.name);const track=document.createElement("div");track.className="compare-bar-track";
+   const bar=document.createElement("i");bar.style.width=(Math.max(0,Math.min(1,value))*100)+"%";track.append(bar);
+   const number=node("b",(100*value).toFixed(1)+"%");row.append(name,track,number);group.append(row);
+  }
+  visual.append(group);
+ }
  const tbody=$("compareTable").querySelector("tbody");tbody.replaceChildren();
  for(const a of d.arms){const r=a.summary,tr=document.createElement("tr");
   for(const x of [a.name,r.success+"/"+r.n,r.collision,r.offroad,r.catastrophic,pct(r.mean_completion),r.mean_episode_speed_mps.toFixed(2)])tr.append(node("td",String(x)));tbody.append(tr);}
