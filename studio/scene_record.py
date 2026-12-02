@@ -147,6 +147,8 @@ def check_frame(f,t):
         require(isinstance(decision,dict)
                 and decision.get("schema")=="r1_lane_change_decision_lc2_v1"
                 and decision.get("action") in ("keep","change_left","change_right")
+                and (decision.get("selected_lane_id") is None if decision.get("action")=="keep"
+                     else isinstance(decision.get("selected_lane_id"),list) and len(decision["selected_lane_id"])==3)
                 and decision.get("execution")=="not_executed",
                 "invalid LC-2 reference decision")
 def validate_scene(data,req,telemetry):
