@@ -118,8 +118,10 @@ def check_frame(f,t):
                 and number(f["lane_offset_m"]) and number(f["road_offset_m"])
                 and isinstance(f["neighbor_geometry"],dict)
                 and f["neighbor_geometry"].get("schema")=="r1_adjacent_gap_proxy_v1"
-                and isinstance(f.get("lane_topology"),dict)
-                and f["lane_topology"].get("schema")=="r1_native_lane_topology_v1",
+                # Older accepted scene archives predate native lane topology.
+                and ("lane_topology" not in f or
+                     (isinstance(f["lane_topology"],dict)
+                      and f["lane_topology"].get("schema")=="r1_native_lane_topology_v1")),
                 "invalid lane-position diagnostics")
 def validate_scene(data,req,telemetry):
     require(data["schema"]==SCHEMA and data["source_commit"]==SOURCE_COMMIT
