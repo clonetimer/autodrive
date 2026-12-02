@@ -12,7 +12,18 @@ function init(s){
  for(const l of s.lineages)option($("lineage"),l,"R1 v4.2 · "+l);
  for(const [k,p] of Object.entries(s.profiles))option($("scene"),k,p.title);
  $("paths").textContent="源码："+s.engine+"；模型："+s.models;
- $("scene").addEventListener("change",profile);profile();
+ $("scene").addEventListener("change",profile);
+ $("customPreset").addEventListener("change",()=>{
+  const presets={
+   "balanced":{speed:10,density:0.15,steps:650,episodes:3},
+   "low-density":{speed:12,density:0.05,steps:650,episodes:3},
+   "stress":{speed:10,density:0.35,steps:900,episodes:5}
+  };
+  const p=presets[$("customPreset").value];if(!p)return;
+  $("customSpeed").value=p.speed;$("customDensity").value=p.density;
+  $("customSteps").value=p.steps;$("customEpisodes").value=String(p.episodes);
+ });
+ profile();
 }
 function profile(){const p=state.profiles[$("scene").value];$("profile").textContent="地图 "+p.map+" · 标准交通密度 "+p.density+" · 标准目标速度 "+p.speed+" m/s · 标准步数 "+p.steps+" · 3 回合";
  $("customSpeed").value=p.speed;$("customDensity").value=p.density;$("customSteps").value=p.steps;$("customEpisodes").value="3";$("customSeed").value=58000;}
