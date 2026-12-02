@@ -1,0 +1,88 @@
+"""Transparent LC-2 tactical reference decision; never emits vehicle controls.
+
+This is an experimental gap-acceptance screen for simulation research. Its
+thresholds are scenario-screening values, not safety limits or a deployment
+safety case. AutoDrive R1 v4.2 remains frozen and is not modified here.
+"""
+from __future__ import annotations
+
+DEFAULT_SCREENING = {
+    "min_speed_gain_mps": 2.0,
+    "min_front_gap_m": 15.0,
+    "min_rear_gap_m": 15.0,
+    "min_front_ttc_s": 2.5,
+    "min_rear_ttc_s": 4.0,
+}
+
+
+def decide_lane_change(observation: dict, screening: dict | None = None) -> dict:
+    """Return keep/change_left/change_right plus evidence and rejection reasons."""
+    if not isinstance(observation, dict) or observation.get("schema") != "r1_lane_change_observation_v5":
+        raise ValueError("expected r1_lane_change_observation_v5")
+    if observation.get("status") != "measured":
+        return {"schema": "r1_lane_change_decision_lc2_v1", "action": "keep",
+                "reason_codes": ["observation_unavailable"], "candidates": {},
+                "execution": "not_executed"}
+    limits = dict(DEFAULT_SCREENING)
+    if screening:
+        for key, value in screening.items():
+            if key not in limits or type(value) not in (int, float) or value < 0:
+                raise ValueError("invalid lane-change screening threshold: " + str(key))
+            limits[key] = float(value)
+    current = observation.get("current_lane") or {}
+    if current.get("front_gap_m") is None:
+        return {"schema": "r1_lane_change_decision_lc2_v1", "action": "keep",
+                "reason_codes": ["no_observed_slow_lead_vehicle"],
+                "candidates": {}, "screening": limits, "execution": "not_executed"}
+    candidates = {}
+    eligible = []
+    for side, action in (("left", "change_left"), ("right", "change_right")):
+        item = observation.get(side) or {}
+        reasons = []
+        if item.get("availability") != "candidate":
+            reasons.append("no_adjacent_reference_lane")
+        if item.get("route_compatible") is not True:
+            reasons.append("route_continuity_not_confirmed")
+        gain = item.get("front_speed_gain_vs_current_mps")
+        if gain is None:
+            reasons.append("speed_gain_unavailable")
+        elif gain < limits["min_speed_gain_mps"]:
+            reasons.append("insufficient_speed_gain")
+        front_gap = item.get("front_gap_m")
+        if front_gap is not None and front_gap < limits["min_front_gap_m"]:
+            reasons.append("front_gap_below_screening_threshold")
+        front_ttc = item.get("front_ttc_s")
+        if front_ttc is not None and front_ttc < limits["min_front_ttc_s"]:
+            reasons.append("front_ttc_below_screening_threshold")
+        rear_gap = item.get("rear_gap_m")
+        if rear_gap is not None and rear_gap < limits["min_rear_gap_m"]:
+            reasons.append("rear_gap_below_screening_threshold")
+        rear_ttc = item.get("rear_ttc_s")
+        if rear_ttc is not None and rear_ttc < limits["min_rear_ttc_s"]:
+            reasons.append("rear_ttc_below_screening_threshold")
+        candidates[side] = {"eligible": not reasons, "action": action,
+                            "estimated_speed_gain_mps": gain,
+                            "speed_gain_basis": item.get("front_speed_gain_basis"),
+                            "reason_codes": reasons,
+                            "lane_id": item.get("lane_id")}
+        if not reasons:
+            eligible.append((float(gain), side, action))
+    if not eligible:
+        reasons = sorted({reason for item in candidates.values() for reason in item["reason_codes"]})
+        if not reasons:
+            reasons = ["no_eligible_adjacent_lane"]
+        action = "keep"
+    else:
+        eligible.sort(key=lambda row: (-row[0], row[1]))
+        best_gain, best_side, action = eligible[0]
+        reasons = ["highest_screened_speed_gain", best_side + "_candidate_passed_screening"]
+        if len(eligible) > 1 and abs(eligible[0][0] - eligible[1][0]) < 1e-9:
+            action = "keep"
+            reasons = ["candidate_gains_tied_keep_current_lane"]
+    return {"schema": "r1_lane_change_decision_lc2_v1", "action": action,
+            "reason_codes": reasons, "candidates": candidates,
+            "screening": limits, "execution": "not_executed",
+            "limitations": ["screening thresholds are not safety limits",
+                            "exact-lane traffic assignment may omit connected predecessor/successor lane actors",
+                            "no swept-path, lateral acceleration, or maneuver-completion risk model",
+                            "decision is advisory only and does not send steering or throttle commands"]}
