@@ -64,3 +64,18 @@
 - 冻结 baseline 的结果能稳定复现。
 
 在上述条件未满足前，不启动新策略训练，不向工作台宣称已具备自主变道。
+
+
+## 7. MetaDrive 参考实现调研（外部参考，待 0.4.3 精确核验）
+
+MetaDrive 的 IDMPolicy 源码展示了一个可借鉴的透明战术基线结构：基于 `navigation.current_ref_lanes` 识别当前可参考车道，借助前/后车辆对象查询相邻车道交通；当相邻车道前方速度收益明显且前后间隙满足规则条件时选择目标车道，否则保持当前车道。该实现还区分车道数量变化引起的路线强制换道与普通超车换道。
+
+这说明 LC 候选策略不应只把所有车辆压成无车道语义的“最近六个邻车”，而应先恢复 MetaDrive lane graph / reference-lane 的拓扑关系，再在目标车道上分别评估前车和后车。
+
+参考源码：
+- MetaDrive IDMPolicy：https://github.com/metadriverse/metadrive/blob/main/metadrive/policy/idm_policy.py
+- MetaDrive 文档中的 LaneChangePolicy：https://metadrive-simulator.readthedocs.io/en/latest/action.html
+
+版本注意：上述 GitHub main 和历史文档不是本项目锁定的 MetaDrive 0.4.3 运行时合同。实施前必须对本项目实际安装的 0.4.3 wheel 做 API/对象语义核验，特别是 current_ref_lanes 的排序、lane.index、road connectivity、前后车距离坐标和交通对象归属。不能直接复制 main 分支实现。
+
+建议把 IDMPolicy 作为透明参考基线，不把它的规则动作归入 AutoDrive 学习策略，也不改变现有连续动作空间和 R1 标准四算法比较。
