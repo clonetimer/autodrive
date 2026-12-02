@@ -118,7 +118,12 @@ def main():
             before=int(slider.input_value())
             chart=page.locator("#speedCanvas")
             box=chart.bounding_box()
-            page.mouse.click(box["x"]+box["width"]*.72,box["y"]+box["height"]*.5)
+            page.evaluate("""() => {
+              const canvas=document.querySelector('#speedCanvas');
+              const rect=canvas.getBoundingClientRect();
+              canvas.dispatchEvent(new MouseEvent('click',{bubbles:true,clientX:rect.left+rect.width*.8,clientY:rect.top+rect.height*.5}));
+            }""")
+            page.wait_for_function("(old)=>Number(document.querySelector('#replaySlider').value)!==old",arg=before,timeout=5000)
             after=int(slider.input_value())
             require(after!=before,"speed chart click did not seek the synchronized replay timeline")
             require(chart.get_attribute("aria-valuenow")==str(after),"speed chart accessible position did not track replay")
