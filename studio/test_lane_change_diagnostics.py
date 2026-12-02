@@ -18,7 +18,7 @@ class LaneChangeDiagnosticTests(unittest.TestCase):
         self.assertIsNone(result["right"]["front_gap_m"])
     def test_right_lane_uses_ego_heading_frame(self):
         ego={**self.ego,"yaw":1.5707963267948966,"lane_offset_m":0.0}
-        actor={"id":"right-front","x":-3.6,"y":18.0,"yaw":1.5707963267948966,
+        actor={"id":"right-front","x":3.6,"y":18.0,"yaw":1.5707963267948966,
                "speed":5.0,"length":4.5,"width":1.8}
         result=diagnose_neighbors(ego,[actor],3.6)
         self.assertEqual(result["right"]["front_vehicle_id"],"right-front")
