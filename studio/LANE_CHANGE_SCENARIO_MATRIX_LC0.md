@@ -132,3 +132,21 @@ MetaDrive 的 IDMPolicy 源码展示了一个可借鉴的透明战术基线结�
 - 明确相邻路段/路口连接车辆的覆盖策略；
 - 冻结字段 schema、单位、缺失值语义和 checkpoint 输入适配；
 - 之后才实现战术策略，不把观测合同直接当成驾驶控制器。
+
+## 10. LC-2：透明 Gap Acceptance 参考决策（初版，不执行）
+
+新增 studio/lane_change_policy.py，输入为 r1_lane_change_observation_v5，输出 r1_lane_change_decision_lc2_v1：
+- keep：没有观察到慢速前车、观测不可用、没有候选通过筛选或左右收益相同；
+- change_left / change_right：目标车道路线兼容、估计速度收益达到筛选阈值，且前/后间隙与 TTC 未触发筛选拒绝条件；
+- 输出候选级 reason_codes、筛选阈值、收益依据和 execution=not_executed。
+
+初始筛选值：
+- 最小估计速度收益 2.0 m/s；
+- 最小前向净间隙 15 m；
+- 最小后向净间隙 15 m；
+- 最小前向 TTC 2.5 s；
+- 最小后向 TTC 4.0 s。
+
+这些数值只用于 LC-2 场景筛选和策略原型，不是安全阈值。尤其当目标车道前方没有观测车辆时，速度收益基于目标速度的 free-flow 假设，必须在输出中保留 basis 字段，不能当作实测收益。
+
+当前决策仅覆盖 keep / change-left / change-right；return-to-origin 需要显式的原始车道身份与已完成超车状态，留待下一步增加状态记忆后实现。当前结果仅对已归档观测做离线参考决策，不发送控制动作，不改变 AutoDrive R1 v4.2。
