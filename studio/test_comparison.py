@@ -52,11 +52,23 @@ class ComparisonTests(unittest.TestCase):
             arms=[]
             for m in METHODS:
                 folder=p/m;folder.mkdir()
-                for n in ARM_FILES:(folder/n).write_text("fixture",encoding="utf-8")
+                for n in ARM_FILES:
+                    if n!="trajectories.json":(folder/n).write_text("fixture",encoding="utf-8")
+                trajectory=[]
+                for seed in req["profile"]["seeds"]:
+                    trajectory.extend([
+                        {"seed":seed,"step":1,"backend":"metadrive","agent":"agent0","x":float(seed%10),"y":0.0,"time":0.1,"collision":False,"out_of_road":False},
+                        {"seed":seed,"step":2,"backend":"metadrive","agent":"agent0","x":float(seed%10)+1.0,"y":1.0,"time":0.2,"collision":False,"out_of_road":False,"truncated":True}
+                    ])
+                write(folder/"trajectories.json",trajectory)
                 ep=[dict(seed=s,success=False,collision=False,out_of_road=False,truncated=True,route_completion=.2,avg_speed_mps=2.) for s in req["profile"]["seeds"]]
-                arms.append(dict(method=m,name=METHODS[m],summary=summarize_rows(ep),episodes=ep,world_steps=9))
+                arms.append(dict(method=m,name=METHODS[m],summary=summarize_rows(ep),episodes=ep,world_steps=6))
             d=dict(request=compare_request("101","curve_tracking"),arms=arms,unique_seeds=req["profile"]["seeds"])
             exports(p,d)
             self.assertEqual(read(p/"comparison.json"),d)
+            report=(p/"comparison.html").read_text(encoding="utf-8")
+            self.assertIn("Seed "+str(req["profile"]["seeds"][0]),report)
+            self.assertIn("世界坐标轨迹",report)
+            self.assertIn("DAgger 200k",report)
             with zipfile.ZipFile(p/"comparison_evidence.zip") as z:self.assertIsNone(z.testzip());self.assertEqual(set(z.namelist()),{*EXPORTS[:-1],"request.json",*(m+"/"+n for m in METHODS for n in ARM_FILES)})
 if __name__=="__main__":unittest.main()
