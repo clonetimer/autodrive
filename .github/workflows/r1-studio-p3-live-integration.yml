@@ -24,7 +24,7 @@ permissions:
   actions: read
 jobs:
   real-live-browser:
-    if: github.head_ref == 'feat/r1-studio-p3-live-view'
+    if: github.head_ref == 'feat/r1-studio-p3-live-view' || github.head_ref == 'feat/r1-studio-ui-polish'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     env:
