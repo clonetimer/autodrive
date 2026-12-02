@@ -9,7 +9,7 @@
 <main><section class="intro"><div><h1>驾驶策略实验</h1><p>选择场景，运行冻结 R1，查看实际驾驶结果。</p></div><span class="tag">仅限仿真研究</span></section>
 <div id="notice" role="alert" hidden></div><div class="layout"><aside><h2>下一次仿真设置</h2><label for="lineage">模型谱系</label><select id="lineage"></select><label for="scene">驾驶场景</label><select id="scene"></select><div id="profile" class="profile"></div>
 <details class="custom-settings" open><summary>探索实验参数</summary><p class="replay-note">以下参数只用于非基准探索实验，不改变冻结 R1 标准场景和四算法基准。</p>
-<label for="customPreset">参数预设</label><select id="customPreset"><option value="balanced">常规探索 · 中等交通</option><option value="low-density">低密度 · 通行能力观察</option><option value="stress">高密度 · 压力观察</option></select><p class="replay-note">预设只填入参数，仍可逐项修改；不会改变模型权重或标准基准配置。</p>
+<label for="customPreset">参数预设</label><select id="customPreset"><option value="">场景默认参数</option><option value="balanced">常规探索 · 中等交通</option><option value="low-density">低密度 · 通行能力观察</option><option value="stress">高密度 · 压力观察</option></select><p class="replay-note">预设只填入参数，仍可逐项修改；不会改变模型权重或标准基准配置。</p>
 <label for="customSpeed">目标速度（m/s）</label><small class="replay-note">车辆期望行驶速度，3–20 m/s；影响速度跟踪目标，不代表实际车速。</small><input id="customSpeed" type="number" min="3" max="20" step="0.5" value="10">
 <label for="customDensity">交通密度</label><small class="replay-note">MetaDrive 交通流密度，0–0.45；越高表示背景交通越密集。</small><input id="customDensity" type="number" min="0" max="0.45" step="0.01" value="0.1">
 <label for="customSteps">最大仿真步数</label><small class="replay-note">每回合步数上限，100–1500；步数增加会延长运行时间。</small><input id="customSteps" type="number" min="100" max="1500" step="50" value="650">
