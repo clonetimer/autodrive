@@ -7,7 +7,7 @@ snapshots only, not every possible simulator object. Never fill missing data.
 from __future__ import annotations
 import json,math
 from pathlib import Path
-from contract import require,read,write,sha,verify_report,SOURCE_COMMIT,SOURCE_TREE
+from contract import require,read,write,sha,verify_any_report,SOURCE_COMMIT,SOURCE_TREE
 from live import LIVE_FILE,LIVE_MAP_FILE,LIVE_SCHEMA,MAX_TRAIL
 
 SCENE_FILE="scene_record.json"
@@ -184,7 +184,7 @@ class SceneRecorder:
     def close(self):
         try:
             if (self.folder/"evaluation.complete.json").is_file():
-                verify_report(self.folder,self.req)
+                verify_any_report(self.folder,self.req)
                 d={"schema":SCHEMA,"source_commit":SOURCE_COMMIT,"request":self.req,"backend":"metadrive",
                    "training":False,"reserved_access":False,"vehicle_source":"post_step_snapshot_active_BaseVehicle","episodes":self.episodes}
                 summary=validate_scene(d,self.req,read(self.folder/"trajectories.json"))
