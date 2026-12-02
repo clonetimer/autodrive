@@ -9,7 +9,7 @@ import json,math
 from pathlib import Path
 from contract import require,read,write,sha,verify_any_report,SOURCE_COMMIT,SOURCE_TREE
 from live import LIVE_FILE,LIVE_MAP_FILE,LIVE_SCHEMA,MAX_TRAIL
-from lane_change_diagnostics import diagnose_neighbors,diagnose_lane_topology
+from lane_change_diagnostics import diagnose_neighbors,diagnose_lane_topology,diagnose_lane_change_candidates
 
 SCENE_FILE="scene_record.json"
 SCENE_MARKER="scene.complete.json"
@@ -99,7 +99,7 @@ def capture_frame(world,info,action,terminated,truncated):
                 "collision","out_of_road","success"):
         if key in info:result[key]=info[key]
     result["neighbor_geometry"]=diagnose_neighbors({**ego,"lane_offset_m":float(snapshot.lane_offset)},traffic,float(snapshot.lane_width))
-    result["lane_topology"]=diagnose_lane_topology(snapshot.ego,[v for v in snapshot.vehicles if v.active and v.id!=snapshot.ego.id])
+    native_traffic=[v for v in snapshot.vehicles if v.active and v.id!=snapshot.ego.id]\n    result["lane_topology"]=diagnose_lane_topology(snapshot.ego,native_traffic)\n    result["lane_change_candidates"]=diagnose_lane_change_candidates(snapshot.ego,native_traffic)
     result["terminated"]=bool(terminated);result["truncated"]=bool(truncated)
     check_frame(result,info);return result
 def check_frame(f,t):
@@ -134,7 +134,7 @@ def validate_scene(data,req,telemetry):
     for t in telemetry:
         require(t["seed"] in grouped and t["agent"]=="agent0","unknown telemetry actor")
         grouped[t["seed"]].append(t)
-    frames=actor_frames=max_actors=0;maps=[];lane_diagnostics=[];gap_diagnostics=[];topology_diagnostics=[]
+    frames=actor_frames=max_actors=0;maps=[];lane_diagnostics=[];gap_diagnostics=[];topology_diagnostics=[];candidate_diagnostics=[]
     for e in episodes:
         s=e["seed"];m=check_map(e["map"]);g=e["frames"];ts=grouped[s]
         require(len(g)==len(ts)>0,"scene frames missing")
@@ -155,6 +155,16 @@ def validate_scene(data,req,telemetry):
                 "right_connected_frames":sum(bool(f["lane_topology"]["right"] and f["lane_topology"]["right"]["connected_to_next_route"] is True) for f in topology_frames),
                 "route_end_frames":sum(f["lane_topology"]["route_end"] for f in topology_frames),
                 "interpretation":"native MetaDrive reference-lane topology; known/unknown connectivity is reported separately; not legal/safety certification"})
+        candidate_frames=[f for f in g if f.get("lane_change_candidates",{}).get("status")=="measured"]
+        if candidate_frames:
+            candidate_diagnostics.append({"seed":s,"frames":len(candidate_frames),
+                "left_measured_frames":sum(f["lane_change_candidates"]["left"]["status"]=="measured" for f in candidate_frames),
+                "right_measured_frames":sum(f["lane_change_candidates"]["right"]["status"]=="measured" for f in candidate_frames),
+                "left_front_observed_frames":sum(bool(f["lane_change_candidates"]["left"].get("front")) for f in candidate_frames),
+                "left_rear_observed_frames":sum(bool(f["lane_change_candidates"]["left"].get("rear")) for f in candidate_frames),
+                "right_front_observed_frames":sum(bool(f["lane_change_candidates"]["right"].get("front")) for f in candidate_frames),
+                "right_rear_observed_frames":sum(bool(f["lane_change_candidates"]["right"].get("rear")) for f in candidate_frames),
+                "interpretation":"exact native-lane assigned actors only; not a maneuver decision"})
         gap_frames=[f for f in g if "neighbor_geometry" in f]
         if gap_frames:
             sides={}
@@ -180,7 +190,7 @@ def validate_scene(data,req,telemetry):
     # Preserve byte-for-byte summary compatibility for archived v1 scene captures.
     if lane_diagnostics:summary["lane_diagnostics"]=lane_diagnostics
     if gap_diagnostics:summary["adjacent_gap_diagnostics"]=gap_diagnostics
-    if topology_diagnostics:summary["native_lane_topology_diagnostics"]=topology_diagnostics
+    if topology_diagnostics:summary["native_lane_topology_diagnostics"]=topology_diagnostics\n    if candidate_diagnostics:summary["lane_change_candidate_diagnostics"]=candidate_diagnostics
     return summary
 def load_scene(folder,req):
     folder=Path(folder)
