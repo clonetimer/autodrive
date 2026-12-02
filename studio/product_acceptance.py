@@ -50,6 +50,9 @@ def main():
             require(r["status"]=="complete","comparison not committed");i=r["id"];folder=workspace/i
             data=load_comparison(folder,request("202","intersection_stress"))
             require(data["total_episodes"]==12 and data["world_steps"]>0 and data["reserved_access"] is False,"comparison incomplete")
+            report_html=(folder/"comparison.html").read_text(encoding="utf-8")
+            require("世界坐标轨迹" in report_html and "失败事件位置" in report_html and "<svg" in report_html,
+                    "downloadable HTML report is missing archived trajectory or failure-location analysis")
             for n in EXPORTS:
                 link=page.locator(f'#downloads a[download="{n}"]');expect(link).to_have_count(1)
                 response=page.request.get(url+"/download/"+i+"/"+n);require(response.ok and hashlib.sha256(response.body()).hexdigest()==sha(folder/n),"download mismatch: "+n)
