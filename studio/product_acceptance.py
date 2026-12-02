@@ -57,6 +57,10 @@ def main():
                     "lane position diagnostics missing from custom run")
             require(custom_detail["scene_summary"]["adjacent_gap_diagnostics"][0]["sides"]["left"]["frames"]>0,
                     "adjacent-lane gap/TTC evidence missing from custom run")
+            lc2=custom_detail["scene_summary"]["lane_change_decision_lc2_diagnostics"][0]
+            require(lc2["execution"]=="not_executed" and
+                    sum(lc2["action_counts"].values())==lc2["frames"],
+                    "LC-2 reference decision receipt is incomplete or claims execution")
             expect(page.locator("#laneDiagnostics")).to_be_visible()
             expect(page.locator("#laneDiagnosticsBody")).to_contain_text("最小前/后间隙")
             page.locator('[data-page-target="history"]').click()
@@ -69,6 +73,8 @@ def main():
             page.locator("#replaySeed").select_option("58000")
             expect(page.locator("#laneGapDiagnostics")).to_be_visible()
             expect(page.locator("#laneGapValues .lane-gap-card")).to_have_count(2)
+            expect(page.locator("#replayEvent")).to_contain_text("LC-2参考")
+            expect(page.locator("#replayEvent")).to_contain_text("不执行")
             custom_provenance=page.locator("#experimentProvenance").inner_text()
             require("exploratory_noncanonical" in custom_provenance and "7.5" in custom_provenance and "0.12" in custom_provenance and "100" in custom_provenance,
                     "custom replay provenance lost its exploratory label or resolved parameters")
