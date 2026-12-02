@@ -129,7 +129,7 @@ def validate_scene(data,req,telemetry):
     for t in telemetry:
         require(t["seed"] in grouped and t["agent"]=="agent0","unknown telemetry actor")
         grouped[t["seed"]].append(t)
-    frames=actor_frames=max_actors=0;maps=[];lane_diagnostics=[]
+    frames=actor_frames=max_actors=0;maps=[];lane_diagnostics=[];gap_diagnostics=[]
     for e in episodes:
         s=e["seed"];m=check_map(e["map"]);g=e["frames"];ts=grouped[s]
         require(len(g)==len(ts)>0,"scene frames missing")
@@ -139,6 +139,21 @@ def validate_scene(data,req,telemetry):
             lane_diagnostics.append({"seed":s,"recorded_lane_index_frames":len(lane_frames),
                 "lane_index_transitions":lane_transitions,
                 "interpretation":"lane-index transitions only; not certified lane-change maneuvers"})
+        gap_frames=[f for f in g if "neighbor_geometry" in f]
+        if gap_frames:
+            sides={}
+            for side in ("left","right"):
+                entries=[f["neighbor_geometry"][side] for f in gap_frames]
+                def minimum(key):
+                    values=[x[key] for x in entries if number(x.get(key))]
+                    return min(values) if values else None
+                sides[side]={"frames":len(entries),
+                    "frames_with_observed_actors":sum(x["observed_actor_count"]>0 for x in entries),
+                    "min_front_gap_m":minimum("front_gap_m"),"min_rear_gap_m":minimum("rear_gap_m"),
+                    "min_front_ttc_s":minimum("front_ttc_s"),"min_rear_ttc_s":minimum("rear_ttc_s")}
+            gap_diagnostics.append({"seed":s,"classification":"adjacent_lateral_band_proxy",
+                                    "sides":sides,
+                                    "interpretation":"constant-velocity gap proxy; not a target-lane availability or safety decision"})
         for i,(f,t) in enumerate(zip(g,ts),1):
             require(f["step"]==i,"scene steps out of sequence")
             check_frame(f,t);frames+=1;actor_frames+=len(f["traffic"]);max_actors=max(max_actors,len(f["traffic"]))
@@ -148,6 +163,7 @@ def validate_scene(data,req,telemetry):
              "max_active_other_vehicles":max_actors,"maps":maps}
     # Preserve byte-for-byte summary compatibility for archived v1 scene captures.
     if lane_diagnostics:summary["lane_diagnostics"]=lane_diagnostics
+    if gap_diagnostics:summary["adjacent_gap_diagnostics"]=gap_diagnostics
     return summary
 def load_scene(folder,req):
     folder=Path(folder)
