@@ -126,7 +126,7 @@ def trajectory_overlay(folder,seed):
             x,y=t.get("x"),t.get("y")
             require(number(x) and number(y),"轨迹缺少有效世界坐标")
             point={"step":t["step"],"x":x,"y":y}
-            for key in ("yaw","time","collision","out_of_road","terminated","truncated"):
+            for key in ("yaw","time","speed","lane_offset","route_completion","action","collision","out_of_road","terminated","truncated"):
                 if key in t:point[key]=t[key]
             points.append(point)
         require(points and [p["step"] for p in points]==list(range(1,len(points)+1)),
