@@ -241,3 +241,16 @@ body[data-page="live"] #live{margin-top:0;padding-top:0;border-top:0}
 .trajectory-telemetry-item{display:grid;gap:5px;min-width:0;padding:10px;border:1px solid var(--line);border-top:3px solid var(--method-color);border-radius:8px;background:var(--surface-2)}
 .trajectory-telemetry-item strong{font-size:11px;color:var(--text)}.trajectory-telemetry-item span{font-size:10px;color:var(--muted);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 @media(max-width:760px){.trajectory-telemetry{grid-template-columns:repeat(2,minmax(0,1fr))}.trajectory-time-control{grid-template-columns:90px minmax(0,1fr) 65px;gap:7px}}
+
+.experiment-provenance{margin:12px 0 16px;padding:14px 16px;border:1px solid var(--line);border-radius:10px;background:var(--surface-2)}
+.provenance-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
+.provenance-heading strong{font-size:13px;color:var(--text)}
+.provenance-heading button{font-size:11px;padding:6px 9px}
+#provenanceFields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px 16px;margin:0}
+#provenanceFields>div{min-width:0}
+#provenanceFields dt{font-size:10px;color:var(--muted);margin-bottom:3px}
+#provenanceFields dd{font-size:11px;color:#dbe9ef;margin:0;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+#provenanceFields .provenance-hashes{grid-column:1/-1;padding-top:8px;border-top:1px solid var(--line)}
+#provenanceFields .provenance-hashes dd{margin-top:5px}
+@media(max-width:760px){#provenanceFields{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:440px){#provenanceFields{grid-template-columns:1fr}.provenance-heading{align-items:flex-start;flex-direction:column}}
