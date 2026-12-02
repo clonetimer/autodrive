@@ -4,6 +4,9 @@ on:
     paths:
       - 'studio/replay.py'
       - 'studio/web/replay.js'
+      - 'studio/web/app.js'
+      - 'studio/web/index.html'
+      - 'studio/web/style.css'
       - 'studio/p2_replay_sources.json'
       - 'studio/audit_p1_replay.py'
       - 'studio/test_replay_browser.py'
@@ -13,7 +16,7 @@ permissions:
   actions: read
 jobs:
   replay:
-    if: github.head_ref == 'feat/r1-studio-p2-replay'
+    if: github.head_ref == 'feat/r1-studio-p2-replay' || github.head_ref == 'feat/r1-studio-ui-polish'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:

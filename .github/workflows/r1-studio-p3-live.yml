@@ -1,0 +1,63 @@
+name: AutoDrive R1 Studio P3 live-view contracts
+on:
+  pull_request:
+    paths:
+      - 'studio/live.py'
+      - 'studio/scene_record.py'
+      - 'studio/studio.py'
+      - 'studio/test_live.py'
+      - 'studio/web/live.js'
+      - 'studio/web/index.html'
+      - 'studio/web/app.js'
+      - 'studio/web/style.css'
+      - 'studio/install_studio.ps1'
+      - 'studio/start_studio.ps1'
+      - '.github/workflows/r1-studio-p3-live.yml'
+permissions:
+  contents: read
+jobs:
+  contracts:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Python contracts
+        run: |
+          python -m compileall -q studio
+          python -m unittest discover -s studio -p 'test_contract.py' -v
+          python -m unittest discover -s studio -p 'test_scene.py' -v
+          python -m unittest discover -s studio -p 'test_live.py' -v
+      - name: Windows PowerShell installer syntax
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $files = @('studio/install_studio.ps1','studio/start_studio.ps1')
+          foreach ($file in $files) {
+            $tokens = $null
+            $errors = $null
+            [System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path $file), [ref]$tokens, [ref]$errors) | Out-Null
+            if ($errors.Count -gt 0) { throw ($errors | Out-String) }
+          }
+          foreach ($file in $files) {
+            $raw = [System.IO.File]::ReadAllBytes((Resolve-Path $file))
+            if ($raw | Where-Object { $_ -gt 127 }) { throw "PowerShell scripts must remain ASCII-safe for Windows PowerShell 5.1: $file" }
+          }
+          $installer = Get-Content 'studio/install_studio.ps1' -Raw
+          foreach ($required in @('$Uv python install 3.11','$Uv python find 3.11','$Uv venv --python','$Uv pip install --python','$Uv pip check --python','https://pypi.org/pypi/metadrive-simulator/0.4.3/json','Invoke-WebRequest -Uri $WheelInfo.url')) {
+            if (-not $installer.Contains($required)) { throw "uv installer contract missing: $required" }
+          }
+          if ($installer -match 'py -3\.11|python\.exe -m venv|uv pip download') { throw 'Installer must use uv for environments/install and supported PyPI artifact download.' }
+          if (-not $installer.Contains('sys.path.insert(0, sys.argv[2])')) { throw 'Asset verification must explicitly add the frozen engine root to sys.path.' }
+          if (-not $installer.Contains('& $VenvPython $VerifyScript $Assets $Engine')) { throw 'Asset verification must receive the frozen engine path.' }
+      - name: Browser script syntax
+        shell: bash
+        run: |
+          node --check studio/web/live.js
+          node --check studio/web/app.js
+          node --check studio/web/replay.js

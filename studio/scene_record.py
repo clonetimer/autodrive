@@ -7,7 +7,8 @@ snapshots only, not every possible simulator object. Never fill missing data.
 from __future__ import annotations
 import json,math
 from pathlib import Path
-from contract import require,read,write,sha,verify_report,SOURCE_COMMIT
+from contract import require,read,write,sha,verify_report,SOURCE_COMMIT,SOURCE_TREE
+from live import LIVE_FILE,LIVE_MAP_FILE,LIVE_SCHEMA,MAX_TRAIL
 
 SCENE_FILE="scene_record.json"
 SCENE_MARKER="scene.complete.json"
@@ -80,13 +81,20 @@ def check_map(m):
             and m["raw_feature_count"]==len(ids)+sum(omitted.values()),"map feature accounting mismatch")
     return {"lane_features":lanes,"road_line_features":lines,"recorded_features":len(ids),"omitted_types":omitted}
 
-def capture_frame(world,info):
+def capture_frame(world,info,action,terminated,truncated):
     snapshot=world._last_snapshots["agent0"]
     ego=vehicle(snapshot.ego)
     traffic=[vehicle(v) for v in snapshot.vehicles if v.active and v.id!=snapshot.ego.id]
     traffic.sort(key=lambda x:x["id"])
     result={"step":int(info["step"]),"time":float(info["time"]),"ego":ego,"traffic":traffic,
-            "route":snapshot.route.tolist()}
+            "route":snapshot.route.tolist(),"action":[float(x) for x in action]}
+    for key in ("x","y","yaw","speed","lane_offset","route_completion",
+                "learned_adapter_base_steering","learned_adapter_applied_steering",
+                "learned_adapter_base_longitudinal","learned_adapter_applied_longitudinal",
+                "learned_adapter_longitudinal_authority","learned_adapter_gate_probability",
+                "collision","out_of_road","success"):
+        if key in info:result[key]=info[key]
+    result["terminated"]=bool(terminated);result["truncated"]=bool(truncated)
     check_frame(result,info);return result
 def check_frame(f,t):
     require(type(f["step"]) is int and f["step"]==t["step"] and same(f["time"],t["time"]),"scene/telemetry time mismatch")
@@ -135,15 +143,30 @@ class SceneRecorder:
     """Delegation wrapper local to one Studio evaluator process."""
     def __init__(self,world,folder,req):
         self.world=world;self.folder=Path(folder);self.req=req;self.episodes=[];self.current=None
+        self.run_id=self.folder.name
     def __getattr__(self,name):return getattr(self.world,name)
+    def publish_live(self,frame,final=False):
+        trail=self.current["frames"][-MAX_TRAIL:]
+        live={"schema":LIVE_SCHEMA,"run_id":self.run_id,"source_commit":SOURCE_COMMIT,"source_tree":SOURCE_TREE,
+              "backend":"metadrive","status":"complete" if final else "running",
+              "episode_seed":self.current["seed"],"step":frame["step"],"time":frame["time"],
+              "map_file":LIVE_MAP_FILE,"latest":frame,"trail":trail,
+              "events":{k:frame.get(k,False) for k in ("collision","out_of_road","success","terminated","truncated")}}
+        write(self.folder/LIVE_FILE,live)
     def reset(self,*,seed=None,options=None):
         require(seed in self.req["profile"]["seeds"] and seed not in [e["seed"] for e in self.episodes],"unexpected recorder seed")
         result=self.world.reset(seed=seed,options=options)
         self.current={"seed":seed,"map":capture_map(self.world),"frames":[]};self.episodes.append(self.current)
+        stale=self.folder/LIVE_FILE
+        if stale.exists() and not stale.is_symlink():stale.unlink()
+        write(self.folder/LIVE_MAP_FILE,self.current["map"])
         return result
     def step(self,actions):
         result=self.world.step(actions)
-        self.current["frames"].append(capture_frame(self.world,result[4]["agent0"]))
+        frame=capture_frame(self.world,result[4]["agent0"],actions["agent0"],result[2]["agent0"],result[3]["agent0"])
+        self.current["frames"].append(frame)
+        if frame["step"]%3==0 or frame.get("terminated") or frame.get("truncated"):
+            self.publish_live(frame,final=bool(frame.get("terminated") or frame.get("truncated")))
         return result
     def close(self):
         try:

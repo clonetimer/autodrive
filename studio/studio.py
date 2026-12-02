@@ -7,7 +7,8 @@ from pathlib import Path
 from contract import *
 from replay import build_replay
 from scene_record import load_scene,SCENE_MARKER
-from comparison import EXPORTS,MARKER as COMPARE_MARKER,load_comparison,check_comparison_models
+from comparison import EXPORTS,MARKER as COMPARE_MARKER,load_comparison,check_comparison_models,trajectory_overlay
+from live import read_live
 def now():return datetime.now(timezone.utc).isoformat()
 ID=re.compile(r"^[0-9a-f]{24}$")
 TERMINAL={"complete","failed","cancelled"}
@@ -111,6 +112,8 @@ class Studio:
                 with p.open("rb") as log:
                     log.seek(max(0,p.stat().st_size-8000));tail=log.read().decode("utf-8","replace")
             r["log_tail"]=tail
+            if (f/"request.json").is_file():
+                r["request"]=read(f/"request.json")
             r["downloads"]=[n for n in (*FILES,*EXPORTS,COMPARE_MARKER) if (f/n).is_file() and (r["status"]=="complete" or n in ("receipt.json","worker.log","request.json"))]
             return r
 
@@ -128,12 +131,29 @@ def serve(app,port,open_browser):
         def do_GET(self):
             try:
                 require(self.host_ok(),"仅允许本地访问。");p=urllib.parse.urlsplit(self.path).path
-                assets={"/":("index.html","text/html"),"/app.js":("app.js","text/javascript"),"/style.css":("style.css","text/css"),"/replay.js":("replay.js","text/javascript")}
+                assets={"/":("index.html","text/html"),"/app.js":("app.js","text/javascript"),"/style.css":("style.css","text/css"),"/replay.js":("replay.js","text/javascript"),"/live.js":("live.js","text/javascript")}
                 if p in assets:
                     n,t=assets[p];self.send_bytes((ROOT/"web"/n).read_bytes(),t+"; charset=utf-8");return
                 if p=="/api/state":
                     with app.lock:self.json({"token":app.token,"active":app.active,"doctor":app.doctor,"profiles":PROFILES,
                          "lineages":list(ANCHORS),"history":app.records(),"engine":str(app.engine),"models":str(app.models)})
+                    return
+                m=re.fullmatch(r"/api/live/([0-9a-f]{24})",p)
+                if m:
+                    with app.lock:
+                        folder=app.folder(m[1]);receipt=read(folder/"receipt.json")
+                        require(receipt.get("kind")=="run","仅支持单次仿真实时状态。")
+                        include_map=urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query).get("map",["0"])[0]=="1"
+                        self.json(read_live(folder,m[1],receipt.get("status"),include_map=include_map))
+                    return
+                m=re.fullmatch(r"/api/compare/([0-9a-f]{24})/trajectory",p)
+                if m:
+                    with app.lock:
+                        folder=app.folder(m[1]);receipt=read(folder/"receipt.json")
+                        require(receipt.get("kind")=="compare" and receipt.get("status")=="complete","算法比较尚未完成。")
+                        query=urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
+                        require(set(query)=={"seed"} and len(query["seed"])==1 and query["seed"][0].isdigit(),"需要有效 seed。")
+                        self.json(trajectory_overlay(folder,int(query["seed"][0])))
                     return
                 m=re.fullmatch(r"/api/replay/([0-9a-f]{24})",p)
                 if m:

@@ -1,6 +1,12 @@
 # AutoDrive R1 Studio · 产品化 R1 / P1
 仅限仿真、科研、教学；禁止实车控制。冻结 mixed300 v4.2 未通过正式性能晋升门槛。本工作台不重新训练模型。
 
+## Windows 原生 PowerShell（新增，待实机验收）
+1. 安装 Git for Windows 和 Microsoft Visual C++ 运行库；不再要求预装 Python、py.exe 或手动创建 venv。需要可访问 GitHub、Astral uv 安装源、PyPI 和 PyTorch CPU wheel 源的网络。
+2. 在解压后的 `studio` 目录运行 `powershell -ExecutionPolicy Bypass -File .\\install_studio.ps1`。脚本会自动安装/调用 Astral `uv`，由 `uv python install 3.11` 管理 Python 3.11，再用 `uv venv` 创建 `.venv`，通过 `uv pip` 安装 MetaDrive 0.4.3 / CPU PyTorch / 依赖；同时校验 wheel 与 assets SHA-256，以及 R1 和 DAgger 权重。
+3. 运行 `powershell -ExecutionPolicy Bypass -File .\\start_studio.ps1`，在浏览器打开终端显示的 127.0.0.1 地址，点击环境自检。
+4. Windows PowerShell 启动脚本和安装脚本已加入语法 CI；这不等同于原生 Windows MetaDrive 实机通过。原生安装、Panda3D/VC++ 运行库、仿真、实时视图和导出仍需在真实 Windows 10/11 机器完成 Issue #65 验收。
+
 ## Linux / WSL2
 1. 准备 Git、Python 3.11、网络，解压 Studio 包（或将 Research Kit 的 models/ 复制到 studio/）。
 2. 执行 `bash install_studio.sh`。单独克隆并 checkout 冻结引擎、安装依赖和 MetaDrive assets。需要联网，不含 wheelhouse/assets。
@@ -19,6 +25,16 @@ Windows/Linux stdlib 合同测试不是 Windows 原生真实 MetaDrive 验收。
 ## P2 第二增量：真实道路与交通车辆回放
 
 新运行在独立 Studio 子进程中包装原始评估器的环境工厂，不修改冻结引擎、动作、观察或终止条件。每个回合通过 MetaDrive 的 get_map_features(interval=2m) 记录车道区域、标线、边界及可用人行区域；每个仿真步同步保存真实自车、活动 BaseVehicle 的位置、朝向、长宽和速度，以及当前局部路线采样。地图不是测绘地图；不记录未进入活动车辆快照的非车辆物体。新运行必须完整提交场景文件及哈希回执并通过原遥测逐帧校验；失败/取消不作为完成结果。旧 P1 记录仍显示自车轨迹，不生成虚构地图或车辆。工作台支持跟随/全局俯视回放，真实物理车辆尺寸，和控制曲线同步。仍非实时视频。固定 202 谱系高压力路口三个已消费开发回合做产品集成验收，不为算法训练或晋升。通过真实仿真、Chromium 桌面/移动交互与 P1 兼容审计后生成 P2 应用 ZIP。Linux CI 不代表用户原生 Windows 实机验收。
+
+## P3：真实 MetaDrive 实时驾驶视图（开发中）
+
+首页常驻车辆数字样机和设备目录，展示车身、转向、纵向控制、车轮及道路环境的结构示意。设备目录是产品导航与结构说明，不代表 CAD 或实车装配。单次 R1 仿真运行期间，Studio 从真实 MetaDrive post-step snapshot 增量读取道路几何、自车和活动交通车辆状态，并显示俯视道路视图、车辆姿态、轨迹尾迹、速度、车道偏移、路线完成度、实际转向/纵向指令和环境事件。道路几何按 episode 单独缓存，动态帧通过本机只读 API 限频轮询。实时视图只观察，不提供人工驾驶接管、动作注入或远程控制。
+
+实时画面是由真实 MetaDrive 状态绘制的二维俯视视图，不是三维视频流，也不播放合成动画。设备动态视图提供车辆结构示意：前轮转向跟随真实 steering action；车轮运动学动画由真实车速映射（假设轮半径 0.32 m，仅作可视化，不是独立轮速测量）；纵向控制只展示真实 longitudinal action。摄像头、LiDAR、Radar、IMU、GNSS 当前未接入独立传感器流，明确显示 unavailable，不生成模拟传感器读数。车辆图为示意，不是 CAD 或实车装配图。
+
+仿真完成后自动切换至已验收的完整历史回放；旧 P1/P2 记录继续按原方式回放，不补造实时帧。取消、失败或超时任务不作为完整记录。
+
+P3 独立产品包已构建并通过 ZIP CRC、入口文件和启动脚本清单检查：`AutoDrive_R1_Studio_P3.zip`，SHA-256 为 `3c1b569db89294b425f51287cbf02d74fbb008bb60c9b3e1aa2e493a3a783eb5`。GitHub Actions artifact ID：`15489695385`（从对应 Actions run 下载）。真实 MetaDrive 0.4.3 + Chromium 浏览器集成已通过，最近一次观察到 89 个不同 live step，运行中切换设备动态、设备状态更新、移动端设备视图和完成后历史回放通过，JavaScript errors = []。Windows/Linux 合同测试和 PowerShell 脚本语法检查通过。原生 Windows MetaDrive 实机和真人试用仍需另行验收（Issue #65）。
 
 ## P2 失败回放与历史上下文修正
 

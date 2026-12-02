@@ -1,0 +1,109 @@
+name: AutoDrive R1 Studio P3 real live integration
+on:
+  pull_request:
+    paths:
+      - 'studio/live.py'
+      - 'studio/scene_record.py'
+      - 'studio/studio.py'
+      - 'studio/test_live_browser.py'
+      - 'studio/fetch_models_ci.py'
+      - 'studio/package_studio.py'
+      - 'studio/install_studio.ps1'
+      - 'studio/start_studio.ps1'
+      - 'studio/README.md'
+      - 'studio/audit_p1_replay.py'
+      - 'studio/comparison.py'
+      - 'studio/comparison_sources.json'
+      - 'studio/contract.py'
+      - 'studio/web/live.js'
+      - 'studio/web/index.html'
+      - 'studio/web/app.js'
+      - '.github/workflows/r1-studio-p3-live-integration.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  real-live-browser:
+    if: github.head_ref == 'feat/r1-studio-p3-live-view' || github.head_ref == 'feat/r1-studio-ui-polish'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: e748d0ec1622905d765404a30bbb39a9f171cb61
+          path: frozen_engine
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11.18'
+      - name: Extract frozen model weights
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python studio/fetch_models_ci.py --output studio/models --archives archives
+      - name: Install MetaDrive 0.4.3 and CPU dependencies
+        run: |
+          mkdir -p external
+          python -m pip download --only-binary=:all: --no-deps --dest external metadrive-simulator==0.4.3
+          echo 'c6f8a42baac939a0af53a8e1cd9d48ec2bf0051917e7c19083e156a6506493d9  external/metadrive_simulator-0.4.3-py3-none-any.whl' | sha256sum -c -
+          python -m pip install --index-url https://download.pytorch.org/whl/cpu torch==2.5.1
+          python -m pip install numpy==1.26.4 opencv-python==4.10.0.84 gymnasium==1.2.3 PyYAML pillow packaging pettingzoo tensorboard external/metadrive_simulator-0.4.3-py3-none-any.whl
+          python -m pip install playwright==1.51.0
+          python -m pip check
+          python -m playwright install --with-deps chromium
+      - name: Verify official MetaDrive assets
+        working-directory: frozen_engine
+        run: |
+          curl --fail --location --retry 3 --output ../external/assets.zip https://github.com/metadriverse/metadrive/releases/download/MetaDrive-0.4.3/assets.zip
+          echo '4f0da9f5143a1258131c5b55f77bdf170c0f9bce8a9f18dd41b3678df779eac9  ../external/assets.zip' | sha256sum -c -
+          python - <<'PY'
+          import importlib.util,pathlib
+          from src.utils.metadrive_assets import asset_inventory
+          from src.datasets.download import safe_extract_zip
+          archive=pathlib.Path("../external/assets.zip")
+          asset_inventory(archive,"0.4.3")
+          target=pathlib.Path(importlib.util.find_spec("metadrive").origin).parent
+          safe_extract_zip(archive,target)
+          assert (target/"assets/version.txt").read_text().strip()=="0.4.3"
+          PY
+      - name: Observe real live steps in Chromium before simulation completion
+        run: python studio/test_live_browser.py --engine frozen_engine --models studio/models --workspace studio_runs --output reports/live
+      - name: Verify original P1 archive compatibility without new simulation
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python studio/audit_p1_replay.py --archives prior_archives --work prior_p1 --output reports/prior_p1
+      - name: Build and verify standalone Studio source package
+        run: |
+          mkdir -p dist
+          python studio/package_studio.py --root studio --output dist/AutoDrive_R1_Studio_P3.zip
+          python - <<'PY'
+          from pathlib import Path
+          import hashlib,zipfile
+          p=Path("dist/AutoDrive_R1_Studio_P3.zip")
+          with zipfile.ZipFile(p) as z:
+              assert z.testzip() is None
+              names=set(z.namelist())
+              assert "AutoDrive_R1_Studio/web/index.html" in names
+              assert "AutoDrive_R1_Studio/web/live.js" in names
+              assert "AutoDrive_R1_Studio/web/style.css" in names
+              assert "AutoDrive_R1_Studio/install_studio.ps1" in names
+              assert "AutoDrive_R1_Studio/start_studio.ps1" in names
+          print("package_sha256",hashlib.sha256(p.read_bytes()).hexdigest())
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r1-studio-p3-live-browser-evidence
+          path: |
+            reports/live/
+            reports/prior_p1/
+            studio_runs/
+          retention-days: 90
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: AutoDrive-R1-Studio-P3
+          path: dist/
+          retention-days: 90

@@ -1,6 +1,112 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AutoDrive R1 Studio</title><link rel="stylesheet" href="/style.css"><script src="/replay.js" defer></script><script src="/app.js" defer></script></head>
-<body><header><div class="brand">AutoDrive <strong>R1 Studio</strong></div><span>科研仿真版 · v4.2</span></header>
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AutoDrive R1 Studio</title><link rel="stylesheet" href="/style.css"><script src="/replay.js" defer></script><script src="/live.js" defer></script><script src="/app.js" defer></script></head>
+<body data-page="workspace"><header><div class="brand">AutoDrive <strong>R1 Studio</strong></div><span>科研仿真版 · v4.2</span></header>
+<nav class="studio-nav" aria-label="工作台主导航">
+<button type="button" data-page-target="workspace" aria-current="page">工作台</button>
+<button type="button" data-page-target="live">实时监控</button>
+<button type="button" data-page-target="results">实验结果</button>
+<button type="button" data-page-target="history">历史记录</button>
+</nav>
 <main><section class="intro"><div><h1>驾驶策略实验</h1><p>选择场景，运行冻结 R1，查看实际驾驶结果。</p></div><span class="tag">仅限仿真研究</span></section>
 <div id="notice" role="alert" hidden></div><div class="layout"><aside><h2>下一次仿真设置</h2><label for="lineage">模型谱系</label><select id="lineage"></select><label for="scene">驾驶场景</label><select id="scene"></select><div id="profile" class="profile"></div><div class="buttons"><button id="doctor" disabled>环境自检</button><button class="primary" id="run" disabled>开始仿真</button><button id="compare" disabled>四种算法对比</button><button id="stop" disabled>停止</button></div><p id="ready" class="muted">尚未完成环境自检</p><details><summary>运行环境</summary><p id="paths"></p><p>MetaDrive 0.4.3 · 单车 state v4 · 无运行时规则辅助</p></details></aside>
-<section class="results"><div class="section-head"><h2>运行结果</h2><span id="status" role="status">未开始</span></div><p id="resultContext" class="result-context">尚未选择运行记录</p><div id="summaryMetrics" class="metrics"><div><span>驾驶成功率</span><strong id="success">—</strong></div><div><span>碰撞率</span><strong id="collision">—</strong></div><div><span>驶离道路率</span><strong id="offroad">—</strong></div><div><span>路线完成度</span><strong id="completion">—</strong></div></div><div id="empty" class="empty">完成环境自检后即可启动仿真。每个场景包含 3 个既有开发回合。</div><div class="scroll"><table id="episodes" hidden><thead><tr><th>场景种子</th><th>结果</th><th>完成度</th><th>平均速度</th></tr></thead><tbody></tbody></table></div><section id="comparison" hidden><h3>同场景算法对比</h3><p id="compareScope" class="replay-note"></p><div class="scroll"><table id="compareTable"><thead><tr><th>算法</th><th>成功</th><th>碰撞</th><th>出界</th><th>严重失败</th><th>平均完成度</th><th>速度 m/s</th></tr></thead><tbody></tbody></table></div><h3>逐场景结果</h3><div class="scroll"><table id="compareSeeds"><thead></thead><tbody></tbody></table></div><p class="replay-note">严重失败为碰撞或驶离道路的并集。各算法实际轨迹及失败记录见证据 ZIP。</p></section><section id="replay" hidden aria-label="驾驶回放"><div class="replay-head"><h3>驾驶轨迹回放</h3><select id="replaySeed" aria-label="选择回合"></select></div><p id="sceneNote" class="replay-note">真实仿真记录 · 非实时画面</p><div class="replay-grid"><div><div id="sceneView" class="scene-view" hidden><label for="cameraMode">视角</label><select id="cameraMode"><option value="follow">跟随自车</option><option value="overview">全局道路</option></select><span id="trafficCount"></span></div><canvas id="egoCanvas" width="900" height="520" aria-label="实际驾驶场景或自车轨迹"></canvas><p id="replayLegend" class="replay-note">灰线：完整轨迹 · 蓝线：已回放部分 · 方块：当前自车</p></div><div><canvas id="speedCanvas" width="460" height="245" aria-label="车速随时间变化"></canvas><canvas id="controlCanvas" width="460" height="180" aria-label="归一化转向和纵向指令"></canvas></div></div><div class="failure-nav"><strong id="failureSummary">—</strong><button id="failureBefore" disabled>失败前 4 秒</button><button id="failureJump" disabled>定位失败</button></div><div class="replay-controls"><button id="replayPlay">播放</button><button id="replayReset">回到起点</button><input id="replaySlider" type="range" min="0" max="0" value="0" aria-label="回放时间"><span id="replayTime">—</span></div><div id="replayTelemetry" class="telemetry" aria-live="off"></div><p id="replayEvent" class="replay-note" role="status"></p></section><div id="downloads"></div><details id="logs"><summary>运行日志</summary><pre id="log"></pre></details></section></div>
-<section class="history"><h2>历史记录</h2><div id="history">暂无运行记录</div></section><footer>冻结 R1 尚未达到正式性能晋升门槛。禁止实车控制。此处结果不能作为独立测试或安全认证证据。</footer></main></body></html>
+<section class="results"><div class="section-head"><h2>运行结果</h2><span id="status" role="status">未开始</span></div><p id="resultContext" class="result-context">尚未选择运行记录</p><section id="experimentProvenance" class="experiment-provenance" hidden aria-label="实验配置与可复现性信息"><div class="provenance-heading"><strong>实验身份与复现信息</strong><button id="copyRunId" type="button">复制运行编号</button></div><dl id="provenanceFields"></dl></section><div id="summaryMetrics" class="metrics"><div><span>驾驶成功率</span><strong id="success">—</strong></div><div><span>碰撞率</span><strong id="collision">—</strong></div><div><span>驶离道路率</span><strong id="offroad">—</strong></div><div><span>路线完成度</span><strong id="completion">—</strong></div></div><div id="empty" class="empty">完成环境自检后即可启动仿真。每个场景包含 3 个既有开发回合。</div><div class="scroll"><table id="episodes" hidden><thead><tr><th>场景种子</th><th>结果</th><th>完成度</th><th>平均速度</th><th>操作</th></tr></thead><tbody></tbody></table></div><section id="comparison" hidden><div class="analysis-heading"><div><span class="eyebrow">EXPERIMENT ANALYSIS</span><h2>算法性能对比</h2><p id="compareScope" class="replay-note"></p></div><span class="tag">同场景 · 同种子</span></div><div id="compareVisual" class="compare-visual" aria-label="算法指标可视化比较"></div>
+<div class="trajectory-analysis"><div class="trajectory-analysis-head"><div><h3>同场景同种子轨迹叠加</h3><p class="replay-note">四种方法的真实 MetaDrive 世界坐标轨迹；仅用于描述性比较</p></div><label for="trajectorySeed">场景种子</label><select id="trajectorySeed"></select></div><canvas id="comparisonTrajectory" width="900" height="480" aria-label="四算法同种子世界坐标轨迹叠加图"></canvas>
+<div class="trajectory-time-control"><label for="trajectoryStep">同步仿真步</label><input id="trajectoryStep" type="range" min="1" max="1" value="1" disabled><output id="trajectoryStepLabel">Step 1</output></div>
+<div id="trajectoryTelemetry" class="trajectory-telemetry"></div>
+<div id="trajectoryLegend" class="trajectory-legend"></div><p id="trajectoryNote" class="replay-note">等待选择已完成的算法比较记录</p></div>
+<h3>指标明细</h3><div class="scroll"><table id="compareTable"><thead><tr><th>算法</th><th>成功</th><th>碰撞</th><th>出界</th><th>严重失败</th><th>平均完成度</th><th>速度 m/s</th></tr></thead><tbody></tbody></table></div><h3>逐场景结果</h3><div class="scroll"><table id="compareSeeds"><thead></thead><tbody></tbody></table></div><p class="replay-note">严重失败为碰撞或驶离道路的并集。各算法实际轨迹及失败记录见证据 ZIP。</p></section><section id="live" hidden aria-label="实时驾驶视图">
+<div class="cockpit-topbar">
+<div class="cockpit-title"><span class="eyebrow">LIVE SIMULATION</span><h2>驾驶实时监控</h2><p id="liveNote" class="replay-note">只读观测 · 运行中数据来自真实 MetaDrive</p></div>
+<div class="cockpit-session">
+<div><span>仿真后端</span><strong id="liveBackend">MetaDrive 0.4.3</strong></div>
+<div><span>运行编号</span><strong id="liveRunId">等待任务</strong></div>
+<div><span>仿真状态</span><strong id="liveStatus" class="tag">等待实时帧</strong></div>
+</div>
+</div>
+<div class="cockpit-kpis" aria-label="实时驾驶关键指标">
+<div><span>仿真步</span><strong id="liveStepKpi">—</strong></div>
+<div><span>仿真时间</span><strong id="liveTimeKpi">—</strong></div>
+<div><span>当前车速</span><strong id="liveSpeedKpi">—</strong></div>
+<div><span>交通车辆</span><strong id="liveTrafficKpi">—</strong></div>
+</div>
+<div class="live-view-tabs" role="group" aria-label="实时视图模式">
+<button id="liveRoadTab" type="button" aria-pressed="true">道路实时</button>
+<button id="liveEquipmentTab" type="button" aria-pressed="false">设备动态</button>
+</div>
+<div id="liveRoadPanel"><canvas id="liveCanvas" width="900" height="520" aria-label="真实道路与车辆实时状态"></canvas><div id="liveTelemetry" class="telemetry"></div></div>
+<div id="liveEquipmentPanel" hidden>
+<div class="live-equipment-layout">
+<div class="live-equipment-stage">
+<div class="live-stage-heading"><strong>车辆数字样机 · 设备状态示意</strong><span id="equipmentStep">等待实时帧</span></div>
+<svg id="vehicleEquipmentSvg" viewBox="0 0 900 500" role="img" aria-label="车辆结构示意，前轮转向随真实 steering action 变化，车轮转动由真实车速作运动学映射">
+<defs>
+<pattern id="liveGrid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" fill="none" stroke="#294354" stroke-width="1"/></pattern>
+<linearGradient id="carBody" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7895a5"/><stop offset=".5" stop-color="#d3e0e7"/><stop offset="1" stop-color="#557487"/></linearGradient>
+</defs>
+<rect width="900" height="500" fill="#091b29"/><rect width="900" height="500" fill="url(#liveGrid)"/>
+<text x="32" y="38" fill="#a9c3d0" font-size="17">TOP VIEW · 示意结构，不代表 CAD 装配</text>
+<path d="M450 65V435" stroke="#335568" stroke-width="2" stroke-dasharray="9 9"/>
+<g id="vehicleBodyGroup">
+<path d="M450 90 C390 90 350 128 340 190 L322 320 Q320 380 370 402 L530 402 Q580 380 578 320 L560 190 C550 128 510 90 450 90Z" fill="url(#carBody)" stroke="#d2e4ec" stroke-width="4"/>
+<path d="M450 120 C408 120 382 148 374 194 L526 194 C518 148 492 120 450 120Z" fill="#17394c" stroke="#8ba7b6" stroke-width="3"/>
+<path d="M374 215 L526 215 L544 300 L356 300Z" fill="#244a60" stroke="#9cb4c1" stroke-width="3"/>
+<path d="M365 316 L535 316 L520 370 L380 370Z" fill="#8299a5" stroke="#d2e4ec" stroke-width="2"/>
+<rect x="397" y="226" width="106" height="64" rx="12" fill="#167b83" stroke="#8fe1d9" stroke-width="3"/>
+<text x="450" y="253" text-anchor="middle" fill="#e4fffb" font-size="16">动力 / 控制</text><text x="450" y="275" text-anchor="middle" fill="#c0e8e5" font-size="12">模块示意</text>
+<rect x="414" y="330" width="72" height="28" rx="6" fill="#385667" stroke="#c5d8e1" stroke-width="2"/>
+<text x="450" y="349" text-anchor="middle" fill="#edf7fa" font-size="12">电池 / 底盘</text>
+</g>
+<g id="wheelFL" class="live-wheel"><rect x="316" y="145" width="48" height="92" rx="12" fill="#18232c" stroke="#8da4b0" stroke-width="3"/><path d="M322 168H358M322 190H358M322 212H358" stroke="#8296a2" stroke-width="4"/></g>
+<g id="wheelFR" class="live-wheel"><rect x="536" y="145" width="48" height="92" rx="12" fill="#18232c" stroke="#8da4b0" stroke-width="3"/><path d="M542 168H578M542 190H578M542 212H578" stroke="#8296a2" stroke-width="4"/></g>
+<g id="wheelRL" class="live-wheel"><rect x="316" y="300" width="48" height="92" rx="12" fill="#18232c" stroke="#8da4b0" stroke-width="3"/><path d="M322 323H358M322 345H358M322 367H358" stroke="#8296a2" stroke-width="4"/></g>
+<g id="wheelRR" class="live-wheel"><rect x="536" y="300" width="48" height="92" rx="12" fill="#18232c" stroke="#8da4b0" stroke-width="3"/><path d="M542 323H578M542 345H578M542 367H578" stroke="#8296a2" stroke-width="4"/></g>
+<g id="steeringLinkage"><path d="M350 188H550" stroke="#65d6c9" stroke-width="7" stroke-linecap="round"/><circle cx="350" cy="188" r="8" fill="#9ff4e7"/><circle cx="550" cy="188" r="8" fill="#9ff4e7"/></g>
+<g id="sensorMarkers"><circle cx="450" cy="102" r="12" fill="#e7b76d" stroke="#fff0c7" stroke-width="3"/><path d="M450 90V64M438 64H462" stroke="#e7b76d" stroke-width="3"/><circle cx="450" cy="382" r="9" fill="#70a8df" stroke="#d4e9ff" stroke-width="2"/></g>
+<g fill="#d7e8ef" font-size="15"><text x="55" y="155">前轮转向</text><path d="M145 150H310" stroke="#62cfc7" stroke-width="2"/><text x="615" y="145">车身 / 尺寸</text><path d="M610 152H580" stroke="#8ea9b7" stroke-width="2"/><text x="615" y="250">纵向控制指令</text><path d="M610 255H510" stroke="#62cfc7" stroke-width="2"/><text x="55" y="365">轮速运动学映射</text><path d="M225 360H310" stroke="#e4b56e" stroke-width="2"/><text x="615" y="380">传感器状态</text><path d="M610 385H466" stroke="#7ca8d1" stroke-width="2"/></g>
+<text x="450" y="470" text-anchor="middle" fill="#8ea9b7" font-size="13">设备动画仅展示真实控制量或明确标注的运动学映射</text>
+</svg>
+<div class="live-equipment-legend"><span><i class="legend-steer"></i>转向指令</span><span><i class="legend-wheel"></i>车速映射</span><span><i class="legend-sensor"></i>传感器未接入</span></div>
+</div>
+<aside class="live-device-inspector">
+<h4>车辆设备状态</h4>
+<div class="live-device-card"><svg class="device-illustration" viewBox="0 0 48 48" aria-hidden="true"><path d="M10 13Q24 7 38 13L42 34Q24 42 6 34Z" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M15 16H33L36 29H12Z" fill="#2e7180" stroke="currentColor" stroke-width="1.5"/><circle cx="13" cy="15" r="3" fill="#d9b36e"/><circle cx="35" cy="15" r="3" fill="#d9b36e"/></svg><div><strong>车辆本体 / 底盘</strong><small>尺寸与位姿来自 MetaDrive 自车快照</small><b id="deviceBodyValue">等待遥测</b></div></div>
+<div class="live-device-card"><svg class="device-illustration" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="22" r="15" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="24" cy="22" r="4" fill="#65d6c9"/><path d="M24 26V37M24 22L12 14M24 22L36 14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg><div><strong>转向系统</strong><small>动画输入：真实 steering action（归一化）</small><b id="deviceSteeringValue">等待遥测</b></div></div>
+<div class="live-device-card"><svg class="device-illustration" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="17" fill="#172c39" stroke="currentColor" stroke-width="2.5"/><circle cx="24" cy="24" r="10" fill="none" stroke="#d9b36e" stroke-width="2"/><path d="M24 8V40M8 24H40M13 13L35 35M35 13L13 35" stroke="#d9b36e" stroke-width="1.5"/></svg><div><strong>车轮动态</strong><small>由真实车速映射的运动学示意，不是独立轮速测量</small><b id="deviceWheelValue">等待遥测</b></div></div>
+<div class="live-device-card"><svg class="device-illustration" viewBox="0 0 48 48" aria-hidden="true"><rect x="7" y="9" width="34" height="30" rx="5" fill="#173b49" stroke="currentColor" stroke-width="2"/><path d="M14 18H34M14 24H28M14 30H36" stroke="#65d6c9" stroke-width="2.4" stroke-linecap="round"/><path d="M33 15L37 18L33 21" fill="none" stroke="#e3bd79" stroke-width="2"/></svg><div><strong>纵向控制</strong><small>仅展示真实 longitudinal action，不拆分油门 / 制动器</small><b id="deviceLongitudinalValue">等待遥测</b></div></div>
+<div class="live-device-card"><svg class="device-illustration" viewBox="0 0 48 48" aria-hidden="true"><path d="M5 12H43M5 24H43M5 36H43" stroke="#526d7c" stroke-width="2" stroke-dasharray="4 3"/><path d="M24 5L30 16H18Z" fill="#65d6c9"/><rect x="18" y="25" width="12" height="16" rx="3" fill="#d9b36e" stroke="currentColor" stroke-width="1.5"/></svg><div><strong>道路 / 交通环境</strong><small>来自真实地图几何与活动 BaseVehicle 快照</small><b id="deviceTrafficValue">等待遥测</b></div></div>
+<div class="live-device-card unavailable"><svg class="device-illustration" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="17" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="3 3"/><circle cx="24" cy="24" r="7" fill="#344d5b" stroke="#d9b36e" stroke-width="2"/><path d="M24 2V12M24 36V46M2 24H12M36 24H46" stroke="#8ea9b7" stroke-width="2"/></svg><div><strong>摄像头 / LiDAR / Radar / IMU / GNSS</strong><small>当前 Studio 未接入这些独立传感器测量流</small><b>未接入 · 不生成模拟读数</b></div></div>
+<p class="live-device-disclaimer">结构图为交互式设备示意，不是 AutoDrive 的 CAD / 实车装配图。动画输入均标注来源；未建模设备不显示虚构状态。</p>
+</aside>
+</div>
+</div>
+</section><section id="replay" hidden aria-label="驾驶回放"><div class="replay-head"><h3>驾驶轨迹回放</h3><select id="replaySeed" aria-label="选择回合"></select></div><p id="sceneNote" class="replay-note">真实仿真记录 · 非实时画面</p><div class="replay-grid"><div><div id="sceneView" class="scene-view" hidden><label for="cameraMode">视角</label><select id="cameraMode"><option value="follow">跟随自车</option><option value="overview">全局道路</option></select><span id="trafficCount"></span></div><canvas id="egoCanvas" width="900" height="520" aria-label="实际驾驶场景或自车轨迹"></canvas><p id="replayLegend" class="replay-note">灰线：完整轨迹 · 蓝线：已回放部分 · 方块：当前自车</p></div><div><canvas id="speedCanvas" width="460" height="245" aria-label="车速随时间变化"></canvas><canvas id="controlCanvas" width="460" height="180" aria-label="归一化转向和纵向指令"></canvas></div></div><div class="failure-nav"><strong id="failureSummary">—</strong><button id="failureBefore" disabled>失败前 4 秒</button><button id="failureJump" disabled>定位失败</button></div><div id="replayEventTimeline" class="replay-event-timeline" aria-label="回合事件时间线"><span class="replay-note">选择回合后显示实际记录事件</span></div><div class="replay-controls"><button id="replayPlay">播放</button><button id="replayReset">回到起点</button><input id="replaySlider" type="range" min="0" max="0" value="0" aria-label="回放时间"><span id="replayTime">—</span></div><div id="replayTelemetry" class="telemetry" aria-live="off"></div><p id="replayEvent" class="replay-note" role="status"></p></section><div id="downloads"></div><details id="logs"><summary>运行日志</summary><pre id="log"></pre></details></section></div>
+<section id="vehicleOverview" class="vehicle-overview">
+<div class="vehicle-overview-head"><div><small>车辆结构 / 设备目录</small><h2>车辆数字样机</h2></div><span class="tag">结构示意 · 非 CAD</span></div>
+<div class="vehicle-overview-grid">
+<div class="vehicle-overview-stage">
+<svg viewBox="0 0 760 340" role="img" aria-label="车辆俯视结构示意，标出车身、转向、车轮、动力与感知设备位置">
+<defs><linearGradient id="overviewCar" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7895a5"/><stop offset="1" stop-color="#314f61"/></linearGradient><pattern id="overviewGrid" width="28" height="28" patternUnits="userSpaceOnUse"><path d="M28 0H0V28" fill="none" stroke="#294354" stroke-width="1"/></pattern></defs>
+<rect width="760" height="340" fill="#091b29"/><rect width="760" height="340" fill="url(#overviewGrid)"/>
+<path d="M380 40C330 40 305 74 298 119L280 245Q280 292 330 302H430Q480 292 480 245L462 119C455 74 430 40 380 40Z" fill="url(#overviewCar)" stroke="#c6dbe4" stroke-width="4"/>
+<path d="M380 62C344 62 326 88 321 126H439C434 88 416 62 380 62Z" fill="#173b50" stroke="#92aebb" stroke-width="2"/>
+<path d="M321 143H439L451 223H309Z" fill="#24495f" stroke="#91aebd" stroke-width="2"/>
+<rect x="344" y="156" width="72" height="46" rx="8" fill="#177d82" stroke="#8de3d9" stroke-width="2"/>
+<path d="M295 111H465" stroke="#65d6c9" stroke-width="6" stroke-linecap="round"/>
+<g fill="#18232c" stroke="#9bb2bd" stroke-width="2"><rect x="275" y="93" width="32" height="66" rx="8"/><rect x="453" y="93" width="32" height="66" rx="8"/><rect x="275" y="221" width="32" height="66" rx="8"/><rect x="453" y="221" width="32" height="66" rx="8"/></g>
+<g fill="#e6bd78" stroke="#fff0c7" stroke-width="2"><circle cx="380" cy="46" r="9"/><circle cx="380" cy="290" r="8"/></g>
+<g stroke="#8ce1d8" stroke-width="2" fill="none"><path d="M275 112H95L55 80"/><path d="M465 110H655L700 75"/><path d="M380 180H140L95 230"/><path d="M380 290H650L700 275"/></g>
+<g fill="#d8e9ef" font-size="14"><text x="24" y="66">前轮 / 转向</text><text x="625" y="58">车身 / 底盘</text><text x="24" y="250">动力控制</text><text x="625" y="300">传感器安装位</text></g>
+</svg>
+<p>当前数字样机用于定位设备与解释可观测量；仿真中的实际位置、朝向、速度和控制指令以 MetaDrive 遥测为准。</p>
+</div>
+<aside class="vehicle-equipment-catalog">
+<h3>设备与系统</h3>
+<div class="catalog-device"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="14" fill="none" stroke="currentColor" stroke-width="3"/><path d="M20 20L9 11M20 20L31 11M20 20V34" stroke="#65d6c9" stroke-width="3"/></svg><span><strong>转向系统</strong><small>转向策略指令 · 实时动态</small></span></div>
+<div class="catalog-device"><svg viewBox="0 0 40 40" aria-hidden="true"><rect x="6" y="8" width="28" height="24" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 15H28M12 21H25M12 27H29" stroke="#65d6c9" stroke-width="2"/></svg><span><strong>纵向控制</strong><small>纵向 action · 实时动态</small></span></div>
+<div class="catalog-device"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="15" fill="#182b38" stroke="currentColor" stroke-width="2"/><circle cx="20" cy="20" r="8" fill="none" stroke="#e4b56e" stroke-width="2"/><path d="M20 5V35M5 20H35" stroke="#e4b56e" stroke-width="1.5"/></svg><span><strong>车轮 / 轮胎</strong><small>车速映射运动学动画</small></span></div>
+<div class="catalog-device"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M5 12H35M5 20H35M5 28H35" stroke="#829aaa" stroke-width="2" stroke-dasharray="4 3"/><path d="M20 5L26 16H14Z" fill="#65d6c9"/><rect x="15" y="22" width="10" height="12" rx="2" fill="#d9b36e"/></svg><span><strong>道路 / 交通环境</strong><small>真实地图与活动车辆快照</small></span></div>
+<div class="catalog-device unavailable"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="14" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="3 3"/><circle cx="20" cy="20" r="6" fill="none" stroke="#d9b36e" stroke-width="2"/></svg><span><strong>摄像头 / LiDAR / Radar / IMU / GNSS</strong><small>未接入独立传感器遥测</small></span></div>
+<small class="overview-live-hint">开始仿真后可切换至设备动态，查看真实控制指令驱动的动画</small>
+</aside>
+</div>
+</section>
+<section class="history"><div class="history-heading"><div><span class="eyebrow">EXPERIMENT LIBRARY</span><h2>实验记录</h2><p class="replay-note">按运行类型、状态和关键词查找本地实验记录</p></div><span id="historyCount" class="tag">0 条记录</span></div><div class="history-filters"><input id="historySearch" type="search" placeholder="搜索谱系、场景或运行编号" aria-label="搜索实验记录"><select id="historyStatus" aria-label="按状态筛选"><option value="all">全部状态</option><option value="running">运行中</option><option value="complete">已完成</option><option value="failed">失败</option><option value="cancelled">已停止</option></select><select id="historyKind" aria-label="按类型筛选"><option value="all">全部类型</option><option value="run">仿真实验</option><option value="compare">算法对比</option><option value="doctor">环境自检</option></select></div><div id="history">暂无运行记录</div></section><footer>冻结 R1 尚未达到正式性能晋升门槛。禁止实车控制。此处结果不能作为独立测试或安全认证证据。</footer></main></body></html>

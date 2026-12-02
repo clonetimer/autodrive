@@ -31,6 +31,20 @@ class ContractTests(unittest.TestCase):
             with self.assertRaises(Blocked):a.folder("../")
             with self.assertRaises(Blocked):a.stop()
             with self.assertRaises(Blocked):Studio(root/"engine",root/"models",root/"engine"/"runs")
+    def test_write_retries_transient_windows_replace_lock(self):
+        original=pathlib.Path.replace
+        calls={"count":0}
+        def flaky_replace(path,target):
+            calls["count"]+=1
+            if calls["count"]<3:raise PermissionError("simulated Windows sharing violation")
+            return original(path,target)
+        with tempfile.TemporaryDirectory() as d:
+            target=pathlib.Path(d)/"live.json"
+            with patch.object(pathlib.Path,"replace",new=flaky_replace):
+                write(target,{"step":3})
+            self.assertEqual(read(target),{"step":3})
+            self.assertEqual(calls["count"],3)
+            self.assertEqual(list(pathlib.Path(d).glob("*.tmp")),[])
     def test_interrupted_not_complete(self):
         with tempfile.TemporaryDirectory() as d:
             root=pathlib.Path(d);f=root/"runs"/("a"*24);f.mkdir(parents=True)
