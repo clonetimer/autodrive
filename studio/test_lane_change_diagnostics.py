@@ -182,6 +182,7 @@ class LaneChangeDiagnosticTests(unittest.TestCase):
         obs=self._decision_observation()
         result=decide_lane_change(obs)
         self.assertEqual(result["action"],"change_left")
+        self.assertEqual(result["selected_lane_id"],["A","B","1"])
         self.assertIn("highest_screened_speed_gain",result["reason_codes"])
         self.assertEqual(result["execution"],"not_executed")
 
