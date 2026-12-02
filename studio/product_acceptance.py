@@ -48,6 +48,7 @@ def main():
             page.locator('[data-page-target="history"]').click()
             custom_row=page.locator("#history .history-row").filter(has_text=custom_record["id"])
             custom_row.wait_for(state="visible",timeout=30000)
+            require("探索实验" in custom_row.inner_text(),"history row does not distinguish custom exploratory run")
             custom_row.get_by_role("button",name="查看记录").click()
             expect(page.locator("#sceneView")).to_be_visible(timeout=15000)
             expect(page.locator("#replaySeed option")).to_have_count(1)
