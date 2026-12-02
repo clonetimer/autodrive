@@ -103,7 +103,7 @@ const R1Live=(()=>{
   $("liveEquipmentTab").onclick=()=>selectView("equipment");
   const s=document.createElement("select");s.id="liveCamera";s.setAttribute("aria-label","实时视角");
   for(const [v,t] of [["follow","跟随自车"],["overview","全局道路"]]){const o=document.createElement("option");o.value=v;o.textContent=t;s.append(o);}
-  $("live").querySelector(".replay-head").append(s);
+  $("live").querySelector(".cockpit-session").append(s);
   s.onchange=()=>{if(id)poll();};
  });
  return {start,clear,selectView};
