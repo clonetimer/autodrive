@@ -50,7 +50,10 @@ function detail(d){
  $("empty").textContent=d.kind==="doctor"&&d.status==="complete"?"自检通过，可以开始仿真。":d.status==="running"?"正在执行真实 MetaDrive 任务，完整提交后显示结果。":d.status==="failed"?"任务失败，查看下方日志。":"尚无完整驾驶结果。";
  const rows=$("episodes").querySelector("tbody");rows.replaceChildren();
  if(m)for(const e of d.result.episodes){const tr=document.createElement("tr");const outcome=e.success?"成功":e.collision?"碰撞":e.out_of_road?"驶离道路":e.truncated?"超时":"未完成";
- for(const t of [e.seed,outcome,pct(e.route_completion),e.avg_speed_mps.toFixed(2)+" m/s"])tr.append(node("td",String(t)));rows.append(tr);}
+ for(const t of [e.seed,outcome,pct(e.route_completion),e.avg_speed_mps.toFixed(2)+" m/s"])tr.append(node("td",String(t)));
+ const action=document.createElement("td"),view=node("button","回放本回合");view.className="episode-replay-button";
+ view.onclick=()=>{setPage("live");R1Replay.selectSeed(e.seed);if(e.collision||e.out_of_road)R1Replay.jumpFailure();};
+ action.append(view);tr.append(action);rows.append(tr);}
  const downloads=$("downloads");downloads.replaceChildren();
  const names={"episodes.csv":"下载 CSV","trajectories.json":"驾驶轨迹","failure_traces.json":"失败记录","evaluation.json":"完整报告","worker.log":"运行日志","receipt.json":"运行回执","doctor.json":"自检报告","scene_record.json":"道路及车辆记录","comparison.html":"科研报告 HTML","comparison.md":"报告 Markdown","comparison.csv":"汇总 CSV","comparison_episodes.csv":"逐回合 CSV","comparison.json":"完整对比 JSON","comparison_evidence.zip":"原始证据 ZIP"};
  for(const n of d.downloads){if(!names[n])continue;const a=node("a",names[n]);a.href="/download/"+d.id+"/"+n;a.download=n;downloads.append(a);}
