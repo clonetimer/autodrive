@@ -7,6 +7,7 @@ class Launcher {
  static int Main(string[] args) {
   root=AppDomain.CurrentDomain.BaseDirectory;
   studio=Path.Combine(root,"AutoDrive_R1_Studio");
+  if(args.Length==1 && args[0]=="--check-payload") return File.Exists(Path.Combine(studio,"studio.py")) && File.Exists(Path.Combine(studio,"install_studio.ps1")) ? 0 : 2;
   if(args.Length==1 && args[0]=="--check") return CheckInstalled();
   try {
    bool installOnly=args.Length==1 && args[0]=="--install-only";
