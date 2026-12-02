@@ -45,6 +45,10 @@ def main():
                     "custom parameters were not persisted exactly")
             require(custom_detail["scene_summary"]["lane_diagnostics"][0]["recorded_lane_index_frames"]>0,
                     "lane position diagnostics missing from custom run")
+            require(custom_detail["scene_summary"]["adjacent_gap_diagnostics"][0]["sides"]["left"]["frames"]>0,
+                    "adjacent-lane gap/TTC evidence missing from custom run")
+            expect(page.locator("#laneDiagnostics")).to_be_visible()
+            expect(page.locator("#laneDiagnosticsBody")).to_contain_text("最小前/后间隙")
             page.locator('[data-page-target="history"]').click()
             custom_row=page.locator("#history .history-row").filter(has_text=custom_record["id"])
             custom_row.wait_for(state="visible",timeout=30000)
