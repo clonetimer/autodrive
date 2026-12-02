@@ -175,7 +175,9 @@ const R1Replay=(()=>{
    }
   }
   const e=[];if(f.collision)e.push("碰撞");if(f.out_of_road)e.push("驶离道路");if(f.success)e.push("到达目标");if(f.truncated)e.push("回合超时");if(f.terminated&&!e.length)e.push("回合结束");
-  $("replayEvent").textContent="仿真步 "+f.step+" / "+frames.length+" · "+(e.join("、")||"当前步无终止事件")+" · 原始记录，不推断故障原因";
+  const decision=f.lane_change_decision_lc2,decisionLabel={keep:"保持车道",change_left:"建议左变道",change_right:"建议右变道"};
+  const decisionText=decision?.action?" · LC-2参考："+(decisionLabel[decision.action]||decision.action)+"（不执行）":"";
+  $("replayEvent").textContent="仿真步 "+f.step+" / "+frames.length+" · "+(e.join("、")||"当前步无终止事件")+decisionText+" · 原始记录，不推断故障原因";
  }
  window.addEventListener("DOMContentLoaded",()=>{
   $("replaySeed").onchange=e=>choose(e.target.value);
