@@ -32,8 +32,10 @@ def main():
             expect(page.locator("#compareSeeds tbody tr")).to_have_count(3)
             expect(page.locator("#compareScope")).to_contain_text("不是独立验证")
             expect(page.locator("#trajectorySeed option")).to_have_count(3)
-            expect(page.locator("#trajectoryNote")).to_contain_text("来源：已归档轨迹",timeout=30000)
-            for seed in ("57001","57002","57003"):
+            expect(page.locator("#trajectoryNote")).to_contain_text("来源：已归档 MetaDrive 轨迹",timeout=30000)
+            seeds=page.locator("#trajectorySeed option").evaluate_all("(items)=>items.map(x=>x.value)")
+            require(len(seeds)==3,"trajectory seed selector does not expose the three recorded seeds")
+            for seed in seeds:
                 page.locator("#trajectorySeed").select_option(seed)
                 expect(page.locator("#trajectoryNote")).to_contain_text("Seed "+seed,timeout=30000)
             require(page.locator("#comparisonTrajectory").evaluate("(c)=>c.getContext('2d').getImageData(0,0,c.width,c.height).data.some((v,i)=>i%4===2&&v<220)"),"same-seed trajectory overlay canvas is blank")
