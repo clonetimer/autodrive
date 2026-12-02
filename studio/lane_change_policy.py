@@ -79,7 +79,11 @@ def decide_lane_change(observation: dict, screening: dict | None = None) -> dict
         if len(eligible) > 1 and abs(eligible[0][0] - eligible[1][0]) < 1e-9:
             action = "keep"
             reasons = ["candidate_gains_tied_keep_current_lane"]
+    selected_lane_id=None
+    if action in ("change_left","change_right"):
+        selected_lane_id=candidates[action.removeprefix("change_")]["lane_id"]
     return {"schema": "r1_lane_change_decision_lc2_v1", "action": action,
+            "selected_lane_id":selected_lane_id,
             "reason_codes": reasons, "candidates": candidates,
             "screening": limits, "execution": "not_executed",
             "limitations": ["screening thresholds are not safety limits",
