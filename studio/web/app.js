@@ -38,14 +38,17 @@ function history(){
 }
 function renderProvenance(d){
  const panel=$("experimentProvenance"),root=$("provenanceFields");root.replaceChildren();
- const req=d.request||{},profile=req.profile||{};
+ const envelope=d.request||{},req=envelope.request||envelope,profile=req.profile||{};
  if(!d.id){panel.hidden=true;return;}
+ const env=d.result?.env_config||d.result?.arms?.[0]?.env_config||{};
  const entries=[
   ["运行编号",d.id],["任务类型",d.kind==="compare"?"四算法比较":d.kind==="run"?"单次仿真":"环境自检"],
   ["运行状态",labels[d.status]||d.status],["模型谱系",req.lineage||d.lineage||"—"],
-  ["驾驶场景",profile.title||d.scene||"—"],["随机种子",Array.isArray(profile.seeds)?profile.seeds.join(" / "):"—"],
-  ["仿真后端",req.backend||"—"],["观测规格",req.observation||"state_v4"],
-  ["冻结源码",req.source_commit||"—"],["模型组件 SHA-256",req.component_sha256||"—"],
+  ["驾驶场景",profile.title||d.scene||"—"],["场景 ID",req.scene||d.scene||"—"],
+  ["随机种子",Array.isArray(profile.seeds)?profile.seeds.join(" / "):"—"],
+  ["仿真后端",req.backend||env.backend||"—"],["观测规格",env.observation||req.observation||"未记录"],
+  ["模型版本",req.model||"—"],["冻结源码提交",req.source_commit||"—"],
+  ["冻结源码树",req.source_tree||"—"],["模型组件 SHA-256",req.component_sha256||"—"],
   ["开始时间",d.started||"—"],["结束时间",d.ended||"尚未结束"],
   ["训练",req.training===false?"否":"未声明"],["保留域访问",req.reserved_access===false?"否":"未声明"]
  ];
@@ -54,7 +57,7 @@ function renderProvenance(d){
   const wrap=document.createElement("div");wrap.className="provenance-hashes";wrap.append(node("dt","各算法权重 SHA-256"));
   for(const arm of d.result.arms){
    const hashes=arm.component_sha256&&typeof arm.component_sha256==="object"?Object.entries(arm.component_sha256).map(([name,digest])=>name+": "+digest).join(" · "):String(arm.component_sha256||"未提供");
-   const line=node("dd",arm.name+" · "+hashes);wrap.append(line);
+   wrap.append(node("dd",arm.name+" · "+hashes));
   }
   root.append(wrap);
  }
