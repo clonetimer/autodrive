@@ -53,6 +53,11 @@ def main():
             report_html=(folder/"comparison.html").read_text(encoding="utf-8")
             require("世界坐标轨迹" in report_html and "失败事件位置" in report_html and "<svg" in report_html,
                     "downloadable HTML report is missing archived trajectory or failure-location analysis")
+            require("可复现性与来源" in report_html and SOURCE_COMMIT in report_html and "组件权重 SHA-256" in report_html,
+                    "downloadable HTML report is missing source commit or per-method checkpoint provenance")
+            for method in METHODS:
+                digest=next(iter(weights("202",method).values()))
+                require(digest in report_html,"downloadable HTML report is missing method weight hash: "+method)
             for n in EXPORTS:
                 link=page.locator(f'#downloads a[download="{n}"]');expect(link).to_have_count(1)
                 response=page.request.get(url+"/download/"+i+"/"+n);require(response.ok and hashlib.sha256(response.body()).hexdigest()==sha(folder/n),"download mismatch: "+n)
