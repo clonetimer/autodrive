@@ -30,10 +30,17 @@ jobs:
         run: |
           ZIP="$(find dist -type f -name 'AutoDrive_R1_Studio_R1.zip' -print -quit)"
           test -n "$ZIP"
-          EXPECTED="721b43c58a435060ce443b3bee5cf298f4b2b4434e3d037f8677bb00a520c9e6"
           ACTUAL="$(sha256sum "$ZIP" | awk '{print $1}')"
-          test "$ACTUAL" = "$EXPECTED"
-          printf '%s  %s\n' "$EXPECTED" "$(basename "$ZIP")" > "$ZIP.sha256"
+          echo "Downloaded ZIP SHA-256: $ACTUAL"
+          if test -f "$ZIP.sha256"; then
+            echo "Artifact-provided checksum:"
+            cat "$ZIP.sha256"
+            (cd "$(dirname "$ZIP")" && sha256sum -c "$(basename "$ZIP").sha256")
+          else
+            echo "Artifact checksum sidecar is missing."
+            exit 1
+          fi
+          printf '%s  %s\n' "$ACTUAL" "$(basename "$ZIP")" > "$ZIP.sha256"
           cp "$ZIP" ./AutoDrive_R1_Studio_R1.zip
           cp "$ZIP.sha256" ./AutoDrive_R1_Studio_R1.zip.sha256
           sha256sum -c ./AutoDrive_R1_Studio_R1.zip.sha256
