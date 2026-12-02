@@ -84,11 +84,12 @@ function detail(d){
  $("success").textContent=pct(m?.success_rate);$("collision").textContent=pct(m?.collision_rate);$("offroad").textContent=pct(m?.out_of_road_rate);$("completion").textContent=pct(m?.mean_route_completion);
  $("episodes").hidden=!m;$("empty").hidden=!!m||!!cmp;
  const laneRoot=$("laneDiagnostics"),laneBody=$("laneDiagnosticsBody");laneBody.replaceChildren();
- const laneRows=d.scene_summary?.lane_diagnostics||[],gapRows=d.scene_summary?.adjacent_gap_diagnostics||[],topologyRows=d.scene_summary?.native_lane_topology_diagnostics||[],candidateRows=d.scene_summary?.lane_change_candidate_diagnostics||[];
- laneRoot.hidden=!m||(!laneRows.length&&!gapRows.length&&!topologyRows.length&&!candidateRows.length);
+ const laneRows=d.scene_summary?.lane_diagnostics||[],gapRows=d.scene_summary?.adjacent_gap_diagnostics||[],topologyRows=d.scene_summary?.native_lane_topology_diagnostics||[],candidateRows=d.scene_summary?.lane_change_candidate_diagnostics||[],v5Rows=d.scene_summary?.lane_change_observation_v5_diagnostics||[];
+ laneRoot.hidden=!m||(!laneRows.length&&!gapRows.length&&!topologyRows.length&&!candidateRows.length&&!v5Rows.length);
  for(const row of laneRows){const item=node("p","Seed "+row.seed+" · 车道索引记录帧 "+row.recorded_lane_index_frames+" · 索引变化 "+row.lane_index_transitions);laneBody.append(item);}
  for(const row of topologyRows){const item=node("p","Seed "+row.seed+" · 原生参考车道拓扑帧 "+row.frames+" · 左/右车道存在 "+row.left_lane_frames+" / "+row.right_lane_frames+" 帧 · 左/右连通已知 "+row.left_connectivity_known_frames+" / "+row.right_connectivity_known_frames+" 帧 · 已确认连接 "+row.left_connected_frames+" / "+row.right_connected_frames+" 帧 · 路线终点 "+row.route_end_frames+" 帧");laneBody.append(item);}
  for(const row of candidateRows){const item=node("p","Seed "+row.seed+" · 真实目标车道前/后车观测帧（左） "+row.left_front_observed_frames+" / "+row.left_rear_observed_frames+" · （右） "+row.right_front_observed_frames+" / "+row.right_rear_observed_frames);laneBody.append(item);}
+ for(const row of v5Rows){const item=node("p","Seed "+row.seed+" · State v5 有效观测帧 "+row.frames+" · 左/右速度收益可计算帧 "+row.left_gain_observed_frames+" / "+row.right_gain_observed_frames+" · 左/右路线兼容帧 "+row.left_route_compatible_frames+" / "+row.right_route_compatible_frames);laneBody.append(item);}
  for(const row of gapRows){for(const [side,label] of [["left","左侧区域"],["right","右侧区域"]]){
   const x=row.sides[side],fmt=v=>v===null||v===undefined?"—":Number(v).toFixed(2);
   const item=node("p","Seed "+row.seed+" · "+label+" · 最小前/后间隙 "+fmt(x.min_front_gap_m)+" / "+fmt(x.min_rear_gap_m)+" m · 最小前/后 TTC "+fmt(x.min_front_ttc_s)+" / "+fmt(x.min_rear_ttc_s)+" s");
