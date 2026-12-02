@@ -79,3 +79,25 @@ MetaDrive 的 IDMPolicy 源码展示了一个可借鉴的透明战术基线结�
 版本注意：上述 GitHub main 和历史文档不是本项目锁定的 MetaDrive 0.4.3 运行时合同。实施前必须对本项目实际安装的 0.4.3 wheel 做 API/对象语义核验，特别是 current_ref_lanes 的排序、lane.index、road connectivity、前后车距离坐标和交通对象归属。不能直接复制 main 分支实现。
 
 建议把 IDMPolicy 作为透明参考基线，不把它的规则动作归入 AutoDrive 学习策略，也不改变现有连续动作空间和 R1 标准四算法比较。
+
+## 8. MetaDrive 0.4.3 原生车道拓扑证据（LC-0 增补）
+
+已核对锁定版本 MetaDrive-0.4.3 的 IDMPolicy、NodeNetworkNavigation 与 AbstractLane 源码，不再把固定横向带当作唯一车道依据。
+
+逐帧新增 r1_native_lane_topology_v1：
+- 从 ego.navigation.current_ref_lanes 读取当前路段的有序参考车道；
+- 按锁定版本 IDMPolicy 的约定，current_ref_lanes[index-1] 为左侧候选，index+1 为右侧候选；边界位置不存在的一侧必须记录为 null；
+- 记录 ego.lane.index、候选车道 lane.index、候选车道上的活动车辆归属；
+- 当 next_ref_lanes 存在时，使用 lane.is_previous_lane_of(next_lane) 或 road_network.has_connection(lane.index, next_lane.index) 检查到下一路线段的连接；
+- 当下一路段不存在时，记录路线终点；API 不可用或数据不完整时保留 unknown/unavailable，不得推断连接。
+
+边界：
+- 这证明的是 MetaDrive 当前导航路线图中的车道拓扑，不是交通法规意义的合法性证明，也不是安全认证；
+- 车道连通只解决“目标车道是否存在且路线可接续”，仍需独立验证前后车净间隙、闭合速度、TTC、横向轨迹和变道过程风险；
+- 原 adjacent_lateral_band_proxy 保留作为几何交叉核验，不得升级为真实车道归属；
+- 历史 scene archive 没有该字段时仍可回放；新采集记录应同时保存原生拓扑和邻车几何。
+
+锁定源码：
+- https://github.com/metadriverse/metadrive/blob/MetaDrive-0.4.3/metadrive/policy/idm_policy.py
+- https://github.com/metadriverse/metadrive/blob/MetaDrive-0.4.3/metadrive/component/navigation_module/node_network_navigation.py
+- https://github.com/metadriverse/metadrive/blob/MetaDrive-0.4.3/metadrive/component/lane/abs_lane.py
