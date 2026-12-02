@@ -159,3 +159,6 @@ Studio 已有本地浏览器工作台、独立仿真 worker、环境自检、固
 - [x] P3 实时浏览器回归发现 provenance 面板检查后，测试脚本仍在结果页操作仅在历史页可见的搜索框，触发 Playwright visibility timeout；不是产品运行故障。
 - [x] 修正验收流程：检查运行详情 provenance 后，显式返回「历史记录」页，再清理和操作历史筛选控件。
 - [ ] 修正后的 P1/P2/P3、安装包验收全部通过后，才关闭 UI-R1.6；真人 Windows/桌面验收仍单独登记。
+
+- [x] UI-R1.6 provenance panel normalizes single-run request and comparison envelope request; displays actual lineage/scene/seed/backend/model/source commit+tree and per-method checkpoint digest map. Observation spec is read from verified result env_config; if absent, explicitly shown as unrecorded rather than inferred.
+- [x] Installed-product acceptance asserts comparison lineage, scene and actual seed are visible.
