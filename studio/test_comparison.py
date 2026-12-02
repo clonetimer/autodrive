@@ -12,6 +12,22 @@ class ComparisonTests(unittest.TestCase):
                 self.assertFalse(r["request"]["reserved_access"])
         with self.assertRaises(Blocked):compare_request("101","sota_final")
         with self.assertRaises(Blocked):weights("101","unregistered")
+    def test_same_seed_trajectory_overlay_uses_archived_world_coordinates(self):
+        with tempfile.TemporaryDirectory() as t:
+            p=Path(t);write(p/"request.json",request("101","curve_tracking"))
+            for method in METHODS:
+                folder=p/method;folder.mkdir()
+                write(folder/"trajectories.json",[
+                    {"seed":57001,"step":1,"backend":"metadrive","agent":"agent0","x":1.0,"y":2.0,"yaw":0.1},
+                    {"seed":57001,"step":2,"backend":"metadrive","agent":"agent0","x":2.0,"y":3.0,"collision":method=="r1"},
+                    {"seed":57002,"step":1,"backend":"metadrive","agent":"agent0","x":8.0,"y":9.0}
+                ])
+            with patch("comparison.load_comparison",return_value={"unique_seeds":[57001,57002]}):
+                overlay=trajectory_overlay(p,57001)
+                self.assertEqual(overlay["seed"],57001)
+                self.assertEqual([a["method"] for a in overlay["arms"]],list(METHODS))
+                self.assertEqual(overlay["arms"][0]["points"][1]["x"],2.0)
+                with self.assertRaises(Blocked):trajectory_overlay(p,99999)
     def test_missing_dagger(self):
         with tempfile.TemporaryDirectory() as t:
             with self.assertRaises(Blocked):check_comparison_models(t)
