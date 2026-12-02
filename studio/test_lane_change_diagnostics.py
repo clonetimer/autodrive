@@ -137,6 +137,33 @@ class LaneChangeDiagnosticTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             build_lane_change_observation_v5(ego,traffic,float("nan"))
 
+
+    def test_lane_local_candidate_ttc_uses_curved_lane_tangent_projection(self):
+        from lane_change_diagnostics import diagnose_lane_change_candidates
+        class Lane:
+            def __init__(self,index):self.index=index
+            def local_coordinates(self,pos):return (pos[1],pos[0])
+            def heading_theta_at(self,s):return math.pi/2
+            def is_previous_lane_of(self,other):return False
+        class Network:
+            def has_connection(self,a,b):return True
+        class Nav:
+            def __init__(self,lanes):
+                self.current_ref_lanes=lanes;self.next_ref_lanes=None
+                self.map=type("Map",(),{"road_network":Network()})()
+        class Vehicle:
+            def __init__(self,ident,lane,s,speed):
+                self.id=ident;self.lane=lane;self.position=(0.0,s);self.speed=speed
+                self.heading_theta=math.pi/2;self.LENGTH=4.0
+        left,current,right=Lane(("A","B",-1)),Lane(("A","B",0)),Lane(("A","B",1))
+        ego=Vehicle("ego",current,0.0,10.0);ego.navigation=Nav([left,current,right])
+        front=Vehicle("left-front",left,20.0,5.0)
+        result=diagnose_lane_change_candidates(ego,[front])
+        self.assertEqual(result["left"]["front"]["vehicle_id"],"left-front")
+        self.assertAlmostEqual(result["left"]["front"]["net_gap_m"],16.0)
+        self.assertAlmostEqual(result["left"]["front"]["closing_speed_mps"],5.0)
+        self.assertAlmostEqual(result["left"]["front"]["ttc_s"],3.2)
+
     def test_invalid_lane_width_rejected(self):
         with self.assertRaises(ValueError):
             diagnose_neighbors({**self.ego,"lane_offset_m":0.0},[],2.0)
