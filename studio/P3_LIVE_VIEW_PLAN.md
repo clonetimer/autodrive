@@ -199,3 +199,30 @@ Installed product artifacts:
 
 ## 收敛边界
 不新增训练/遥控/实车控制功能；不改冻结算法、权重、评估口径、保留域限制和现有结果。收敛期间只允许修复阻断性缺陷、可用性问题和证据/文档不一致。
+
+
+## 综合收敛阶段最新验收快照（2026-12-02 09:03 UTC，commit 3e001c9）
+
+本快照以同一 head SHA 的 Actions 结果为准，替代此前相同验收项的旧状态记录。
+
+| 验收 | Run | 结论 |
+|---|---:|---|
+| P1 + Windows/Linux 合同 | 46846580174 | PASS |
+| P2 历史归档回放 | 46846580202 | PASS |
+| P3 live-view Windows/Linux 合同 | 46846580176 | PASS |
+| P3 真实 MetaDrive 0.4.3 + Chromium | 46846580342 | PASS |
+| 安装产品完整验收 | 46846580331 | PASS |
+
+安装产品验收覆盖：原始 P1/P2 证据与 12 个模型权重校验、产品安装与启动、环境自检、四算法真实比较及 12 回合、HTML/Markdown/CSV/JSON/证据 ZIP 下载哈希、历史回放、桌面/移动端浏览器检查。各 job 全部 success。
+
+当前产品 artifact：
+- `AutoDrive-R1-Studio-R1` ID `15585818759`，SHA-256 `bbb117f14a4f95353d68b5f74b7590eb74ee4cc01f8f1dee94804d6b6bedd386`。
+- `r1-studio-product-acceptance-evidence` ID `15587286574`，SHA-256 `93651d361bbf68e6b69608d13d717eecbf8366b2f5c3bf643a1e30c2a227c65a`。
+
+### 尚未关闭的人工验收
+Issue #65 仍为 OPEN。尚缺用户 Windows 原生 MetaDrive 实机完整流程和真人可用性/视觉评估。Windows 合同测试 PASS 不得替代原生 Windows MetaDrive PASS。未收到用户机器的运行回执、日志和截图前，不得关闭 Issue #65，不得将 PR #67 转为 Ready，不得合并 main。
+
+### 收敛执行边界
+- 不再增加功能范围。
+- 只处理阻断性缺陷、用户反馈、可用性问题和证据/文档不一致。
+- 用户完成 Windows 原生验收后，复核 Issue #65 证据，再决定 PR #67 是否转 Ready for review。
