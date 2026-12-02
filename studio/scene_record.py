@@ -98,7 +98,8 @@ def capture_frame(world,info,action,terminated,truncated):
                 "learned_adapter_longitudinal_authority","learned_adapter_gate_probability",
                 "collision","out_of_road","success"):
         if key in info:result[key]=info[key]
-    result["neighbor_geometry"]=diagnose_neighbors({**ego,"lane_offset_m":float(snapshot.lane_offset)},traffic,float(snapshot.lane_width))\n    result["lane_topology"]=diagnose_lane_topology(snapshot.ego,[v for v in snapshot.vehicles if v.active and v.id!=snapshot.ego.id])
+    result["neighbor_geometry"]=diagnose_neighbors({**ego,"lane_offset_m":float(snapshot.lane_offset)},traffic,float(snapshot.lane_width))
+    result["lane_topology"]=diagnose_lane_topology(snapshot.ego,[v for v in snapshot.vehicles if v.active and v.id!=snapshot.ego.id])
     result["terminated"]=bool(terminated);result["truncated"]=bool(truncated)
     check_frame(result,info);return result
 def check_frame(f,t):
@@ -116,7 +117,9 @@ def check_frame(f,t):
                 and number(f["lane_width_m"]) and f["lane_width_m"]>=2.5
                 and number(f["lane_offset_m"]) and number(f["road_offset_m"])
                 and isinstance(f["neighbor_geometry"],dict)
-                and f["neighbor_geometry"].get("schema")=="r1_adjacent_gap_proxy_v1"\n                and isinstance(f.get("lane_topology"),dict)\n                and f["lane_topology"].get("schema")=="r1_native_lane_topology_v1",
+                and f["neighbor_geometry"].get("schema")=="r1_adjacent_gap_proxy_v1"
+                and isinstance(f.get("lane_topology"),dict)
+                and f["lane_topology"].get("schema")=="r1_native_lane_topology_v1",
                 "invalid lane-position diagnostics")
 def validate_scene(data,req,telemetry):
     require(data["schema"]==SCHEMA and data["source_commit"]==SOURCE_COMMIT
@@ -139,7 +142,15 @@ def validate_scene(data,req,telemetry):
             lane_diagnostics.append({"seed":s,"recorded_lane_index_frames":len(lane_frames),
                 "lane_index_transitions":lane_transitions,
                 "interpretation":"lane-index transitions only; not certified lane-change maneuvers"})
-        topology_frames=[f for f in g if f.get("lane_topology",{}).get("status")=="available"]\n        if topology_frames:\n            topology_diagnostics.append({"seed":s,"frames":len(topology_frames),\n                "left_lane_frames":sum(f["lane_topology"]["left"] is not None for f in topology_frames),\n                "right_lane_frames":sum(f["lane_topology"]["right"] is not None for f in topology_frames),\n                "left_connected_frames":sum(bool(f["lane_topology"]["left"] and f["lane_topology"]["left"]["connected_to_next_route"]) for f in topology_frames),\n                "right_connected_frames":sum(bool(f["lane_topology"]["right"] and f["lane_topology"]["right"]["connected_to_next_route"]) for f in topology_frames),\n                "interpretation":"native MetaDrive reference-lane topology; not legal/safety certification"})\n        gap_frames=[f for f in g if "neighbor_geometry" in f]
+        topology_frames=[f for f in g if f.get("lane_topology",{}).get("status")=="available"]
+        if topology_frames:
+            topology_diagnostics.append({"seed":s,"frames":len(topology_frames),
+                "left_lane_frames":sum(f["lane_topology"]["left"] is not None for f in topology_frames),
+                "right_lane_frames":sum(f["lane_topology"]["right"] is not None for f in topology_frames),
+                "left_connected_frames":sum(bool(f["lane_topology"]["left"] and f["lane_topology"]["left"]["connected_to_next_route"]) for f in topology_frames),
+                "right_connected_frames":sum(bool(f["lane_topology"]["right"] and f["lane_topology"]["right"]["connected_to_next_route"]) for f in topology_frames),
+                "interpretation":"native MetaDrive reference-lane topology; not legal/safety certification"})
+        gap_frames=[f for f in g if "neighbor_geometry" in f]
         if gap_frames:
             sides={}
             for side in ("left","right"):
@@ -163,7 +174,8 @@ def validate_scene(data,req,telemetry):
              "max_active_other_vehicles":max_actors,"maps":maps}
     # Preserve byte-for-byte summary compatibility for archived v1 scene captures.
     if lane_diagnostics:summary["lane_diagnostics"]=lane_diagnostics
-    if gap_diagnostics:summary["adjacent_gap_diagnostics"]=gap_diagnostics\n    if topology_diagnostics:summary["native_lane_topology_diagnostics"]=topology_diagnostics
+    if gap_diagnostics:summary["adjacent_gap_diagnostics"]=gap_diagnostics
+    if topology_diagnostics:summary["native_lane_topology_diagnostics"]=topology_diagnostics
     return summary
 def load_scene(folder,req):
     folder=Path(folder)
