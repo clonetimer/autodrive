@@ -121,6 +121,11 @@ def main():
             after=int(slider.input_value())
             require(after!=before,"speed chart click did not seek the synchronized replay timeline")
             require(chart.get_attribute("aria-valuenow")==str(after),"speed chart accessible position did not track replay")
+            require(page.locator("#replayEventTimeline").is_visible(),"archived event timeline container missing")
+            event_chips=page.locator(".replay-event-chip")
+            if event_chips.count():
+                event_chips.first.click()
+                require(int(slider.input_value())>=0,"event timeline click failed to seek replay")
             page.locator("#controlCanvas").focus()
             page.keyboard.press("ArrowLeft")
             require(int(slider.input_value())==max(0,after-1),"keyboard chart navigation did not seek replay")
