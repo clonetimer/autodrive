@@ -47,6 +47,8 @@ function renderProvenance(d){
   ["运行状态",labels[d.status]||d.status],["模型谱系",req.lineage||d.lineage||"—"],
   ["驾驶场景",profile.title||d.scene||"—"],["场景 ID",req.scene||d.scene||"—"],
   ["随机种子",Array.isArray(profile.seeds)?profile.seeds.join(" / "):"—"],
+  ["交通密度",req.parameters?.traffic_density??profile.density??"—"],["目标速度 m/s",req.parameters?.target_speed??profile.speed??"—"],
+  ["最大步数",req.parameters?.max_steps??profile.steps??"—"],["实验回合数",req.parameters?.episode_count??profile.seeds?.length??"—"],
   ["仿真后端",req.backend||env.backend||"—"],["观测规格",env.observation||req.observation||"未记录"],
   ["模型版本",req.model||"—"],["冻结源码提交",req.source_commit||"—"],
   ["冻结源码树",req.source_tree||"—"],["模型组件 SHA-256",req.component_sha256||"—"],
