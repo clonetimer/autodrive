@@ -33,6 +33,7 @@ def main():
             page.locator("#customSpeed").fill("7.5");page.locator("#customDensity").fill("0.12")
             page.locator("#customSteps").fill("100");page.locator("#customEpisodes").select_option("1")
             page.locator("#customSeed").fill("58000");page.locator("#customRun").click()
+            page.locator('[data-page-target="results"]').click()
             expect(page.locator("#resultContext")).to_contain_text("自定义探索实验",timeout=30000)
             expect(page.locator("#status")).to_contain_text("已完成",timeout=300000)
             state=page.request.get(url+"/api/state").json()
