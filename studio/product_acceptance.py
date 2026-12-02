@@ -68,6 +68,9 @@ def main():
             require(post("/api/run-custom",{"lineage":"202","scene":"intersection_stress","traffic_density":0.8,
                     "target_speed":7.5,"max_steps":100,"seed_start":58000,"episode_count":1}).status==400,
                     "custom parameter bounds were bypassed")
+            page.locator('[data-page-target="workspace"]').click()
+            expect(page.locator("#lineage")).to_be_visible(timeout=15000)
+            expect(page.locator("#lineage option")).to_have_count(3)
             page.locator("#lineage").select_option("202");page.locator("#scene").select_option("intersection_stress")
             page.locator("#compare").click()
             expect(page.locator("#resultContext")).to_contain_text("四种算法对比",timeout=30000)
