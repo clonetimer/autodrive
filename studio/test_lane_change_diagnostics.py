@@ -74,7 +74,8 @@ class LaneChangeDiagnosticTests(unittest.TestCase):
         self.assertIsNone(result["left"])
         self.assertIsNone(result["right"])
         self.assertTrue(result["route_end"])
-\n    def test_invalid_lane_width_rejected(self):
+
+    def test_invalid_lane_width_rejected(self):
         with self.assertRaises(ValueError):
             diagnose_neighbors({**self.ego,"lane_offset_m":0.0},[],2.0)
 
