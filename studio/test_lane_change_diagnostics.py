@@ -37,7 +37,44 @@ class LaneChangeDiagnosticTests(unittest.TestCase):
         self.assertAlmostEqual(result["left"]["front_closing_speed_mps"],closing)
         self.assertAlmostEqual(result["left"]["front_ttc_s"],expected_gap/closing)
 
-    def test_invalid_lane_width_rejected(self):
+
+    def test_native_lane_topology_exposes_real_left_right_and_route_connections(self):
+        from lane_change_diagnostics import diagnose_lane_topology
+        class Lane:
+            def __init__(self,index): self.index=index
+            def is_previous_lane_of(self,other): return False
+        class Network:
+            def has_connection(self,a,b): return a[1]==b[0]
+        class Nav:
+            def __init__(self,lanes,next_lanes):
+                self.current_ref_lanes=lanes;self.next_ref_lanes=next_lanes
+                self.map=type("Map",(),{"road_network":Network()})()
+        class Vehicle:
+            def __init__(self,ident,lane):self.id=ident;self.lane=lane
+        left,ego_lane,right=Lane(("A","B",-1)),Lane(("A","B",0)),Lane(("A","B",1))
+        next_lane=Lane(("B","C",0))
+        ego=type("Ego",(),{"lane":ego_lane,"navigation":Nav([left,ego_lane,right],[next_lane])})()
+        result=diagnose_lane_topology(ego,[Vehicle("left-car",left),Vehicle("right-car",right)])
+        self.assertEqual(result["status"],"available")
+        self.assertEqual(result["left"]["lane_id"],["A","B","-1"])
+        self.assertEqual(result["right"]["lane_id"],["A","B","1"])
+        self.assertTrue(result["left"]["connected_to_next_route"])
+        self.assertEqual(result["left"]["assigned_vehicle_ids"],["left-car"])
+        self.assertEqual(result["right"]["assigned_vehicle_ids"],["right-car"])
+
+    def test_native_lane_topology_does_not_invent_missing_lane(self):
+        from lane_change_diagnostics import diagnose_lane_topology
+        class Lane:
+            index=("A","B",0)
+        class Nav:
+            current_ref_lanes=[Lane()]
+            next_ref_lanes=None
+        ego=type("Ego",(),{"lane":Nav.current_ref_lanes[0],"navigation":Nav()})()
+        result=diagnose_lane_topology(ego,[])
+        self.assertIsNone(result["left"])
+        self.assertIsNone(result["right"])
+        self.assertTrue(result["route_end"])
+\n    def test_invalid_lane_width_rejected(self):
         with self.assertRaises(ValueError):
             diagnose_neighbors({**self.ego,"lane_offset_m":0.0},[],2.0)
 
