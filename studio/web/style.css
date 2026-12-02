@@ -212,3 +212,12 @@ body[data-page="live"] #live{margin-top:0;padding-top:0;border-top:0}
 .episode-replay-button{padding:5px 9px;font-size:11px;white-space:nowrap;border-color:#32766f;color:#b9f4e9;background:#123b3e}
 .episode-replay-button:hover{background:#18524f;border-color:var(--accent)}
 #episodes{min-width:620px}
+
+.replay-event-timeline{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin:10px 0;padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:var(--surface-2)}
+.replay-event-timeline>strong{font-size:12px;color:var(--muted);margin-right:4px}
+.replay-event-chip{padding:6px 10px;border-radius:99px;font-size:11px;font-weight:650}
+.event-collision{color:#ffc0bd;border-color:#854b50;background:#42262d}
+.event-offroad{color:#f4d19a;border-color:#80623a;background:#3b3021}
+.event-success{color:#9de4c0;border-color:#367456;background:#19392e}
+.event-timeout{color:#d6dce3;border-color:#586b78;background:#263743}
+.replay-event-chip:hover{filter:brightness(1.15)}
