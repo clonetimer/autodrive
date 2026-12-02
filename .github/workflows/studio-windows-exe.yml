@@ -10,6 +10,7 @@ permissions:
 jobs:
   build:
     runs-on: windows-latest
+    timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4
       - name: Fetch accepted release payload
@@ -40,6 +41,26 @@ jobs:
           if ($p.ExitCode -ne 0) { throw 'Installer failed' }
           $p = Start-Process "$target/AutoDriveStudio.exe" -ArgumentList '--check' -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw 'Installed launcher payload check failed' }
+      - name: Verify first-run dependency installation and real Windows MetaDrive simulation
+        shell: pwsh
+        timeout-minutes: 40
+        run: |
+          cd studio/windows
+          $target = Join-Path $env:RUNNER_TEMP 'AutoDrive Studio Test'
+          $launcher = Join-Path $target 'AutoDriveStudio.exe'
+          $p = Start-Process $launcher -ArgumentList '--install-only' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "First-run setup failed: $($p.ExitCode)" }
+          $p = Start-Process $launcher -ArgumentList '--check' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw 'Installed runtime check failed' }
+          $python = Join-Path $target 'AutoDrive_R1_Studio/.venv/Scripts/python.exe'
+          $engine = Join-Path $target 'r1_engine'
+          $models = Join-Path $target 'AutoDrive_R1_Studio/models'
+          & $python studio/smoke_http.py --engine $engine --models $models --workspace (Join-Path $target 'studio_runs') --receipt (Join-Path $env:RUNNER_TEMP 'windows-meta-drive-smoke.json')
+          if ($LASTEXITCODE -ne 0) { throw 'Real Windows MetaDrive HTTP smoke failed' }
+      - name: Verify installer checksum
+        shell: pwsh
+        run: |
+          cd studio/windows
           $exe = Get-Item output/AutoDrive_Studio_R1_1_Windows_Setup.exe
           "$((Get-FileHash $exe.FullName).Hash.ToLower())  $($exe.Name)" | Set-Content "$($exe.FullName).sha256" -Encoding ascii
       - uses: actions/upload-artifact@v4
