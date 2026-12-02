@@ -87,7 +87,9 @@ def capture_frame(world,info,action,terminated,truncated):
     traffic=[vehicle(v) for v in snapshot.vehicles if v.active and v.id!=snapshot.ego.id]
     traffic.sort(key=lambda x:x["id"])
     result={"step":int(info["step"]),"time":float(info["time"]),"ego":ego,"traffic":traffic,
-            "route":snapshot.route.tolist(),"action":[float(x) for x in action]}
+            "route":snapshot.route.tolist(),"action":[float(x) for x in action],
+            "lane_index":int(snapshot.lane_index),"lane_count":int(snapshot.num_lanes),
+            "lane_offset_m":float(snapshot.lane_offset),"road_offset_m":float(snapshot.road_offset)}
     for key in ("x","y","yaw","speed","lane_offset","route_completion",
                 "learned_adapter_base_steering","learned_adapter_applied_steering",
                 "learned_adapter_base_longitudinal","learned_adapter_applied_longitudinal",
@@ -105,6 +107,11 @@ def check_frame(f,t):
     for v in f["traffic"]:
         check_vehicle(v);require(v["id"] not in ids,"duplicate active vehicle");ids.add(v["id"])
     points(f["route"])
+    if "lane_index" in f:
+        require(type(f["lane_index"]) is int and type(f["lane_count"]) is int
+                and f["lane_count"]>=1 and -1<=f["lane_index"]<f["lane_count"]
+                and number(f["lane_offset_m"]) and number(f["road_offset_m"]),
+                "invalid lane-position diagnostics")
 def validate_scene(data,req,telemetry):
     require(data["schema"]==SCHEMA and data["source_commit"]==SOURCE_COMMIT
         and data["request"]==req and data["backend"]=="metadrive" and data["training"] is False
@@ -116,17 +123,23 @@ def validate_scene(data,req,telemetry):
     for t in telemetry:
         require(t["seed"] in grouped and t["agent"]=="agent0","unknown telemetry actor")
         grouped[t["seed"]].append(t)
-    frames=actor_frames=max_actors=0;maps=[]
+    frames=actor_frames=max_actors=0;maps=[];lane_diagnostics=[]
     for e in episodes:
         s=e["seed"];m=check_map(e["map"]);g=e["frames"];ts=grouped[s]
         require(len(g)==len(ts)>0,"scene frames missing")
+        lane_frames=[f for f in g if "lane_index" in f]
+        lane_transitions=sum(a["lane_index"]!=b["lane_index"] for a,b in zip(lane_frames,lane_frames[1:]))
+        if lane_frames:
+            lane_diagnostics.append({"seed":s,"recorded_lane_index_frames":len(lane_frames),
+                "lane_index_transitions":lane_transitions,
+                "interpretation":"lane-index transitions only; not certified lane-change maneuvers"})
         for i,(f,t) in enumerate(zip(g,ts),1):
             require(f["step"]==i,"scene steps out of sequence")
             check_frame(f,t);frames+=1;actor_frames+=len(f["traffic"]);max_actors=max(max_actors,len(f["traffic"]))
         maps.append({"seed":s,**m,"frames":len(g)})
     require(frames==len(telemetry),"scene frame count mismatch")
     return {"frames":frames,"episodes":len(episodes),"traffic_actor_frames":actor_frames,
-            "max_active_other_vehicles":max_actors,"maps":maps}
+            "max_active_other_vehicles":max_actors,"maps":maps,"lane_diagnostics":lane_diagnostics}
 def load_scene(folder,req):
     folder=Path(folder)
     marker=read(folder/SCENE_MARKER)
