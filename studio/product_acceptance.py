@@ -23,7 +23,31 @@ def main():
             require(post("/api/doctor",{},"wrong").status==400,"unauthorized write")
             page.locator("#doctor").click()
             expect(page.locator("#ready")).to_contain_text("环境自检通过",timeout=180000)
+            expect(page.locator("#customSpeed")).to_be_visible()
+            expect(page.locator("#customDensity")).to_be_visible()
+            expect(page.locator("#customSteps")).to_be_visible()
+            expect(page.locator("#customEpisodes")).to_be_visible()
+            expect(page.locator("#customSeed")).to_be_visible()
             require(post("/api/compare",{"lineage":"202","scene":"sota_final"}).status==400,"reserved access")
+            page.locator("#lineage").select_option("202");page.locator("#scene").select_option("intersection_stress")
+            page.locator("#customSpeed").fill("7.5");page.locator("#customDensity").fill("0.12")
+            page.locator("#customSteps").fill("100");page.locator("#customEpisodes").select_option("1")
+            page.locator("#customSeed").fill("58000");page.locator("#customRun").click()
+            expect(page.locator("#resultContext")).to_contain_text("自定义探索实验",timeout=30000)
+            expect(page.locator("#status")).to_contain_text("已完成",timeout=300000)
+            state=page.request.get(url+"/api/state").json()
+            custom_record=next(r for r in state["history"] if r["kind"]=="custom-run")
+            custom_detail=page.request.get(url+"/api/run/"+custom_record["id"]).json()
+            custom_req=custom_detail["request"]
+            require(custom_req["evaluation_class"]=="exploratory_noncanonical","custom run was not marked noncanonical")
+            require(custom_req["parameters"]=={"traffic_density":0.12,"target_speed":7.5,"max_steps":100,"seed_start":58000,"episode_count":1},
+                    "custom parameters were not persisted exactly")
+            require(custom_detail["scene_summary"]["lane_diagnostics"][0]["recorded_lane_index_frames"]>0,
+                    "lane position diagnostics missing from custom run")
+            require(post("/api/run-custom",{"lineage":"202","scene":"intersection_stress","traffic_density":0.8,
+                    "target_speed":7.5,"max_steps":100,"seed_start":58000,"episode_count":1}).status==400,
+                    "custom parameter bounds were bypassed")
+            page.locator("#run").click() if False else None
             page.locator("#lineage").select_option("202");page.locator("#scene").select_option("intersection_stress")
             page.locator("#compare").click()
             expect(page.locator("#resultContext")).to_contain_text("四种算法对比",timeout=30000)
