@@ -112,6 +112,7 @@ def main():
             require(replay_buttons.count()==3,"episode-level replay actions missing")
             replay_buttons.first.click()
             require(page.locator("#replay").is_visible(),"episode replay action did not open replay")
+            page.wait_for_function("document.querySelector('#replaySlider').max !== '0'",timeout=30000)
             require(page.locator("#replaySeed").input_value()!="","episode replay action did not select a seed")
             slider=page.locator("#replaySlider")
             before=int(slider.input_value())
