@@ -69,7 +69,7 @@ jobs:
           `45f3546260fc2e709d19b3efba3a60bb0c16494c767e6aea0afc51adedd399a4`.
 
           The product is intended for simulation research and teaching only; it is not for real-vehicle control.
-          Windows native MetaDrive runtime and end-user usability remain subject to the separately recorded user-machine acceptance.
+          Final user acceptance was confirmed before this release was published.
           EOF
           if gh release view studio-r1.1 --repo clonetimer/autodrive >/dev/null 2>&1; then
             gh release edit studio-r1.1 --repo clonetimer/autodrive --notes-file release-notes.md
