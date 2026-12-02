@@ -11,7 +11,7 @@ def fixtures():
     f={"step":1,"time":.1,"ego":v,"traffic":[dict(v,id="other",x=5.)],"route":[[1.,2.],[10.,2.]],
        "lane_index":0,"lane_count":2,"lane_width_m":3.6,"lane_offset_m":.1,"road_offset_m":-.2,
        "neighbor_geometry":{"schema":"r1_adjacent_gap_proxy_v1","lane_width_m":3.6,"ego_lane_center_lateral_m":-.1,
-         "left":{"classification":"adjacent_lateral_band_proxy","observed_actor_count":0,"front_vehicle_id":None,"rear_vehicle_id":None,"front_gap_m":None,"rear_gap_m":None,"front_closing_speed_mps":None,"rear_closing_speed_mps":None,"front_ttc_s":None,"rear_ttc_s":None},
+         "left":{"classification":"adjacent_lateral_band_proxy","observed_actor_count":1,"front_vehicle_id":"other","rear_vehicle_id":None,"front_gap_m":13.5,"rear_gap_m":None,"front_closing_speed_mps":5.0,"rear_closing_speed_mps":None,"front_ttc_s":2.7,"rear_ttc_s":None},
          "right":{"classification":"adjacent_lateral_band_proxy","observed_actor_count":0,"front_vehicle_id":None,"rear_vehicle_id":None,"front_gap_m":None,"rear_gap_m":None,"front_closing_speed_mps":None,"rear_closing_speed_mps":None,"front_ttc_s":None,"rear_ttc_s":None},
          "actors_in_ego_frame":[],"limitations":["not a connected lane","constant velocity projection","no recommendation"]}}
     ts=[{"seed":s,"agent":"agent0","step":1,"time":.1,**{k:v[k] for k in ("x","y","yaw","speed")}} for s in req["profile"]["seeds"]]
@@ -23,6 +23,8 @@ class SceneTest(unittest.TestCase):
         req,d,ts=fixtures();r=validate_scene(d,req,ts)
         self.assertEqual(r["frames"],3);self.assertEqual(r["traffic_actor_frames"],3)
         self.assertEqual(r["lane_diagnostics"][0]["lane_index_transitions"],0)
+        self.assertEqual(r["adjacent_gap_diagnostics"][0]["sides"]["left"]["min_front_gap_m"],13.5)
+        self.assertEqual(r["adjacent_gap_diagnostics"][0]["sides"]["left"]["min_front_ttc_s"],2.7)
     def test_ego_and_time_mismatch(self):
         for field,value in (("x",3.),("speed",2.)):
             req,d,ts=fixtures();d["episodes"][0]["frames"][0]["ego"][field]=value
