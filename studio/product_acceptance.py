@@ -82,7 +82,8 @@ def main():
             expect(page.locator("#comparison")).to_be_visible()
             expect(page.locator("#experimentProvenance")).to_be_visible()
             provenance=page.locator("#provenanceFields").inner_text()
-            require("冻结源码" in provenance and "模型组件 SHA-256" in provenance,"comparison detail provenance panel incomplete")
+            require("冻结源码提交" in provenance and "冻结源码树" in provenance and "模型组件 SHA-256" in provenance,"comparison detail provenance panel incomplete")
+            require("202" in provenance and "intersection_stress" in provenance and "57056" in provenance,"comparison detail is missing lineage, scene, or actual seed provenance")
             for method in METHODS:
                 require(METHODS[method] in provenance,"comparison detail missing method provenance: "+method)
             require(not errors,"JavaScript errors: "+str(errors));b.close()
