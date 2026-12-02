@@ -132,9 +132,10 @@ def main():
             if event_chips.count():
                 event_chips.first.click()
                 require(int(slider.input_value())>=0,"event timeline click failed to seek replay")
+            before_key=int(slider.input_value())
             page.locator("#controlCanvas").focus()
             page.keyboard.press("ArrowLeft")
-            require(int(slider.input_value())==max(0,after-1),"keyboard chart navigation did not seek replay")
+            require(int(slider.input_value())==max(0,before_key-1),"keyboard chart navigation did not seek replay")
             require(not errors,"browser JavaScript errors: "+str(errors))
             page.screenshot(path=str(a.output/"completed_replay.png"),full_page=True)
             browser.close()
