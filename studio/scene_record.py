@@ -216,7 +216,8 @@ def validate_scene(data,req,telemetry):
     if lane_diagnostics:summary["lane_diagnostics"]=lane_diagnostics
     if gap_diagnostics:summary["adjacent_gap_diagnostics"]=gap_diagnostics
     if topology_diagnostics:summary["native_lane_topology_diagnostics"]=topology_diagnostics
-    if candidate_diagnostics:summary["lane_change_candidate_diagnostics"]=candidate_diagnostics\n    if candidate_v5:summary["lane_change_observation_v5_diagnostics"]=candidate_v5
+    if candidate_diagnostics:summary["lane_change_candidate_diagnostics"]=candidate_diagnostics
+    if candidate_v5:summary["lane_change_observation_v5_diagnostics"]=candidate_v5
     return summary
 def load_scene(folder,req):
     folder=Path(folder)
