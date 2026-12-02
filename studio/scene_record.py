@@ -9,7 +9,7 @@ import json,math
 from pathlib import Path
 from contract import require,read,write,sha,verify_any_report,SOURCE_COMMIT,SOURCE_TREE
 from live import LIVE_FILE,LIVE_MAP_FILE,LIVE_SCHEMA,MAX_TRAIL
-from lane_change_diagnostics import diagnose_neighbors
+from lane_change_diagnostics import diagnose_neighbors,diagnose_lane_topology
 
 SCENE_FILE="scene_record.json"
 SCENE_MARKER="scene.complete.json"
