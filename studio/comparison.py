@@ -135,7 +135,9 @@ def exports(folder,d):
     lines+=["| "+" | ".join(map(str,r))+" |" for r in values]
     provenance_rows=[]
     for a in d["arms"]:
-        provenance_rows.append([a["name"],a["method"],a["component_sha256"],a["env_config"].get("backend","—"),a["env_config"].get("observation","—")])
+        hashes=a["component_sha256"]
+        hash_text="; ".join(f"{name}: {digest}" for name,digest in hashes.items()) if isinstance(hashes,dict) else str(hashes)
+        provenance_rows.append([a["name"],a["method"],hash_text,a["env_config"].get("backend","—"),a["env_config"].get("observation","—")])
     provenance_text=["","## 可复现性与来源","",f"- 冻结源码提交：{SOURCE_COMMIT}",f"- 谱系：{req['lineage']}",f"- 场景：{req['scene']}",f"- 种子：{', '.join(map(str,p['seeds']))}","- 训练：否","- 保留域访问：否","- 各算法组件权重哈希见下表。","",
         "| 算法 | 方法 ID | 组件权重 SHA-256 | 后端 | 观测规格 |","| --- | --- | --- | --- | --- |"]
     provenance_text += ["| "+" | ".join(map(str,row))+" |" for row in provenance_rows]
