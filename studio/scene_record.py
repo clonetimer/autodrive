@@ -9,6 +9,7 @@ import json,math
 from pathlib import Path
 from contract import require,read,write,sha,verify_any_report,SOURCE_COMMIT,SOURCE_TREE
 from live import LIVE_FILE,LIVE_MAP_FILE,LIVE_SCHEMA,MAX_TRAIL
+from lane_change_diagnostics import diagnose_neighbors
 
 SCENE_FILE="scene_record.json"
 SCENE_MARKER="scene.complete.json"
@@ -89,6 +90,7 @@ def capture_frame(world,info,action,terminated,truncated):
     result={"step":int(info["step"]),"time":float(info["time"]),"ego":ego,"traffic":traffic,
             "route":snapshot.route.tolist(),"action":[float(x) for x in action],
             "lane_index":int(snapshot.lane_index),"lane_count":int(snapshot.num_lanes),
+            "lane_width_m":float(snapshot.lane_width),
             "lane_offset_m":float(snapshot.lane_offset),"road_offset_m":float(snapshot.road_offset)}
     for key in ("x","y","yaw","speed","lane_offset","route_completion",
                 "learned_adapter_base_steering","learned_adapter_applied_steering",
@@ -96,6 +98,7 @@ def capture_frame(world,info,action,terminated,truncated):
                 "learned_adapter_longitudinal_authority","learned_adapter_gate_probability",
                 "collision","out_of_road","success"):
         if key in info:result[key]=info[key]
+    result["neighbor_geometry"]=diagnose_neighbors({**ego,"lane_offset_m":float(snapshot.lane_offset)},traffic,float(snapshot.lane_width))
     result["terminated"]=bool(terminated);result["truncated"]=bool(truncated)
     check_frame(result,info);return result
 def check_frame(f,t):
@@ -110,7 +113,10 @@ def check_frame(f,t):
     if "lane_index" in f:
         require(type(f["lane_index"]) is int and type(f["lane_count"]) is int
                 and f["lane_count"]>=1 and -1<=f["lane_index"]<f["lane_count"]
-                and number(f["lane_offset_m"]) and number(f["road_offset_m"]),
+                and number(f["lane_width_m"]) and f["lane_width_m"]>=2.5
+                and number(f["lane_offset_m"]) and number(f["road_offset_m"])
+                and isinstance(f["neighbor_geometry"],dict)
+                and f["neighbor_geometry"].get("schema")=="r1_adjacent_gap_proxy_v1",
                 "invalid lane-position diagnostics")
 def validate_scene(data,req,telemetry):
     require(data["schema"]==SCHEMA and data["source_commit"]==SOURCE_COMMIT
