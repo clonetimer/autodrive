@@ -16,7 +16,7 @@ def main():
             b=p.chromium.launch(headless=True,args=["--no-sandbox"])
             page=b.new_page(viewport={"width":1440,"height":1100},device_scale_factor=1)
             errors=[];page.on("pageerror",lambda e:errors.append(str(e)));page.goto(url)
-            page.locator("#history .history-row").filter(has_text="R1 202").get_by_role("button",name="查看").click()
+            page.locator("#history .history-row").filter(has_text="R1 202").get_by_role("button",name="查看记录").click()
             page.locator("#sceneView").wait_for(state="visible");page.wait_for_function("document.querySelector('#replaySeed').options.length===3")
             data=page.request.get(url+"/api/replay/"+rec["run_id"]).json()
             require(data["map_geometry_available"] and data["scene_summary"]==rec["scene_summary"],"browser scene receipt mismatch")
