@@ -208,3 +208,7 @@ body[data-page="live"] #live{margin-top:0;padding-top:0;border-top:0}
 .status-complete{color:#8de0b6;border-color:#28664d;background:#123a30}.status-running{color:#8edbd4;border-color:#246b69;background:#123a3c}.status-failed{color:#ffb0b0;border-color:#75434b;background:#3a252c}.status-cancelled{color:#e8c78e;border-color:#6b5a3b;background:#342e22}
 .history-row button{white-space:nowrap}.history-empty{padding:24px;border:1px dashed var(--line-strong);border-radius:9px;color:var(--muted);text-align:center}
 @media(max-width:680px){.history-filters{grid-template-columns:1fr 1fr}.history-filters input{grid-column:1/-1}.history-row{grid-template-columns:minmax(0,1fr) auto}.history-status{display:none}.history-heading{align-items:center}}
+
+.episode-replay-button{padding:5px 9px;font-size:11px;white-space:nowrap;border-color:#32766f;color:#b9f4e9;background:#123b3e}
+.episode-replay-button:hover{background:#18524f;border-color:var(--accent)}
+#episodes{min-width:620px}
