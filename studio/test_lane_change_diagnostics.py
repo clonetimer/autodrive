@@ -75,6 +75,37 @@ class LaneChangeDiagnosticTests(unittest.TestCase):
         self.assertIsNone(result["right"])
         self.assertTrue(result["route_end"])
 
+
+    def test_lane_local_candidate_gaps_and_ttc_use_actual_lane_assignment(self):
+        from lane_change_diagnostics import diagnose_lane_change_candidates
+        class Lane:
+            def __init__(self,index):self.index=index
+            def local_coordinates(self,pos):return (pos[0],pos[1])
+            def heading_theta_at(self,s):return 0.0
+            def is_previous_lane_of(self,other):return False
+        class Network:
+            def has_connection(self,a,b):return True
+        class Nav:
+            def __init__(self,lanes):
+                self.current_ref_lanes=lanes;self.next_ref_lanes=None
+                self.map=type("Map",(),{"road_network":Network()})()
+        class Vehicle:
+            def __init__(self,ident,lane,x,speed):
+                self.id=ident;self.lane=lane;self.position=(x,0.0);self.speed=speed
+                self.heading_theta=0.0;self.LENGTH=4.0
+        left,current,right=Lane(("A","B",-1)),Lane(("A","B",0)),Lane(("A","B",1))
+        ego=Vehicle("ego",current,0.0,10.0);ego.navigation=Nav([left,current,right])
+        traffic=[Vehicle("left-front",left,20.0,5.0),Vehicle("left-rear",left,-15.0,15.0),
+                 Vehicle("right-front",right,30.0,12.0)]
+        result=diagnose_lane_change_candidates(ego,traffic)
+        self.assertEqual(result["left"]["front"]["vehicle_id"],"left-front")
+        self.assertAlmostEqual(result["left"]["front"]["net_gap_m"],16.0)
+        self.assertAlmostEqual(result["left"]["front"]["ttc_s"],16.0/5.0)
+        self.assertEqual(result["left"]["rear"]["vehicle_id"],"left-rear")
+        self.assertAlmostEqual(result["left"]["rear"]["ttc_s"],11.0/5.0)
+        self.assertEqual(result["right"]["front"]["vehicle_id"],"right-front")
+        self.assertIsNone(result["right"]["front"]["ttc_s"])
+
     def test_invalid_lane_width_rejected(self):
         with self.assertRaises(ValueError):
             diagnose_neighbors({**self.ego,"lane_offset_m":0.0},[],2.0)
