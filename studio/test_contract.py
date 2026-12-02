@@ -11,6 +11,25 @@ class ContractTests(unittest.TestCase):
                 r=request(l,k);self.assertFalse(r["reserved_access"]);self.assertFalse(r["route_assist"]);self.assertFalse(r["safety_supervisor"])
         for l,k in (("101","sota_final"),("../","curve_tracking"),("101","r1_release")):
             with self.assertRaises(Blocked):request(l,k)
+    def test_custom_experiment_parameters_are_bounded_and_noncanonical(self):
+        r=custom_request("101","dense_progress",traffic_density=.32,target_speed=12.5,
+                         max_steps=900,seed_start=58000,episode_count=4)
+        self.assertEqual(r["schema"],"r1_studio_custom_request_v1")
+        self.assertEqual(r["profile"]["seeds"],[58000,58001,58002,58003])
+        self.assertEqual(r["profile"]["density"],.32)
+        self.assertEqual(r["profile"]["speed"],12.5)
+        self.assertEqual(r["profile"]["steps"],900)
+        self.assertEqual(r["evaluation_class"],"exploratory_noncanonical")
+        self.assertFalse(r["route_assist"]);self.assertFalse(r["safety_supervisor"])
+        self.assertFalse(r["training"]);self.assertFalse(r["reserved_access"])
+        for params in (
+            dict(traffic_density=.46,target_speed=12,max_steps=500,seed_start=58000,episode_count=1),
+            dict(traffic_density=.2,target_speed=21,max_steps=500,seed_start=58000,episode_count=1),
+            dict(traffic_density=.2,target_speed=12,max_steps=99,seed_start=58000,episode_count=1),
+            dict(traffic_density=.2,target_speed=12,max_steps=500,seed_start=57000,episode_count=1),
+            dict(traffic_density=.2,target_speed=12,max_steps=500,seed_start=58000,episode_count=6)):
+            with self.assertRaises(Blocked):custom_request("101","dense_progress",**params)
+        self.assertNotEqual(r,request("101","dense_progress"))
     def test_bad_model(self):
         with tempfile.TemporaryDirectory() as d:
             with self.assertRaises(Blocked):check_models(d)
