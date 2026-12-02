@@ -36,8 +36,11 @@ def diagnose_neighbors(ego: dict, traffic: list[dict], lane_width_m: float) -> d
             if a is None:return None
             return max(0.0,abs(a["longitudinal_m"])-(float(ego["length"])+a["length_m"])*.5)
         fg=gap(f,True);rg=gap(r,False)
-        fc=(float(ego["speed"])-f["speed_mps"]) if f else 0.0
-        rc=(r["speed_mps"]-float(ego["speed"])) if r else 0.0
+        # Use the already projected ego-frame relative velocity. Scalar speed
+        # subtraction is only correct for perfectly parallel vehicles and can
+        # hide closing motion on curves or during lane changes.
+        fc=(-f["relative_longitudinal_speed_mps"]) if f else 0.0
+        rc=(r["relative_longitudinal_speed_mps"]) if r else 0.0
         bands[name]={"classification":"adjacent_lateral_band_proxy",
             "observed_actor_count":len(candidates),
             "front_vehicle_id":f["id"] if f else None,"rear_vehicle_id":r["id"] if r else None,
