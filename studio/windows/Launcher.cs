@@ -10,7 +10,12 @@ class Launcher {
   try {
    string marker=Path.Combine(studio,".installed-r1-1");
    if(!File.Exists(marker) || !File.Exists(Path.Combine(studio,@".venv\Scripts\python.exe"))) {
-    if(MessageBox.Show("First launch downloads Python, MetaDrive and dependencies. Internet access and Git for Windows are required. Continue?","AutoDrive Studio",MessageBoxButtons.YesNo)!=DialogResult.Yes) return 1;
+    if(MessageBox.Show("First launch downloads Python, MetaDrive and dependencies. Internet access is required. Missing Git for Windows will be installed using winget if available. Continue?","AutoDrive Studio",MessageBoxButtons.YesNo)!=DialogResult.Yes) return 1;
+    using(var git=Process.Start(new ProcessStartInfo("powershell.exe","-NoProfile -Command \"if (-not (Get-Command git.exe -ErrorAction SilentlyContinue)) { if (-not (Get-Command winget.exe -ErrorAction SilentlyContinue)) { exit 2 }; winget install --id Git.Git --exact --scope user --accept-package-agreements --accept-source-agreements; exit $LASTEXITCODE }\""){UseShellExecute=true})) {
+     git.WaitForExit(); if(git.ExitCode!=0) throw new Exception("Git setup failed. Install Git for Windows or enable winget, then retry.");
+    }
+    string gitPath=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),@"Programs\Git\cmd");
+    Environment.SetEnvironmentVariable("PATH",gitPath+";"+Environment.GetEnvironmentVariable("PATH"));
     using(var p=Process.Start(new ProcessStartInfo("powershell.exe","-NoProfile -ExecutionPolicy Bypass -File \""+Path.Combine(studio,"install_studio.ps1")+"\""){WorkingDirectory=studio,UseShellExecute=true})) {
      p.WaitForExit(); if(p.ExitCode!=0) throw new Exception("Installation failed. See the installation console.");
     }
