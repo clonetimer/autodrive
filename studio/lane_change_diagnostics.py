@@ -196,8 +196,13 @@ def build_lane_change_observation_v5(ego, traffic, target_speed_mps):
         rear=kinematics.get("rear")
         current_front=current.get("front")
         speed_gain=None
-        if front is not None and current_front is not None:
+        speed_gain_basis="unavailable"
+        if current_front is not None and front is not None:
             speed_gain=front["vehicle_speed_along_lane_mps"]-current_front["vehicle_speed_along_lane_mps"]
+            speed_gain_basis="measured_front_vehicle_speed_difference"
+        elif current_front is not None and front is None:
+            speed_gain=float(target_speed_mps)-current_front["vehicle_speed_along_lane_mps"]
+            speed_gain_basis="target_speed_free_flow_assumption"
         return {"availability":"candidate","lane_id":lane.get("lane_id"),
                 "route_connectivity_known":lane.get("connectivity_known"),
                 "connected_to_next_route":connected,"route_compatible":route_compatible,
@@ -208,7 +213,7 @@ def build_lane_change_observation_v5(ego, traffic, target_speed_mps):
                 "rear_gap_m":rear["net_gap_m"] if rear else None,
                 "rear_ttc_s":rear["ttc_s"] if rear else None,
                 "rear_closing_speed_mps":rear["closing_speed_mps"] if rear else None,
-                "front_speed_gain_vs_current_mps":speed_gain,
+                "front_speed_gain_vs_current_mps":speed_gain,"front_speed_gain_basis":speed_gain_basis,
                 "field_validity":{"front":front is not None,"rear":rear is not None,
                                   "route_connectivity":lane.get("connectivity_known",False)}}
     return {"schema":"r1_lane_change_observation_v5","status":"measured",
