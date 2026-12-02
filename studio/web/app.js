@@ -26,8 +26,8 @@ function init(s){
  profile();
 }
 function profile(){const p=state.profiles[$("scene").value];$("profile").textContent="地图 "+p.map+" · 标准交通密度 "+p.density+" · 标准目标速度 "+p.speed+" m/s · 标准步数 "+p.steps+" · 3 回合";
- $("customSpeed").value=p.speed;$("customDensity").value=p.density;$("customSteps").value=p.steps;$("customEpisodes").value="3";$("customSeed").value=58000;}
-function controls(){const active=!!state.active;$("doctor").disabled=active||busy;$("run").disabled=active||busy||!state.doctor;$("customRun").disabled=active||busy||!state.doctor;$("compare").disabled=active||busy||!state.doctor;$("stop").disabled=!active||busy;$("lineage").disabled=active||busy;$("scene").disabled=active||busy;for(const id of ["customSpeed","customDensity","customSteps","customEpisodes","customSeed"])$(id).disabled=active||busy;$("ready").textContent=state.doctor?"环境自检通过 · 9 个原始模型已校验":"尚未完成本次环境自检";}
+ $("customSpeed").value=p.speed;$("customDensity").value=p.density;$("customSteps").value=p.steps;$("customEpisodes").value="3";$("customSeed").value=58000;$("customPreset").value="";}
+function controls(){const active=!!state.active;$("doctor").disabled=active||busy;$("run").disabled=active||busy||!state.doctor;$("customRun").disabled=active||busy||!state.doctor;$("compare").disabled=active||busy||!state.doctor;$("stop").disabled=!active||busy;$("lineage").disabled=active||busy;$("scene").disabled=active||busy;for(const id of ["customPreset","customSpeed","customDensity","customSteps","customEpisodes","customSeed"])$(id).disabled=active||busy;$("ready").textContent=state.doctor?"环境自检通过 · 9 个原始模型已校验":"尚未完成本次环境自检";}
 function pct(x){return typeof x==="number"?(100*x).toFixed(1)+"%":"—";}
 function history(){
  const root=$("history");root.replaceChildren();
