@@ -44,7 +44,7 @@ function detail(d){
  if(m){R1Live.clear();R1Replay.load(d.id);}
  else if(d.kind==="run"&&d.status==="running"){R1Replay.clear();R1Live.start(d.id);}
  else{R1Live.clear();R1Replay.clear();}
- $("summaryMetrics").hidden=d.kind==="compare";$("comparison").hidden=!cmp;if(cmp)renderComparison(cmp);
+ $("summaryMetrics").hidden=d.kind==="compare";$("comparison").hidden=!cmp;if(cmp)renderComparison(cmp,d.id);
  $("success").textContent=pct(m?.success_rate);$("collision").textContent=pct(m?.collision_rate);$("offroad").textContent=pct(m?.out_of_road_rate);$("completion").textContent=pct(m?.mean_route_completion);
  $("episodes").hidden=!m;$("empty").hidden=!!m||!!cmp;
  $("empty").textContent=d.kind==="doctor"&&d.status==="complete"?"自检通过，可以开始仿真。":d.status==="running"?"正在执行真实 MetaDrive 任务，完整提交后显示结果。":d.status==="failed"?"任务失败，查看下方日志。":"尚无完整驾驶结果。";
@@ -92,8 +92,12 @@ for(const b of document.querySelectorAll("[data-page-target]")){
  b.addEventListener("click",()=>setPage(b.dataset.pageTarget));
 }
 
-function renderComparison(d){
+async function renderComparison(d,runId){
  $("compareScope").textContent=d.scope;
+ const seedSelect=$("trajectorySeed");seedSelect.replaceChildren();
+ for(const seed of d.unique_seeds)option(seedSelect,String(seed),"Seed "+seed);
+ seedSelect.onchange=()=>loadTrajectoryOverlay(runId,Number(seedSelect.value));
+ if(d.unique_seeds.length)await loadTrajectoryOverlay(runId,d.unique_seeds[0]);
  const visual=$("compareVisual");visual.replaceChildren();
  const metrics=[["成功率","success_rate","success_rate"],["碰撞率","collision_rate","collision"],["驶离道路率","out_of_road_rate","offroad"],["平均路线完成度","mean_completion","mean_completion"]];
  for(const [title,key,field] of metrics){
@@ -117,4 +121,44 @@ function renderComparison(d){
   for(const a of d.arms){const e=a.episodes.find(e=>e.seed===s),events=[];
    if(e.success)events.push("成功");if(e.collision)events.push("碰撞");if(e.out_of_road)events.push("出界");if(e.truncated)events.push("超时");
    tr.append(node("td",events.join(" / ")||"未完成"));}b.append(tr);}
+}
+
+const trajectoryColors={r1:"#35b7a6",base:"#e6b65c",curve:"#6fa8e8",dagger:"#c18ce0"};
+async function loadTrajectoryOverlay(runId,seed){
+ const canvas=$("comparisonTrajectory"),note=$("trajectoryNote"),legend=$("trajectoryLegend");
+ note.textContent="正在读取已归档轨迹…";legend.replaceChildren();
+ try{
+  const response=await fetch("/api/compare/"+runId+"/trajectory?seed="+encodeURIComponent(seed));
+  const data=await response.json();if(!response.ok)throw Error(data.error||"轨迹读取失败");
+  drawTrajectoryOverlay(canvas,data);
+  for(const arm of data.arms){
+   const item=document.createElement("span"),swatch=document.createElement("i"),label=document.createElement("b");
+   swatch.style.background=trajectoryColors[arm.method]||"#9aa";label.textContent=arm.name;
+   item.append(swatch,label);legend.append(item);
+  }
+  note.textContent="Seed "+seed+" · "+data.scene+" · "+data.arms.map(a=>a.points.length+" 帧").join(" / ")+" · 来源：已归档 MetaDrive 轨迹";
+ }catch(error){note.textContent="轨迹叠加不可用："+error.message;const ctx=canvas.getContext("2d");ctx.clearRect(0,0,canvas.width,canvas.height);}
+}
+function drawTrajectoryOverlay(canvas,data){
+ const ctx=canvas.getContext("2d"),w=canvas.width,h=canvas.height,pad=54;
+ ctx.clearRect(0,0,w,h);ctx.fillStyle="#f5f8fa";ctx.fillRect(0,0,w,h);
+ const all=data.arms.flatMap(a=>a.points),xs=all.map(p=>p.x),ys=all.map(p=>p.y);
+ const minX=Math.min(...xs),maxX=Math.max(...xs),minY=Math.min(...ys),maxY=Math.max(...ys);
+ const spanX=Math.max(1e-6,maxX-minX),spanY=Math.max(1e-6,maxY-minY),scale=Math.min((w-2*pad)/spanX,(h-2*pad)/spanY);
+ const ox=(w-spanX*scale)/2,oy=(h-spanY*scale)/2;
+ const xy=p=>[ox+(p.x-minX)*scale,h-oy-(p.y-minY)*scale];
+ ctx.strokeStyle="#dce5ea";ctx.lineWidth=1;
+ for(let i=0;i<=5;i++){const x=pad+i*(w-2*pad)/5,y=pad+i*(h-2*pad)/5;ctx.beginPath();ctx.moveTo(x,pad);ctx.lineTo(x,h-pad);ctx.stroke();ctx.beginPath();ctx.moveTo(pad,y);ctx.lineTo(w-pad,y);ctx.stroke();}
+ for(const arm of data.arms){
+  const points=arm.points,color=trajectoryColors[arm.method]||"#657";
+  ctx.beginPath();points.forEach((p,i)=>{const [x,y]=xy(p);if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);});
+  ctx.strokeStyle=color;ctx.lineWidth=2.6;ctx.lineJoin="round";ctx.lineCap="round";ctx.stroke();
+  const [sx,sy]=xy(points[0]),[ex,ey]=xy(points.at(-1));
+  ctx.fillStyle=color;ctx.beginPath();ctx.arc(sx,sy,4.5,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle=color;ctx.lineWidth=2;ctx.beginPath();ctx.arc(ex,ey,6,0,Math.PI*2);ctx.stroke();
+  for(const p of points){if(p.collision||p.out_of_road){const [x,y]=xy(p);ctx.fillStyle=p.collision?"#c84343":"#c58a32";ctx.beginPath();ctx.arc(x,y,5,0,Math.PI*2);ctx.fill();}}
+ }
+ ctx.fillStyle="#344c5a";ctx.font="12px system-ui";ctx.fillText("世界坐标 X (m)",w/2-35,h-12);ctx.save();ctx.translate(15,h/2+35);ctx.rotate(-Math.PI/2);ctx.fillText("世界坐标 Y (m)",0,0);ctx.restore();
+ ctx.fillStyle="#23856f";ctx.beginPath();ctx.arc(pad-18,pad-15,4,0,Math.PI*2);ctx.fill();ctx.fillStyle="#344c5a";ctx.fillText("起点",pad-9,pad-11);
+ ctx.strokeStyle="#344c5a";ctx.beginPath();ctx.arc(pad+48,pad-15,5,0,Math.PI*2);ctx.stroke();ctx.fillText("终点",pad+58,pad-11);
 }
