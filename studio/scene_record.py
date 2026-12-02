@@ -7,8 +7,10 @@ snapshots only, not every possible simulator object. Never fill missing data.
 from __future__ import annotations
 import json,math
 from pathlib import Path
-from contract import require,read,write,sha,verify_report,SOURCE_COMMIT,SOURCE_TREE
+from contract import require,read,write,sha,verify_any_report,SOURCE_COMMIT,SOURCE_TREE
 from live import LIVE_FILE,LIVE_MAP_FILE,LIVE_SCHEMA,MAX_TRAIL
+from lane_change_diagnostics import diagnose_neighbors,diagnose_lane_topology,diagnose_lane_change_candidates,build_lane_change_observation_v5
+from lane_change_policy import decide_lane_change
 
 SCENE_FILE="scene_record.json"
 SCENE_MARKER="scene.complete.json"
@@ -81,19 +83,28 @@ def check_map(m):
             and m["raw_feature_count"]==len(ids)+sum(omitted.values()),"map feature accounting mismatch")
     return {"lane_features":lanes,"road_line_features":lines,"recorded_features":len(ids),"omitted_types":omitted}
 
-def capture_frame(world,info,action,terminated,truncated):
+def capture_frame(world,info,action,terminated,truncated,target_speed_mps):
     snapshot=world._last_snapshots["agent0"]
     ego=vehicle(snapshot.ego)
     traffic=[vehicle(v) for v in snapshot.vehicles if v.active and v.id!=snapshot.ego.id]
     traffic.sort(key=lambda x:x["id"])
     result={"step":int(info["step"]),"time":float(info["time"]),"ego":ego,"traffic":traffic,
-            "route":snapshot.route.tolist(),"action":[float(x) for x in action]}
+            "route":snapshot.route.tolist(),"action":[float(x) for x in action],
+            "lane_index":int(snapshot.lane_index),"lane_count":int(snapshot.num_lanes),
+            "lane_width_m":float(snapshot.lane_width),
+            "lane_offset_m":float(snapshot.lane_offset),"road_offset_m":float(snapshot.road_offset)}
     for key in ("x","y","yaw","speed","lane_offset","route_completion",
                 "learned_adapter_base_steering","learned_adapter_applied_steering",
                 "learned_adapter_base_longitudinal","learned_adapter_applied_longitudinal",
                 "learned_adapter_longitudinal_authority","learned_adapter_gate_probability",
                 "collision","out_of_road","success"):
         if key in info:result[key]=info[key]
+    result["neighbor_geometry"]=diagnose_neighbors({**ego,"lane_offset_m":float(snapshot.lane_offset)},traffic,float(snapshot.lane_width))
+    native_traffic=[v for v in snapshot.vehicles if v.active and v.id!=snapshot.ego.id]
+    result["lane_topology"]=diagnose_lane_topology(snapshot.ego,native_traffic)
+    result["lane_change_candidates"]=diagnose_lane_change_candidates(snapshot.ego,native_traffic)
+    result["lane_change_observation_v5"]=build_lane_change_observation_v5(snapshot.ego,native_traffic,target_speed_mps)
+    result["lane_change_decision_lc2"]=decide_lane_change(result["lane_change_observation_v5"])
     result["terminated"]=bool(terminated);result["truncated"]=bool(truncated)
     check_frame(result,info);return result
 def check_frame(f,t):
@@ -105,6 +116,41 @@ def check_frame(f,t):
     for v in f["traffic"]:
         check_vehicle(v);require(v["id"] not in ids,"duplicate active vehicle");ids.add(v["id"])
     points(f["route"])
+    if "lane_index" in f:
+        require(type(f["lane_index"]) is int and type(f["lane_count"]) is int
+                and f["lane_count"]>=1 and -1<=f["lane_index"]<f["lane_count"]
+                and number(f["lane_width_m"]) and f["lane_width_m"]>=2.5
+                and number(f["lane_offset_m"]) and number(f["road_offset_m"])
+                and isinstance(f["neighbor_geometry"],dict)
+                and f["neighbor_geometry"].get("schema")=="r1_adjacent_gap_proxy_v1"
+                # Older accepted scene archives predate native lane topology.
+                and ("lane_topology" not in f or
+                     (isinstance(f["lane_topology"],dict)
+                      and f["lane_topology"].get("schema")=="r1_native_lane_topology_v1")),
+                "invalid lane-position diagnostics")
+    if "lane_change_candidates" in f:
+        require(isinstance(f["lane_change_candidates"],dict)
+                and f["lane_change_candidates"].get("schema")=="r1_lane_change_candidate_kinematics_v1",
+                "invalid lane-change candidate kinematics")
+    if "lane_change_observation_v5" in f:
+        obs=f["lane_change_observation_v5"]
+        require(isinstance(obs,dict) and obs.get("schema")=="r1_lane_change_observation_v5"
+                and obs.get("status") in ("measured","unavailable"),
+                "invalid state-v5 lane-change observation")
+        if obs["status"]=="measured":
+            require(obs.get("units")=={"speed":"m/s","gap":"m","ttc":"s"}
+                    and all(side in obs for side in ("current_lane","left","right"))
+                    and "action" not in obs,
+                    "state-v5 units, candidate roster, or action boundary invalid")
+    if "lane_change_decision_lc2" in f:
+        decision=f["lane_change_decision_lc2"]
+        require(isinstance(decision,dict)
+                and decision.get("schema")=="r1_lane_change_decision_lc2_v1"
+                and decision.get("action") in ("keep","change_left","change_right")
+                and (decision.get("selected_lane_id") is None if decision.get("action")=="keep"
+                     else isinstance(decision.get("selected_lane_id"),list) and len(decision["selected_lane_id"])==3)
+                and decision.get("execution")=="not_executed",
+                "invalid LC-2 reference decision")
 def validate_scene(data,req,telemetry):
     require(data["schema"]==SCHEMA and data["source_commit"]==SOURCE_COMMIT
         and data["request"]==req and data["backend"]=="metadrive" and data["training"] is False
@@ -116,17 +162,81 @@ def validate_scene(data,req,telemetry):
     for t in telemetry:
         require(t["seed"] in grouped and t["agent"]=="agent0","unknown telemetry actor")
         grouped[t["seed"]].append(t)
-    frames=actor_frames=max_actors=0;maps=[]
+    frames=actor_frames=max_actors=0;maps=[];lane_diagnostics=[];gap_diagnostics=[];topology_diagnostics=[];candidate_diagnostics=[];candidate_v5=[];decision_lc2=[]
     for e in episodes:
         s=e["seed"];m=check_map(e["map"]);g=e["frames"];ts=grouped[s]
         require(len(g)==len(ts)>0,"scene frames missing")
+        lane_frames=[f for f in g if "lane_index" in f]
+        lane_transitions=sum(a["lane_index"]!=b["lane_index"] for a,b in zip(lane_frames,lane_frames[1:]))
+        if lane_frames:
+            lane_diagnostics.append({"seed":s,"recorded_lane_index_frames":len(lane_frames),
+                "lane_index_transitions":lane_transitions,
+                "interpretation":"lane-index transitions only; not certified lane-change maneuvers"})
+        topology_frames=[f for f in g if f.get("lane_topology",{}).get("status")=="available"]
+        if topology_frames:
+            topology_diagnostics.append({"seed":s,"frames":len(topology_frames),
+                "left_lane_frames":sum(f["lane_topology"]["left"] is not None for f in topology_frames),
+                "right_lane_frames":sum(f["lane_topology"]["right"] is not None for f in topology_frames),
+                "left_connectivity_known_frames":sum(bool(f["lane_topology"]["left"] and f["lane_topology"]["left"]["connectivity_known"]) for f in topology_frames),
+                "right_connectivity_known_frames":sum(bool(f["lane_topology"]["right"] and f["lane_topology"]["right"]["connectivity_known"]) for f in topology_frames),
+                "left_connected_frames":sum(bool(f["lane_topology"]["left"] and f["lane_topology"]["left"]["connected_to_next_route"] is True) for f in topology_frames),
+                "right_connected_frames":sum(bool(f["lane_topology"]["right"] and f["lane_topology"]["right"]["connected_to_next_route"] is True) for f in topology_frames),
+                "route_end_frames":sum(f["lane_topology"]["route_end"] for f in topology_frames),
+                "interpretation":"native MetaDrive reference-lane topology; known/unknown connectivity is reported separately; not legal/safety certification"})
+        candidate_frames=[f for f in g if f.get("lane_change_candidates",{}).get("status")=="measured"]
+        if candidate_frames:
+            candidate_diagnostics.append({"seed":s,"frames":len(candidate_frames),
+                "left_measured_frames":sum(f["lane_change_candidates"]["left"]["status"]=="measured" for f in candidate_frames),
+                "right_measured_frames":sum(f["lane_change_candidates"]["right"]["status"]=="measured" for f in candidate_frames),
+                "left_front_observed_frames":sum(bool(f["lane_change_candidates"]["left"].get("front")) for f in candidate_frames),
+                "left_rear_observed_frames":sum(bool(f["lane_change_candidates"]["left"].get("rear")) for f in candidate_frames),
+                "right_front_observed_frames":sum(bool(f["lane_change_candidates"]["right"].get("front")) for f in candidate_frames),
+                "right_rear_observed_frames":sum(bool(f["lane_change_candidates"]["right"].get("rear")) for f in candidate_frames),
+                "interpretation":"exact native-lane assigned actors only; not a maneuver decision"})
+        v5_frames=[f for f in g if f.get("lane_change_observation_v5",{}).get("status")=="measured"]
+        if v5_frames:
+            candidate_v5.append({"seed":s,"frames":len(v5_frames),
+                "left_gain_observed_frames":sum(f["lane_change_observation_v5"]["left"].get("front_speed_gain_vs_current_mps") is not None for f in v5_frames),
+                "right_gain_observed_frames":sum(f["lane_change_observation_v5"]["right"].get("front_speed_gain_vs_current_mps") is not None for f in v5_frames),
+                "left_route_compatible_frames":sum(f["lane_change_observation_v5"]["left"].get("route_compatible") is True for f in v5_frames),
+                "right_route_compatible_frames":sum(f["lane_change_observation_v5"]["right"].get("route_compatible") is True for f in v5_frames),
+                "interpretation":"state-v5 unit-explicit candidate observations; no maneuver decision"})
+        decision_frames=[f for f in g if f.get("lane_change_decision_lc2",{}).get("schema")=="r1_lane_change_decision_lc2_v1"]
+        if decision_frames:
+            counts={action:sum(f["lane_change_decision_lc2"]["action"]==action for f in decision_frames)
+                    for action in ("keep","change_left","change_right")}
+            decision_lc2.append({"seed":s,"frames":len(decision_frames),"action_counts":counts,
+                "execution":"not_executed","interpretation":"offline reference decisions over recorded observations; not actual maneuvers"})
+        gap_frames=[f for f in g if "neighbor_geometry" in f]
+        if gap_frames:
+            sides={}
+            for side in ("left","right"):
+                entries=[f["neighbor_geometry"][side] for f in gap_frames]
+                def minimum(key):
+                    values=[x[key] for x in entries if number(x.get(key))]
+                    return min(values) if values else None
+                sides[side]={"frames":len(entries),
+                    "frames_with_observed_actors":sum(x["observed_actor_count"]>0 for x in entries),
+                    "min_front_gap_m":minimum("front_gap_m"),"min_rear_gap_m":minimum("rear_gap_m"),
+                    "min_front_ttc_s":minimum("front_ttc_s"),"min_rear_ttc_s":minimum("rear_ttc_s")}
+            gap_diagnostics.append({"seed":s,"classification":"adjacent_lateral_band_proxy",
+                                    "sides":sides,
+                                    "interpretation":"constant-velocity gap proxy; not a target-lane availability or safety decision"})
         for i,(f,t) in enumerate(zip(g,ts),1):
             require(f["step"]==i,"scene steps out of sequence")
             check_frame(f,t);frames+=1;actor_frames+=len(f["traffic"]);max_actors=max(max_actors,len(f["traffic"]))
         maps.append({"seed":s,**m,"frames":len(g)})
     require(frames==len(telemetry),"scene frame count mismatch")
-    return {"frames":frames,"episodes":len(episodes),"traffic_actor_frames":actor_frames,
-            "max_active_other_vehicles":max_actors,"maps":maps}
+    summary={"frames":frames,"episodes":len(episodes),"traffic_actor_frames":actor_frames,
+             "max_active_other_vehicles":max_actors,"maps":maps}
+    # Preserve byte-for-byte summary compatibility for archived v1 scene captures.
+    if lane_diagnostics:summary["lane_diagnostics"]=lane_diagnostics
+    if gap_diagnostics:summary["adjacent_gap_diagnostics"]=gap_diagnostics
+    if topology_diagnostics:summary["native_lane_topology_diagnostics"]=topology_diagnostics
+    if candidate_diagnostics:summary["lane_change_candidate_diagnostics"]=candidate_diagnostics
+    if candidate_v5:summary["lane_change_observation_v5_diagnostics"]=candidate_v5
+    if decision_lc2:summary["lane_change_decision_lc2_diagnostics"]=decision_lc2
+    return summary
 def load_scene(folder,req):
     folder=Path(folder)
     marker=read(folder/SCENE_MARKER)
@@ -163,7 +273,7 @@ class SceneRecorder:
         return result
     def step(self,actions):
         result=self.world.step(actions)
-        frame=capture_frame(self.world,result[4]["agent0"],actions["agent0"],result[2]["agent0"],result[3]["agent0"])
+        frame=capture_frame(self.world,result[4]["agent0"],actions["agent0"],result[2]["agent0"],result[3]["agent0"],self.req["profile"]["speed"])
         self.current["frames"].append(frame)
         if frame["step"]%3==0 or frame.get("terminated") or frame.get("truncated"):
             self.publish_live(frame,final=bool(frame.get("terminated") or frame.get("truncated")))
@@ -171,7 +281,7 @@ class SceneRecorder:
     def close(self):
         try:
             if (self.folder/"evaluation.complete.json").is_file():
-                verify_report(self.folder,self.req)
+                verify_any_report(self.folder,self.req)
                 d={"schema":SCHEMA,"source_commit":SOURCE_COMMIT,"request":self.req,"backend":"metadrive",
                    "training":False,"reserved_access":False,"vehicle_source":"post_step_snapshot_active_BaseVehicle","episodes":self.episodes}
                 summary=validate_scene(d,self.req,read(self.folder/"trajectories.json"))

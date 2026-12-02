@@ -2,6 +2,13 @@ name: AutoDrive R1 Studio comparison and installed product acceptance
 on:
   pull_request:
     paths:
+      - 'studio/contract.py'
+      - 'studio/studio.py'
+      - 'studio/worker.py'
+      - 'studio/scene_record.py'
+      - 'studio/web/app.js'
+      - 'studio/web/index.html'
+      - 'studio/web/style.css'
       - 'studio/comparison.py'
       - 'studio/compare_runner.py'
       - 'studio/fetch_comparison_models.py'
@@ -14,7 +21,7 @@ permissions:
   actions: read
 jobs:
   contract:
-    if: github.head_ref == 'feat/r1-studio-comparison-acceptance' || github.head_ref == 'feat/r1-studio-ui-polish'
+    if: github.head_ref == 'feat/r1-studio-comparison-acceptance' || github.head_ref == 'feat/r1-studio-ui-polish' || github.head_ref == 'feat/studio-config-lane-change'
     strategy:
       matrix:
         os: [ubuntu-latest, windows-latest]
@@ -26,6 +33,7 @@ jobs:
           python-version: '3.11'
       - run: python -m unittest discover -s studio -p 'test_contract.py' -v
       - run: python -m unittest discover -s studio -p 'test_scene.py' -v
+      - run: python -m unittest discover -s studio -p 'test_lane_change_diagnostics.py' -v
       - run: python -m unittest discover -s studio -p 'test_comparison.py' -v
       - run: python -m compileall -q studio
   installed-product:

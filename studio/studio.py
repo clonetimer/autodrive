@@ -37,17 +37,18 @@ class Studio:
                 try:out.append({k:read(p).get(k) for k in ("id","kind","status","lineage","scene","started","ended","error")})
                 except (OSError,ValueError):continue
         return out[:100]
-    def start(self,kind,lineage=None,scene=None):
+    def start(self,kind,lineage=None,scene=None,custom_parameters=None):
         with self.lock:
-            require(kind in ("doctor","run","compare"),"无效任务。");require(self.active is None,"已有任务正在运行。")
+            require(kind in ("doctor","run","compare","custom-run"),"无效任务。");require(self.active is None,"已有任务正在运行。")
             self.precheck();req=None
-            if kind in ("run","compare"):
-                require(self.doctor is not None,"请先完成本次环境自检。");req=request(lineage,scene)
+            if kind in ("run","compare","custom-run"):
+                require(self.doctor is not None,"请先完成本次环境自检。")
+                req=custom_request(lineage,scene,**custom_parameters) if kind=="custom-run" else request(lineage,scene)
                 if kind=="compare":check_comparison_models(self.models)
             else:self.doctor=None
             i=secrets.token_hex(12);folder=self.workspace/i;folder.mkdir()
             if req:write(folder/"request.json",req)
-            r={"id":i,"kind":kind,"status":"running","started":now(),"lineage":lineage,"scene":scene,"scene_capture":kind=="run"}
+            r={"id":i,"kind":kind,"status":"running","started":now(),"lineage":lineage,"scene":scene,"scene_capture":kind in ("run","custom-run")}
             write(folder/"receipt.json",r)
             cmd=[sys.executable,str(ROOT/("compare_runner.py" if kind=="compare" else "worker.py")),"--kind",kind,"--engine",str(self.engine),"--models",str(self.models),"--output",str(folder)]
             try:
@@ -87,7 +88,7 @@ class Studio:
                             result=d
                         elif kind=="compare":result=load_comparison(f,req)
                         else:
-                            result=verify_report(f,req)
+                            result=verify_any_report(f,req)
                             _,r["scene_summary"]=load_scene(f,req)
                         self.terminate(p);r.update(status="complete",result=result,ended=now())
                         if req is None:self.doctor=i
@@ -142,7 +143,7 @@ def serve(app,port,open_browser):
                 if m:
                     with app.lock:
                         folder=app.folder(m[1]);receipt=read(folder/"receipt.json")
-                        require(receipt.get("kind")=="run","仅支持单次仿真实时状态。")
+                        require(receipt.get("kind") in ("run","custom-run"),"仅支持单次仿真实时状态。")
                         include_map=urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query).get("map",["0"])[0]=="1"
                         self.json(read_live(folder,m[1],receipt.get("status"),include_map=include_map))
                     return
@@ -179,6 +180,9 @@ def serve(app,port,open_browser):
                 d=json.loads(self.rfile.read(n) or b"{}");require(isinstance(d,dict),"需要对象。")
                 if self.path=="/api/doctor" and not d:self.json(app.start("doctor"));return
                 if self.path=="/api/run" and set(d)=={"lineage","scene"}:self.json(app.start("run",d["lineage"],d["scene"]));return
+                if self.path=="/api/run-custom" and set(d)=={"lineage","scene","traffic_density","target_speed","max_steps","seed_start","episode_count"}:
+                    params={k:d[k] for k in ("traffic_density","target_speed","max_steps","seed_start","episode_count")}
+                    self.json(app.start("custom-run",d["lineage"],d["scene"],custom_parameters=params));return
                 if self.path=="/api/compare" and set(d)=={"lineage","scene"}:self.json(app.start("compare",d["lineage"],d["scene"]));return
                 if self.path=="/api/stop" and not d:self.json(app.stop());return
                 self.json({"error":"无效请求"},400)

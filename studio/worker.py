@@ -1,5 +1,6 @@
 """Separate simulator child; no training or fallback."""
 import argparse,os,sys,traceback
+from dataclasses import replace
 from pathlib import Path
 from contract import *
 from scene_record import SceneRecorder
@@ -50,6 +51,19 @@ def run(a):
                 "model_hashes":ANCHORS,"runtime":runtime_manifest(),"real_steps":1,"seed":57000,
                 "backend":"metadrive","training":False,"reserved_access":False})
         finally:env.close()
+    elif a.kind=="custom-run":
+        req=read(a.output/"request.json")
+        require(req==custom_request(req["lineage"],req["scene"],**req["parameters"]),"探索实验请求无效。")
+        agent,cfg=load(req["lineage"])
+        base=specs[req["scene"]]
+        custom_env=replace(base.env(cfg),metadrive_traffic_density=req["profile"]["density"],
+                           target_speed=req["profile"]["speed"],max_steps=req["profile"]["steps"])
+        factory=evaluator.make_parallel_env
+        evaluator.make_parallel_env=lambda config:SceneRecorder(factory(config),a.output,req)
+        try:
+            evaluator.evaluate(lambda name,seed:agent,custom_env,req["profile"]["seeds"],
+                     output=a.output,label="AutoDrive R1 exploratory / "+req["scene"],save_trajectories=True)
+        finally:evaluator.make_parallel_env=factory
     elif a.kind=="compare-arm":
         req=read(a.output/"request.json")
         require(req==request(req["lineage"],req["scene"]) and a.method in METHODS,"比较请求无效。")
@@ -83,7 +97,7 @@ def run(a):
                      output=a.output,label="AutoDrive R1 v4.2 / "+req["scene"],save_trajectories=True)
         finally:evaluator.make_parallel_env=factory
 def main():
-    p=argparse.ArgumentParser();p.add_argument("--kind",choices=("doctor","run","compare-arm"),required=True)
+    p=argparse.ArgumentParser();p.add_argument("--kind",choices=("doctor","run","custom-run","compare-arm"),required=True)
     p.add_argument("--method",choices=tuple(METHODS))
     for k in ("engine","models","output"):p.add_argument("--"+k,type=Path,required=True)
     a=p.parse_args()

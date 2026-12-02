@@ -12,7 +12,7 @@ permissions:
   actions: read
 jobs:
   contract:
-    if: github.head_ref == 'feat/r1-studio-p2-scene'
+    if: github.head_ref == 'feat/r1-studio-p2-scene' || github.head_ref == 'feat/studio-config-lane-change'
     strategy:
       matrix:
         os: [ubuntu-latest, windows-latest]
@@ -24,10 +24,11 @@ jobs:
           python-version: '3.11'
       - run: python -m unittest discover -s studio -p 'test_contract.py' -v
       - run: python -m unittest discover -s studio -p 'test_scene.py' -v
+      - run: python -m unittest discover -s studio -p 'test_lane_change_diagnostics.py' -v
       - run: python -m compileall -q studio
   real-http:
     needs: contract
-    if: github.head_ref == 'feat/r1-studio-p2-scene'
+    if: github.head_ref == 'feat/r1-studio-p2-scene' || github.head_ref == 'feat/studio-config-lane-change'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:

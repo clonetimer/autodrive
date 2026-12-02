@@ -254,3 +254,23 @@ body[data-page="live"] #live{margin-top:0;padding-top:0;border-top:0}
 #provenanceFields .provenance-hashes dd{margin-top:5px}
 @media(max-width:760px){#provenanceFields{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:440px){#provenanceFields{grid-template-columns:1fr}.provenance-heading{align-items:flex-start;flex-direction:column}}
+
+.custom-settings{margin:14px 0;padding:12px;border:1px solid var(--line);border-radius:9px;background:var(--surface-2)}
+.custom-settings summary{font-size:13px;font-weight:700;cursor:pointer;color:var(--text)}
+.custom-settings label{display:block;margin:10px 0 4px;font-size:11px;color:var(--muted)}
+.custom-settings input,.custom-settings select{box-sizing:border-box;width:100%;min-height:36px;padding:7px 9px;border:1px solid var(--line-strong);border-radius:7px;background:var(--surface-1);color:var(--text);font:inherit;font-size:12px}
+.custom-settings input:disabled,.custom-settings select:disabled{opacity:.55}
+#customRun{border-color:#357a72;color:#b9eee6;background:#123a3b}
+#customRun:hover:not(:disabled){background:#19504d}
+.lane-diagnostics{margin:12px 0;padding:12px 14px;border:1px solid var(--line);border-radius:9px;background:var(--surface-2)}
+.lane-diagnostics>strong{font-size:12px;color:var(--text)}
+.lane-diagnostics p{margin:7px 0;font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+
+.lane-gap-diagnostics{margin:12px 0;padding:12px 14px;border:1px solid var(--line);border-radius:9px;background:var(--surface-2)}
+.lane-gap-diagnostics>strong{font-size:12px;color:var(--text)}
+#laneGapValues{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:9px}
+.lane-gap-card{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;padding:10px;border-radius:7px;background:var(--surface-1)}
+.lane-gap-card strong{grid-column:1/-1;font-size:11px;color:var(--text)}
+.lane-gap-card span{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+.lane-gap-diagnostics>p{margin:9px 0 0;font-size:10px;color:var(--muted)}
+@media(max-width:620px){#laneGapValues{grid-template-columns:1fr}}
