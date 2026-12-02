@@ -138,8 +138,11 @@ def validate_scene(data,req,telemetry):
             check_frame(f,t);frames+=1;actor_frames+=len(f["traffic"]);max_actors=max(max_actors,len(f["traffic"]))
         maps.append({"seed":s,**m,"frames":len(g)})
     require(frames==len(telemetry),"scene frame count mismatch")
-    return {"frames":frames,"episodes":len(episodes),"traffic_actor_frames":actor_frames,
-            "max_active_other_vehicles":max_actors,"maps":maps,"lane_diagnostics":lane_diagnostics}
+    summary={"frames":frames,"episodes":len(episodes),"traffic_actor_frames":actor_frames,
+             "max_active_other_vehicles":max_actors,"maps":maps}
+    # Preserve byte-for-byte summary compatibility for archived v1 scene captures.
+    if lane_diagnostics:summary["lane_diagnostics"]=lane_diagnostics
+    return summary
 def load_scene(folder,req):
     folder=Path(folder)
     marker=read(folder/SCENE_MARKER)
