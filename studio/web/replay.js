@@ -115,5 +115,6 @@ const R1Replay=(()=>{
   $("replayPlay").onclick=()=>{if(!episode||loading)return;if(timer!==null){stop();return;}if(at===episode.frames.length-1)at=0;
    $("replayPlay").textContent="暂停";timer=setInterval(()=>{at++;draw();if(at>=episode.frames.length-1)stop();},100);};
  });
- return {load,clear};
+ function selectSeed(seed){if(!data)return;const s=$("replaySeed");s.value=String(seed);choose(s.value);}
+ return {load,clear,selectSeed,jumpFailure:()=>jumpFailure(false)};
 })();
