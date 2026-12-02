@@ -46,7 +46,9 @@ def main():
             require(custom_detail["scene_summary"]["lane_diagnostics"][0]["recorded_lane_index_frames"]>0,
                     "lane position diagnostics missing from custom run")
             page.locator('[data-page-target="history"]').click()
-            page.locator("#history .history-row").filter(has_text="探索实验 202 · 高压力路口").get_by_role("button",name="查看记录").click()
+            custom_row=page.locator("#history .history-row").filter(has_text=custom_record["id"])
+            custom_row.wait_for(state="visible",timeout=30000)
+            custom_row.get_by_role("button",name="查看记录").click()
             expect(page.locator("#sceneView")).to_be_visible(timeout=15000)
             expect(page.locator("#replaySeed option")).to_have_count(1)
             page.locator("#replaySeed").select_option("58000")
