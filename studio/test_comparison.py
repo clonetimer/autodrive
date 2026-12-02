@@ -70,5 +70,10 @@ class ComparisonTests(unittest.TestCase):
             self.assertIn("Seed "+str(req["profile"]["seeds"][0]),report)
             self.assertIn("世界坐标轨迹",report)
             self.assertIn("DAgger 200k",report)
+            self.assertIn("可复现性与来源",report)
+            self.assertIn(SOURCE_COMMIT,report)
+            self.assertIn("组件权重 SHA-256",report)
+            for method in METHODS:
+                self.assertIn(weights("101",method)[next(iter(weights("101",method)))],report)
             with zipfile.ZipFile(p/"comparison_evidence.zip") as z:self.assertIsNone(z.testzip());self.assertEqual(set(z.namelist()),{*EXPORTS[:-1],"request.json",*(m+"/"+n for m in METHODS for n in ARM_FILES)})
 if __name__=="__main__":unittest.main()
