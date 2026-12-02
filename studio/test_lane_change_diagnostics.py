@@ -164,6 +164,58 @@ class LaneChangeDiagnosticTests(unittest.TestCase):
         self.assertAlmostEqual(result["left"]["front"]["closing_speed_mps"],5.0)
         self.assertAlmostEqual(result["left"]["front"]["ttc_s"],3.2)
 
+
+    def _decision_observation(self,left=None,right=None,current_gap=8.0):
+        def candidate(gain,route=True,front=25.0,front_ttc=None,rear=25.0,rear_ttc=6.0):
+            return {"availability":"candidate","lane_id":["A","B","1"],
+                    "route_compatible":route,"front_speed_gain_vs_current_mps":gain,
+                    "front_speed_gain_basis":"measured_front_vehicle_speed_difference",
+                    "front_gap_m":front,"front_ttc_s":front_ttc,
+                    "rear_gap_m":rear,"rear_ttc_s":rear_ttc}
+        return {"schema":"r1_lane_change_observation_v5","status":"measured",
+                "current_lane":{"front_gap_m":current_gap,"front_ttc_s":None,"front_speed_mps":4.0},
+                "left":left if left is not None else candidate(3.0),
+                "right":right if right is not None else candidate(1.0)}
+
+    def test_lc2_reference_prefers_highest_eligible_speed_gain(self):
+        from lane_change_policy import decide_lane_change
+        obs=self._decision_observation()
+        result=decide_lane_change(obs)
+        self.assertEqual(result["action"],"change_left")
+        self.assertIn("highest_screened_speed_gain",result["reason_codes"])
+        self.assertEqual(result["execution"],"not_executed")
+
+    def test_lc2_reference_rejects_fast_closing_rear_vehicle(self):
+        from lane_change_policy import decide_lane_change
+        left={"availability":"candidate","lane_id":["A","B","1"],"route_compatible":True,
+              "front_speed_gain_vs_current_mps":5.0,"front_speed_gain_basis":"measured",
+              "front_gap_m":30.0,"front_ttc_s":None,"rear_gap_m":18.0,"rear_ttc_s":2.0}
+        right={"availability":"candidate","lane_id":["A","B","2"],"route_compatible":True,
+               "front_speed_gain_vs_current_mps":3.0,"front_speed_gain_basis":"measured",
+               "front_gap_m":25.0,"front_ttc_s":None,"rear_gap_m":25.0,"rear_ttc_s":8.0}
+        result=decide_lane_change(self._decision_observation(left,right))
+        self.assertEqual(result["action"],"change_right")
+        self.assertIn("rear_ttc_below_screening_threshold",result["candidates"]["left"]["reason_codes"])
+
+    def test_lc2_reference_keeps_lane_when_route_or_gain_is_unknown(self):
+        from lane_change_policy import decide_lane_change
+        left={"availability":"candidate","lane_id":["A","B","1"],"route_compatible":False,
+              "front_speed_gain_vs_current_mps":8.0,"front_gap_m":30.0,"front_ttc_s":None,
+              "rear_gap_m":30.0,"rear_ttc_s":None}
+        right={"availability":"candidate","lane_id":["A","B","2"],"route_compatible":True,
+               "front_speed_gain_vs_current_mps":None,"front_gap_m":30.0,"front_ttc_s":None,
+               "rear_gap_m":30.0,"rear_ttc_s":None}
+        result=decide_lane_change(self._decision_observation(left,right))
+        self.assertEqual(result["action"],"keep")
+        self.assertIn("route_continuity_not_confirmed",result["candidates"]["left"]["reason_codes"])
+        self.assertIn("speed_gain_unavailable",result["candidates"]["right"]["reason_codes"])
+
+    def test_lc2_reference_keeps_lane_without_slow_lead(self):
+        from lane_change_policy import decide_lane_change
+        result=decide_lane_change(self._decision_observation(current_gap=None))
+        self.assertEqual(result["action"],"keep")
+        self.assertEqual(result["reason_codes"],["no_observed_slow_lead_vehicle"])
+
     def test_invalid_lane_width_rejected(self):
         with self.assertRaises(ValueError):
             diagnose_neighbors({**self.ego,"lane_offset_m":0.0},[],2.0)
