@@ -62,7 +62,7 @@ class ComparisonTests(unittest.TestCase):
                     ])
                 write(folder/"trajectories.json",trajectory)
                 ep=[dict(seed=s,success=False,collision=False,out_of_road=False,truncated=True,route_completion=.2,avg_speed_mps=2.) for s in req["profile"]["seeds"]]
-                arms.append(dict(method=m,name=METHODS[m],summary=summarize_rows(ep),episodes=ep,world_steps=6))
+                arms.append(dict(method=m,name=METHODS[m],component_sha256=weights("101",m),env_config={"backend":"metadrive","observation":"state_v4"},summary=summarize_rows(ep),episodes=ep,world_steps=6))
             d=dict(request=compare_request("101","curve_tracking"),arms=arms,unique_seeds=req["profile"]["seeds"])
             exports(p,d)
             self.assertEqual(read(p/"comparison.json"),d)
