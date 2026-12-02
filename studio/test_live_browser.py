@@ -41,6 +41,17 @@ def main():
             require(page.locator("#vehicleOverview").is_visible(),"workspace overview hidden after navigation")
             require(page.locator("#liveStepKpi").count()==1,"cockpit live KPI strip missing")
             require(page.locator("#compareVisual").count()==1,"experiment analysis visualization missing")
+            require(page.locator("#comparisonTrajectory").count()==1,"same-seed trajectory overlay canvas missing")
+            require(page.locator("#trajectorySeed").count()==1,"same-seed selector missing")
+            page.evaluate("""() => drawTrajectoryOverlay(document.querySelector('#comparisonTrajectory'),{
+              seed:57001,scene:'curve_tracking',arms:[
+                {method:'r1',name:'AutoDrive R1',points:[{step:1,x:0,y:0},{step:2,x:1,y:1}]},
+                {method:'base',name:'Base',points:[{step:1,x:0,y:0},{step:2,x:1,y:.5}]},
+                {method:'curve',name:'Curve',points:[{step:1,x:0,y:0},{step:2,x:.5,y:1}]},
+                {method:'dagger',name:'DAgger',points:[{step:1,x:0,y:0},{step:2,x:1,y:-.5}]}
+              ]});
+            """)
+            require(page.locator("#comparisonTrajectory").evaluate("(c)=>c.getContext('2d').getImageData(0,0,c.width,c.height).data.some((v,i)=>i%4===2&&v<220)"),"trajectory overlay canvas was not drawn")
             page.locator("#doctor").click()
             wait_text(page.locator("#ready"),"环境自检通过",180)
             page.locator('[data-page-target="history"]').click()
