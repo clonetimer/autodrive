@@ -9,7 +9,8 @@ import json,math
 from pathlib import Path
 from contract import require,read,write,sha,verify_any_report,SOURCE_COMMIT,SOURCE_TREE
 from live import LIVE_FILE,LIVE_MAP_FILE,LIVE_SCHEMA,MAX_TRAIL
-from lane_change_diagnostics import diagnose_neighbors,diagnose_lane_topology,diagnose_lane_change_candidates,build_lane_change_observation_v5\nfrom lane_change_policy import decide_lane_change
+from lane_change_diagnostics import diagnose_neighbors,diagnose_lane_topology,diagnose_lane_change_candidates,build_lane_change_observation_v5
+from lane_change_policy import decide_lane_change
 
 SCENE_FILE="scene_record.json"
 SCENE_MARKER="scene.complete.json"
@@ -231,7 +232,8 @@ def validate_scene(data,req,telemetry):
     if gap_diagnostics:summary["adjacent_gap_diagnostics"]=gap_diagnostics
     if topology_diagnostics:summary["native_lane_topology_diagnostics"]=topology_diagnostics
     if candidate_diagnostics:summary["lane_change_candidate_diagnostics"]=candidate_diagnostics
-    if candidate_v5:summary["lane_change_observation_v5_diagnostics"]=candidate_v5\n    if decision_lc2:summary["lane_change_decision_lc2_diagnostics"]=decision_lc2
+    if candidate_v5:summary["lane_change_observation_v5_diagnostics"]=candidate_v5
+    if decision_lc2:summary["lane_change_decision_lc2_diagnostics"]=decision_lc2
     return summary
 def load_scene(folder,req):
     folder=Path(folder)
