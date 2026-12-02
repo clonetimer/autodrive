@@ -84,9 +84,14 @@ function detail(d){
  $("success").textContent=pct(m?.success_rate);$("collision").textContent=pct(m?.collision_rate);$("offroad").textContent=pct(m?.out_of_road_rate);$("completion").textContent=pct(m?.mean_route_completion);
  $("episodes").hidden=!m;$("empty").hidden=!!m||!!cmp;
  const laneRoot=$("laneDiagnostics"),laneBody=$("laneDiagnosticsBody");laneBody.replaceChildren();
- const laneRows=d.scene_summary?.lane_diagnostics||[];
- laneRoot.hidden=!m||!laneRows.length;
- for(const row of laneRows){const item=node("p","Seed "+row.seed+" · 记录帧 "+row.recorded_lane_index_frames+" · lane-index 变化 "+row.lane_index_transitions);laneBody.append(item);}
+ const laneRows=d.scene_summary?.lane_diagnostics||[],gapRows=d.scene_summary?.adjacent_gap_diagnostics||[];
+ laneRoot.hidden=!m||(!laneRows.length&&!gapRows.length);
+ for(const row of laneRows){const item=node("p","Seed "+row.seed+" · 车道索引记录帧 "+row.recorded_lane_index_frames+" · 索引变化 "+row.lane_index_transitions);laneBody.append(item);}
+ for(const row of gapRows){for(const [side,label] of [["left","左侧区域"],["right","右侧区域"]]){
+  const x=row.sides[side],fmt=v=>v===null||v===undefined?"—":Number(v).toFixed(2);
+  const item=node("p","Seed "+row.seed+" · "+label+" · 最小前/后间隙 "+fmt(x.min_front_gap_m)+" / "+fmt(x.min_rear_gap_m)+" m · 最小前/后 TTC "+fmt(x.min_front_ttc_s)+" / "+fmt(x.min_rear_ttc_s)+" s");
+  laneBody.append(item);
+ }}
  $("empty").textContent=d.kind==="doctor"&&d.status==="complete"?"自检通过，可以开始仿真。":d.status==="running"?(d.kind==="custom-run"?"正在执行自定义探索实验；该结果不属于冻结基准。":"正在执行真实 MetaDrive 任务，完整提交后显示结果。"):d.status==="failed"?"任务失败，查看下方日志。":"尚无完整驾驶结果。";
  const rows=$("episodes").querySelector("tbody");rows.replaceChildren();
  if(m)for(const e of d.result.episodes){const tr=document.createElement("tr");const outcome=e.success?"成功":e.collision?"碰撞":e.out_of_road?"驶离道路":e.truncated?"超时":"未完成";
