@@ -98,7 +98,7 @@ def capture_frame(world,info,action,terminated,truncated):
                 "learned_adapter_longitudinal_authority","learned_adapter_gate_probability",
                 "collision","out_of_road","success"):
         if key in info:result[key]=info[key]
-    result["neighbor_geometry"]=diagnose_neighbors({**ego,"lane_offset_m":float(snapshot.lane_offset)},traffic,float(snapshot.lane_width))\n    result["lane_topology"]=diagnose_lane_topology(snapshot.ego,traffic)
+    result["neighbor_geometry"]=diagnose_neighbors({**ego,"lane_offset_m":float(snapshot.lane_offset)},traffic,float(snapshot.lane_width))\n    result["lane_topology"]=diagnose_lane_topology(snapshot.ego,[v for v in snapshot.vehicles if v.active and v.id!=snapshot.ego.id])
     result["terminated"]=bool(terminated);result["truncated"]=bool(truncated)
     check_frame(result,info);return result
 def check_frame(f,t):
