@@ -101,3 +101,34 @@ MetaDrive 的 IDMPolicy 源码展示了一个可借鉴的透明战术基线结�
 - https://github.com/metadriverse/metadrive/blob/MetaDrive-0.4.3/metadrive/policy/idm_policy.py
 - https://github.com/metadriverse/metadrive/blob/MetaDrive-0.4.3/metadrive/component/navigation_module/node_network_navigation.py
 - https://github.com/metadriverse/metadrive/blob/MetaDrive-0.4.3/metadrive/component/lane/abs_lane.py
+
+## 9. LC-1：State v5 候选车道观测合同（研发中）
+
+新增逐帧 schema：r1_lane_change_observation_v5。
+
+字段分层：
+- ego：当前速度、目标速度、当前车道身份；
+- current_lane：本车道前车净间隙、TTC、车速、同车道观测车辆数；
+- left/right：目标车道身份、下一路段连通状态、前后车净间隙、TTC、沿目标车道切向投影的速度、相对本车道前车的速度收益；
+- field_validity：前车、后车、路线连通信息是否有实际观测；
+- units：速度 m/s、间隙 m、TTC s。
+
+计算方法：
+1. 使用 MetaDrive 原生 lane.local_coordinates 将自车和同一目标车道上的活动车辆投影到车道纵向坐标。
+2. 使用 lane.heading_theta_at(s) 得到目标车道局部切向方向。
+3. 将车辆速度和航向投影到目标车道切向方向，分别计算前向/后向闭合速度。
+4. 按车身长度扣除半车长之和，计算净间隙；只有闭合速度为正时才计算 TTC。
+5. 速度收益仅在目标车道前车和当前车道前车均有实际观测时计算；否则为 null，不把“无观测”当作无限通行能力。
+
+重要限制：
+- 当前实现只统计 vehicle.lane 与候选 lane 对象完全相同的活动车辆；前后路段的连接车道车辆仍需后续纳入，不能把当前观测覆盖范围当作完整交通态势。
+- 速度收益只是当前时刻的局部前车速度差，不等同于完整变道后的预期收益。
+- State v5 是原始、带单位的观测合同；模型归一化由独立输入适配器负责。
+- 本合同不产生 keep/change-left/change-right/return 动作，也不构成安全判断。
+
+进入 LC-2 的门槛：
+- 在真实 MetaDrive 0.4.3 场景中抽查 lane-local 投影与车辆归属；
+- 验证曲线车道上的速度投影和间隙计算；
+- 明确相邻路段/路口连接车辆的覆盖策略；
+- 冻结字段 schema、单位、缺失值语义和 checkpoint 输入适配；
+- 之后才实现战术策略，不把观测合同直接当成驾驶控制器。
