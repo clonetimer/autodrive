@@ -126,6 +126,20 @@ def check_frame(f,t):
                      (isinstance(f["lane_topology"],dict)
                       and f["lane_topology"].get("schema")=="r1_native_lane_topology_v1")),
                 "invalid lane-position diagnostics")
+    if "lane_change_candidates" in f:
+        require(isinstance(f["lane_change_candidates"],dict)
+                and f["lane_change_candidates"].get("schema")=="r1_lane_change_candidate_kinematics_v1",
+                "invalid lane-change candidate kinematics")
+    if "lane_change_observation_v5" in f:
+        obs=f["lane_change_observation_v5"]
+        require(isinstance(obs,dict) and obs.get("schema")=="r1_lane_change_observation_v5"
+                and obs.get("status") in ("measured","unavailable"),
+                "invalid state-v5 lane-change observation")
+        if obs["status"]=="measured":
+            require(obs.get("units")=={"speed":"m/s","gap":"m","ttc":"s"}
+                    and all(side in obs for side in ("current_lane","left","right"))
+                    and "action" not in obs,
+                    "state-v5 units, candidate roster, or action boundary invalid")
 def validate_scene(data,req,telemetry):
     require(data["schema"]==SCHEMA and data["source_commit"]==SOURCE_COMMIT
         and data["request"]==req and data["backend"]=="metadrive" and data["training"] is False
@@ -137,7 +151,7 @@ def validate_scene(data,req,telemetry):
     for t in telemetry:
         require(t["seed"] in grouped and t["agent"]=="agent0","unknown telemetry actor")
         grouped[t["seed"]].append(t)
-    frames=actor_frames=max_actors=0;maps=[];lane_diagnostics=[];gap_diagnostics=[];topology_diagnostics=[];candidate_diagnostics=[]
+    frames=actor_frames=max_actors=0;maps=[];lane_diagnostics=[];gap_diagnostics=[];topology_diagnostics=[];candidate_diagnostics=[];candidate_v5=[]
     for e in episodes:
         s=e["seed"];m=check_map(e["map"]);g=e["frames"];ts=grouped[s]
         require(len(g)==len(ts)>0,"scene frames missing")
@@ -168,6 +182,14 @@ def validate_scene(data,req,telemetry):
                 "right_front_observed_frames":sum(bool(f["lane_change_candidates"]["right"].get("front")) for f in candidate_frames),
                 "right_rear_observed_frames":sum(bool(f["lane_change_candidates"]["right"].get("rear")) for f in candidate_frames),
                 "interpretation":"exact native-lane assigned actors only; not a maneuver decision"})
+        v5_frames=[f for f in g if f.get("lane_change_observation_v5",{}).get("status")=="measured"]
+        if v5_frames:
+            candidate_v5.append({"seed":s,"frames":len(v5_frames),
+                "left_gain_observed_frames":sum(f["lane_change_observation_v5"]["left"].get("front_speed_gain_vs_current_mps") is not None for f in v5_frames),
+                "right_gain_observed_frames":sum(f["lane_change_observation_v5"]["right"].get("front_speed_gain_vs_current_mps") is not None for f in v5_frames),
+                "left_route_compatible_frames":sum(f["lane_change_observation_v5"]["left"].get("route_compatible") is True for f in v5_frames),
+                "right_route_compatible_frames":sum(f["lane_change_observation_v5"]["right"].get("route_compatible") is True for f in v5_frames),
+                "interpretation":"state-v5 unit-explicit candidate observations; no maneuver decision"})
         gap_frames=[f for f in g if "neighbor_geometry" in f]
         if gap_frames:
             sides={}
@@ -194,7 +216,7 @@ def validate_scene(data,req,telemetry):
     if lane_diagnostics:summary["lane_diagnostics"]=lane_diagnostics
     if gap_diagnostics:summary["adjacent_gap_diagnostics"]=gap_diagnostics
     if topology_diagnostics:summary["native_lane_topology_diagnostics"]=topology_diagnostics
-    if candidate_diagnostics:summary["lane_change_candidate_diagnostics"]=candidate_diagnostics
+    if candidate_diagnostics:summary["lane_change_candidate_diagnostics"]=candidate_diagnostics\n    if candidate_v5:summary["lane_change_observation_v5_diagnostics"]=candidate_v5
     return summary
 def load_scene(folder,req):
     folder=Path(folder)
