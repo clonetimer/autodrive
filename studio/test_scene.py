@@ -9,7 +9,11 @@ def fixtures():
        {"id":"lane","kind":"lane","type":"LANE","polygon":[[0.,0.],[10.,0.],[10.,4.],[0.,4.]],"polyline":[[0.,2.],[10.,2.]]},
        {"id":"line","kind":"marking","type":"LINE","polyline":[[0.,0.],[10.,0.]],"broken":False,"yellow":False}]}
     f={"step":1,"time":.1,"ego":v,"traffic":[dict(v,id="other",x=5.)],"route":[[1.,2.],[10.,2.]],
-       "lane_index":0,"lane_count":2,"lane_offset_m":.1,"road_offset_m":-.2}
+       "lane_index":0,"lane_count":2,"lane_width_m":3.6,"lane_offset_m":.1,"road_offset_m":-.2,
+       "neighbor_geometry":{"schema":"r1_adjacent_gap_proxy_v1","lane_width_m":3.6,"ego_lane_center_lateral_m":-.1,
+         "left":{"classification":"adjacent_lateral_band_proxy","observed_actor_count":0,"front_vehicle_id":None,"rear_vehicle_id":None,"front_gap_m":None,"rear_gap_m":None,"front_closing_speed_mps":None,"rear_closing_speed_mps":None,"front_ttc_s":None,"rear_ttc_s":None},
+         "right":{"classification":"adjacent_lateral_band_proxy","observed_actor_count":0,"front_vehicle_id":None,"rear_vehicle_id":None,"front_gap_m":None,"rear_gap_m":None,"front_closing_speed_mps":None,"rear_closing_speed_mps":None,"front_ttc_s":None,"rear_ttc_s":None},
+         "actors_in_ego_frame":[],"limitations":["not a connected lane","constant velocity projection","no recommendation"]}}
     ts=[{"seed":s,"agent":"agent0","step":1,"time":.1,**{k:v[k] for k in ("x","y","yaw","speed")}} for s in req["profile"]["seeds"]]
     d={"schema":SCHEMA,"source_commit":SOURCE_COMMIT,"request":req,"backend":"metadrive","training":False,"reserved_access":False,
        "vehicle_source":"post_step_snapshot_active_BaseVehicle","episodes":[{"seed":s,"map":copy.deepcopy(m),"frames":[copy.deepcopy(f)]} for s in req["profile"]["seeds"]]}
