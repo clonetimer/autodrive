@@ -16,8 +16,8 @@ def vector(v):
 def build_replay(folder):
     folder=Path(folder)
     receipt=read(folder/"receipt.json")
-    require(receipt.get("kind")=="run" and receipt.get("status")=="complete","仅可回放已验收的仿真记录。")
-    req=read(folder/"request.json");verified=verify_report(folder,req)
+    require(receipt.get("kind") in ("run","custom-run") and receipt.get("status")=="complete","仅可回放已验收的仿真记录。")
+    req=read(folder/"request.json");verified=verify_any_report(folder,req)
     require(receipt.get("result")==verified and receipt.get("lineage")==req["lineage"]
             and receipt.get("scene")==req["scene"],"运行回执与原报告不一致。")
     raw=read(folder/"trajectories.json");groups={s:[] for s in req["profile"]["seeds"]}
@@ -48,7 +48,9 @@ def build_replay(folder):
             "source_commit":SOURCE_COMMIT,"component_sha256":req["component_sha256"],
             "trajectory_sha256":sha(folder/"trajectories.json"),"world_steps":verified["world_steps"],
             "map_geometry_available":False,"other_vehicle_geometry_available":False,
-            "episodes":episodes,"simulation_executed":False}
+            "episodes":episodes,"simulation_executed":False,
+            "evaluation_class":req.get("evaluation_class","canonical_benchmark"),
+            "parameters":req.get("parameters",{})}
     # Old records have no map. New records must have complete verified geometry.
     if receipt.get("scene_capture") is True or (folder/SCENE_MARKER).exists() or (folder/SCENE_FILE).exists():
         d,summary=load_scene(folder,req)
