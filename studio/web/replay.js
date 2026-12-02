@@ -4,7 +4,7 @@ const R1Replay=(()=>{
  let selected=null,data=null,episode=null,at=0,timer=null,epoch=0,loading=false;
  const pct=x=>(100*x).toFixed(1)+"%";
  function stop(){if(timer!==null)clearInterval(timer);timer=null;$("replayPlay").textContent="播放";}
- function clear(){epoch++;selected=null;data=null;episode=null;at=0;loading=false;stop();$("replay").hidden=true;$("sceneView").hidden=true;$("trafficCount").textContent="";$("failureSummary").textContent="—";$("failureBefore").disabled=true;$("failureJump").disabled=true;delete $("egoCanvas").dataset.actorCount;delete $("egoCanvas").dataset.mapFeatures;$("sceneNote").textContent="真实仿真记录 · 非实时画面";$("replaySeed").replaceChildren();$("replayTelemetry").replaceChildren();$("replayEvent").textContent="";$("replayTime").textContent="—";$("replaySlider").value="0";$("replaySlider").max="0";for(const n of ["egoCanvas","speedCanvas","controlCanvas"]){const canvas=$(n);canvas.getContext("2d").clearRect(0,0,canvas.width,canvas.height);} }
+ function clear(){epoch++;selected=null;data=null;episode=null;at=0;loading=false;stop();$("replay").hidden=true;$("sceneView").hidden=true;$("trafficCount").textContent="";$("failureSummary").textContent="—";$("failureBefore").disabled=true;$("failureJump").disabled=true;delete $("egoCanvas").dataset.actorCount;delete $("egoCanvas").dataset.mapFeatures;$("sceneNote").textContent="真实仿真记录 · 非实时画面";$("replaySeed").replaceChildren();$("replayTelemetry").replaceChildren();$("replayEventTimeline").replaceChildren();$("replayEvent").textContent="";$("replayTime").textContent="—";$("replaySlider").value="0";$("replaySlider").max="0";for(const n of ["egoCanvas","speedCanvas","controlCanvas"]){const canvas=$(n);canvas.getContext("2d").clearRect(0,0,canvas.width,canvas.height);} }
  async function load(id){
   if(selected===id)return;
   clear();selected=id;loading=true;const revision=epoch;
@@ -22,9 +22,28 @@ const R1Replay=(()=>{
  function choose(seed){stop();episode=data?.episodes.find(e=>String(e.seed)===seed)||null;at=0;if(!episode)return;
   $("replaySlider").max=String(episode.frames.length-1);const i=failureIndex(),f=i>=0?episode.frames[i]:null;
   $("failureSummary").textContent=f?"首次失败："+(f.collision?"碰撞":"驶离道路")+" · "+f.time.toFixed(1)+" s":"本回合无碰撞或驶离道路事件";
-  $("failureBefore").disabled=i<0;$("failureJump").disabled=i<0;draw();
+  $("failureBefore").disabled=i<0;$("failureJump").disabled=i<0;renderEventTimeline();draw();
  }
  function jumpFailure(before){const i=failureIndex();if(i<0)return;stop();at=Math.max(0,i-(before?40:0));draw();}
+ function renderEventTimeline(){
+  const root=$("replayEventTimeline");root.replaceChildren();
+  if(!episode)return;
+  const events=[];
+  episode.frames.forEach((f,index)=>{
+   if(f.collision)events.push({index,time:f.time,label:"碰撞",kind:"collision"});
+   if(f.out_of_road)events.push({index,time:f.time,label:"驶离道路",kind:"offroad"});
+   if(f.success)events.push({index,time:f.time,label:"到达目标",kind:"success"});
+   if(f.truncated)events.push({index,time:f.time,label:"回合超时",kind:"timeout"});
+  });
+  if(!events.length){const empty=document.createElement("span");empty.className="replay-note";empty.textContent="本回合没有记录到碰撞、驶离道路、到达目标或超时事件";root.append(empty);return;}
+  const title=document.createElement("strong");title.textContent="事件时间线";root.append(title);
+  for(const event of events){
+   const button=document.createElement("button");button.type="button";button.className="replay-event-chip event-"+event.kind;
+   button.textContent=event.label+" · "+event.time.toFixed(1)+" s";
+   button.setAttribute("aria-label",event.label+"，仿真时间 "+event.time.toFixed(1)+" 秒，跳转到对应帧");
+   button.addEventListener("click",()=>seek(event.index));root.append(button);
+  }
+ }
  function box(canvas){const c=canvas.getContext("2d");const w=canvas.width,h=canvas.height;c.clearRect(0,0,w,h);c.fillStyle="#f8fafb";c.fillRect(0,0,w,h);return {c,w,h};}
  function line(c,points,color,width){if(!points.length)return;c.beginPath();c.moveTo(...points[0]);for(let i=1;i<points.length;i++)c.lineTo(...points[i]);c.strokeStyle=color;c.lineWidth=width;c.lineJoin="round";c.lineCap="round";c.stroke();}
  function dot(c,x,y,color,r){c.fillStyle=color;c.beginPath();c.arc(x,y,r,0,2*Math.PI);c.fill();}
@@ -92,8 +111,16 @@ const R1Replay=(()=>{
   const f=frames[at],x=xx(f);line(c,[[x,top],[x,bottom]],"#354c5d",1.3);
   text(c,left,h-8,t0.toFixed(1)+" s","#536571",14);text(c,right-66,h-8,t1.toFixed(1)+" s","#536571",14);
  }
+ function seek(index){if(!episode)return;stop();at=Math.max(0,Math.min(Math.round(index),episode.frames.length-1));draw();}
+ function seekChart(canvas,event){
+  if(!episode)return;
+  const rect=canvas.getBoundingClientRect(),x=(event.clientX-rect.left)/Math.max(1,rect.width)*canvas.width;
+  const left=48,right=canvas.width-14,ratio=Math.max(0,Math.min(1,(x-left)/(right-left)));
+  seek(ratio*(episode.frames.length-1));
+ }
  function draw(){
   if(!episode)return;const frames=episode.frames;at=Math.max(0,Math.min(at,frames.length-1));const f=frames[at];
+  for(const id of ["speedCanvas","controlCanvas"]){const canvas=$(id);canvas.setAttribute("aria-valuenow",String(at));canvas.setAttribute("aria-valuetext",frames[at].time.toFixed(2)+" seconds");}
   $("replaySlider").value=String(at);$("replayTime").textContent=f.time.toFixed(1)+" / "+frames.at(-1).time.toFixed(1)+" s";
   if(episode.map)plotScene(episode,frames,f);else plotPath(frames,f);
   chart($("speedCanvas"),frames,[{name:"实际车速",color:"#1d6d91",read:p=>p.speed}],0,Math.max(1,...frames.map(p=>p.speed)),"车速（m/s）");
@@ -110,10 +137,17 @@ const R1Replay=(()=>{
   $("cameraMode").onchange=()=>draw();
   $("failureBefore").onclick=()=>jumpFailure(true);
   $("failureJump").onclick=()=>jumpFailure(false);
-  $("replaySlider").oninput=e=>{stop();at=Number(e.target.value);draw();};
+  $("replaySlider").oninput=e=>seek(Number(e.target.value));
+  for(const id of ["speedCanvas","controlCanvas"]){
+   const canvas=$(id);canvas.setAttribute("tabindex","0");canvas.setAttribute("role","slider");
+   canvas.setAttribute("aria-label",id==="speedCanvas"?"在车速曲线上定位回放时间":"在控制指令曲线上定位回放时间");
+   canvas.addEventListener("click",e=>seekChart(canvas,e));
+   canvas.addEventListener("keydown",e=>{if(e.key==="ArrowLeft"||e.key==="ArrowRight"){e.preventDefault();seek(at+(e.key==="ArrowRight"?1:-1));}else if(e.key==="Home"){e.preventDefault();seek(0);}else if(e.key==="End"){e.preventDefault();seek(episode?episode.frames.length-1:0);}});
+  }
   $("replayReset").onclick=()=>{stop();at=0;draw();};
   $("replayPlay").onclick=()=>{if(!episode||loading)return;if(timer!==null){stop();return;}if(at===episode.frames.length-1)at=0;
    $("replayPlay").textContent="暂停";timer=setInterval(()=>{at++;draw();if(at>=episode.frames.length-1)stop();},100);};
  });
- return {load,clear};
+ function selectSeed(seed){if(!data)return;const s=$("replaySeed");s.value=String(seed);choose(s.value);}
+ return {load,clear,selectSeed,jumpFailure:()=>jumpFailure(false)};
 })();

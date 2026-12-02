@@ -14,7 +14,7 @@ permissions:
   actions: read
 jobs:
   contract:
-    if: github.head_ref == 'feat/r1-studio-comparison-acceptance'
+    if: github.head_ref == 'feat/r1-studio-comparison-acceptance' || github.head_ref == 'feat/r1-studio-ui-polish'
     strategy:
       matrix:
         os: [ubuntu-latest, windows-latest]

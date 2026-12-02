@@ -145,3 +145,84 @@ Studio 已有本地浏览器工作台、独立仿真 worker、环境自检、固
 ## 8. 完成判据
 
 只有当真实 MetaDrive 运行期间浏览器能读取并显示随 step 更新的真实道路/车辆状态，生命周期和数据一致性测试通过，且 P1/P2/对比/导出回归全通过，才可标记 P3 PASS。仅有离线轨迹回放、静态截图或模拟动画均不算通过。
+
+ 
+### UI-R1.6：实验身份与复现信息
+- [x] 运行详情 API 返回原始冻结 request.json（只读），不复制/改写实验请求。
+- [x] 结果页新增「实验身份与复现信息」面板：运行编号、任务类型/状态、模型谱系、场景、seed、后端、观测规格、冻结源码提交、组件权重 SHA-256、开始/结束时间、训练/保留域访问声明。
+- [x] 四算法比较详情逐方法展示各算法 checkpoint SHA-256。
+- [x] 增加复制运行编号操作，便于报告、日志与历史记录交叉追溯。
+- [x] 浏览器和安装包验收增加 provenance panel 检查。
+- [ ] 最新 UI-R1.6 合同、P1/P2/P3 和安装包完整回归待通过（head 1b5ac8a）；真人桌面/移动端可用性验收仍待用户完成。
+
+### UI-R1.6 回归修正记录
+- [x] P3 实时浏览器回归发现 provenance 面板检查后，测试脚本仍在结果页操作仅在历史页可见的搜索框，触发 Playwright visibility timeout；不是产品运行故障。
+- [x] 修正验收流程：检查运行详情 provenance 后，显式返回「历史记录」页，再清理和操作历史筛选控件。
+- [ ] 修正后的 P1/P2/P3、安装包验收全部通过后，才关闭 UI-R1.6；真人 Windows/桌面验收仍单独登记。
+
+- [x] UI-R1.6 provenance panel normalizes single-run request and comparison envelope request; displays actual lineage/scene/seed/backend/model/source commit+tree and per-method checkpoint digest map. Observation spec is read from verified result env_config; if absent, explicitly shown as unrecorded rather than inferred.
+- [x] Installed-product acceptance asserts comparison lineage, scene and actual seed are visible.
+
+
+# UI-R1 综合收敛检查点（2026-12-02）
+
+本节为当前 feature 分支的最新状态快照；早期 P3 记录中的“尚未执行”是历史记录，不覆盖以下新证据。
+
+## 已通过的自动化验收
+
+| 验收层 | Run | 结果 | 覆盖 |
+|---|---:|---|---|
+| P1 | 46845342554 | PASS | Windows/Linux 合同与 P1 回归 |
+| P2 | 46845342716 | PASS | 历史归档回放 |
+| P3 live contracts | 46845342811 | PASS | Windows/Linux live-view 合同 |
+| P3 real MetaDrive | 46845342795 | PASS | MetaDrive 0.4.3 + Chromium 实时浏览器集成 |
+| Installed product | 46845342557 | PASS | 安装、启动、环境自检、四算法真实比较、12 回合、报告/下载哈希、历史记录、桌面/移动端验收 |
+
+Installed product artifacts:
+- Product: `AutoDrive-R1-Studio-R1`, artifact ID `15587486499`, SHA-256 `45b43682d576b10fbaac96ac1b20d7343557c1c64b90febbc6abfe41ec14da14`.
+- Evidence: `r1-studio-product-acceptance-evidence`, artifact ID `15586876406`, SHA-256 `01e52f94fb99f5caeff1557b8add84df55fa154e7f7e38912732ef029a5ab550`.
+
+## 当前产品范围已实现
+- 四区域导航：工作台、实时监控、实验结果、历史记录。
+- 真实 MetaDrive 实时道路视图和设备动态示意；未接入传感器明确标注 unavailable。
+- 历史记录搜索、状态/类型筛选和单回合回放。
+- 曲线、回放游标、轨迹和事件时间线联动。
+- 四算法同场景同 seed 世界坐标轨迹叠加和同步仿真步遥测。
+- HTML/Markdown/CSV/JSON/证据 ZIP 导出。
+- 实验身份与复现信息面板，显示真实请求、模型身份、源码 commit/tree 和逐方法权重哈希。
+
+## 收敛阶段剩余项（不得由 CI 代替）
+- [ ] 用户 Windows 原生环境用最新产品包完成一次完整验收：安装/升级、环境自检、至少一轮真实 MetaDrive 单次仿真、四算法比较、HTML/ZIP 导出、历史回放；确认 Windows live snapshot 文件锁修复在本机有效。
+- [ ] 用户真人桌面操作评估：首次使用者是否能独立完成配置、自检、运行、结果查看和导出。
+- [ ] 用户视觉验收：1440px/1280px 桌面布局、设备动态视图、轨迹报告可读性。
+- [ ] 汇总 Windows 实机回执、真人反馈和本节自动化证据后，再决定 PR #67 是否转 Ready for review；当前保持 Draft，不合并 main。
+
+## 收敛边界
+不新增训练/遥控/实车控制功能；不改冻结算法、权重、评估口径、保留域限制和现有结果。收敛期间只允许修复阻断性缺陷、可用性问题和证据/文档不一致。
+
+
+## 综合收敛阶段最新验收快照（2026-12-02 09:03 UTC，commit 3e001c9）
+
+本快照以同一 head SHA 的 Actions 结果为准，替代此前相同验收项的旧状态记录。
+
+| 验收 | Run | 结论 |
+|---|---:|---|
+| P1 + Windows/Linux 合同 | 46846580174 | PASS |
+| P2 历史归档回放 | 46846580202 | PASS |
+| P3 live-view Windows/Linux 合同 | 46846580176 | PASS |
+| P3 真实 MetaDrive 0.4.3 + Chromium | 46846580342 | PASS |
+| 安装产品完整验收 | 46846580331 | PASS |
+
+安装产品验收覆盖：原始 P1/P2 证据与 12 个模型权重校验、产品安装与启动、环境自检、四算法真实比较及 12 回合、HTML/Markdown/CSV/JSON/证据 ZIP 下载哈希、历史回放、桌面/移动端浏览器检查。各 job 全部 success。
+
+当前产品 artifact：
+- `AutoDrive-R1-Studio-R1` ID `15585818759`，SHA-256 `bbb117f14a4f95353d68b5f74b7590eb74ee4cc01f8f1dee94804d6b6bedd386`。
+- `r1-studio-product-acceptance-evidence` ID `15587286574`，SHA-256 `93651d361bbf68e6b69608d13d717eecbf8366b2f5c3bf643a1e30c2a227c65a`。
+
+### 尚未关闭的人工验收
+Issue #65 仍为 OPEN。尚缺用户 Windows 原生 MetaDrive 实机完整流程和真人可用性/视觉评估。Windows 合同测试 PASS 不得替代原生 Windows MetaDrive PASS。未收到用户机器的运行回执、日志和截图前，不得关闭 Issue #65，不得将 PR #67 转为 Ready，不得合并 main。
+
+### 收敛执行边界
+- 不再增加功能范围。
+- 只处理阻断性缺陷、用户反馈、可用性问题和证据/文档不一致。
+- 用户完成 Windows 原生验收后，复核 Issue #65 证据，再决定 PR #67 是否转 Ready for review。
