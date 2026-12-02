@@ -4,7 +4,7 @@ const R1Replay=(()=>{
  let selected=null,data=null,episode=null,at=0,timer=null,epoch=0,loading=false;
  const pct=x=>(100*x).toFixed(1)+"%";
  function stop(){if(timer!==null)clearInterval(timer);timer=null;$("replayPlay").textContent="播放";}
- function clear(){epoch++;selected=null;data=null;episode=null;at=0;loading=false;stop();$("replay").hidden=true;$("sceneView").hidden=true;$("trafficCount").textContent="";$("failureSummary").textContent="—";$("failureBefore").disabled=true;$("failureJump").disabled=true;delete $("egoCanvas").dataset.actorCount;delete $("egoCanvas").dataset.mapFeatures;$("sceneNote").textContent="真实仿真记录 · 非实时画面";$("replaySeed").replaceChildren();$("replayTelemetry").replaceChildren();$("replayEvent").textContent="";$("replayTime").textContent="—";$("replaySlider").value="0";$("replaySlider").max="0";for(const n of ["egoCanvas","speedCanvas","controlCanvas"]){const canvas=$(n);canvas.getContext("2d").clearRect(0,0,canvas.width,canvas.height);} }
+ function clear(){epoch++;selected=null;data=null;episode=null;at=0;loading=false;stop();$("replay").hidden=true;$("sceneView").hidden=true;$("trafficCount").textContent="";$("failureSummary").textContent="—";$("failureBefore").disabled=true;$("failureJump").disabled=true;delete $("egoCanvas").dataset.actorCount;delete $("egoCanvas").dataset.mapFeatures;$("sceneNote").textContent="真实仿真记录 · 非实时画面";$("replaySeed").replaceChildren();$("replayTelemetry").replaceChildren();$("replayEventTimeline").replaceChildren();$("replayEvent").textContent="";$("replayTime").textContent="—";$("replaySlider").value="0";$("replaySlider").max="0";for(const n of ["egoCanvas","speedCanvas","controlCanvas"]){const canvas=$(n);canvas.getContext("2d").clearRect(0,0,canvas.width,canvas.height);} }
  async function load(id){
   if(selected===id)return;
   clear();selected=id;loading=true;const revision=epoch;
@@ -22,9 +22,28 @@ const R1Replay=(()=>{
  function choose(seed){stop();episode=data?.episodes.find(e=>String(e.seed)===seed)||null;at=0;if(!episode)return;
   $("replaySlider").max=String(episode.frames.length-1);const i=failureIndex(),f=i>=0?episode.frames[i]:null;
   $("failureSummary").textContent=f?"首次失败："+(f.collision?"碰撞":"驶离道路")+" · "+f.time.toFixed(1)+" s":"本回合无碰撞或驶离道路事件";
-  $("failureBefore").disabled=i<0;$("failureJump").disabled=i<0;draw();
+  $("failureBefore").disabled=i<0;$("failureJump").disabled=i<0;renderEventTimeline();draw();
  }
  function jumpFailure(before){const i=failureIndex();if(i<0)return;stop();at=Math.max(0,i-(before?40:0));draw();}
+ function renderEventTimeline(){
+  const root=$("replayEventTimeline");root.replaceChildren();
+  if(!episode)return;
+  const events=[];
+  episode.frames.forEach((f,index)=>{
+   if(f.collision)events.push({index,time:f.time,label:"碰撞",kind:"collision"});
+   if(f.out_of_road)events.push({index,time:f.time,label:"驶离道路",kind:"offroad"});
+   if(f.success)events.push({index,time:f.time,label:"到达目标",kind:"success"});
+   if(f.truncated)events.push({index,time:f.time,label:"回合超时",kind:"timeout"});
+  });
+  if(!events.length){const empty=document.createElement("span");empty.className="replay-note";empty.textContent="本回合没有记录到碰撞、驶离道路、到达目标或超时事件";root.append(empty);return;}
+  const title=document.createElement("strong");title.textContent="事件时间线";root.append(title);
+  for(const event of events){
+   const button=document.createElement("button");button.type="button";button.className="replay-event-chip event-"+event.kind;
+   button.textContent=event.label+" · "+event.time.toFixed(1)+" s";
+   button.setAttribute("aria-label",event.label+"，仿真时间 "+event.time.toFixed(1)+" 秒，跳转到对应帧");
+   button.addEventListener("click",()=>seek(event.index));root.append(button);
+  }
+ }
  function box(canvas){const c=canvas.getContext("2d");const w=canvas.width,h=canvas.height;c.clearRect(0,0,w,h);c.fillStyle="#f8fafb";c.fillRect(0,0,w,h);return {c,w,h};}
  function line(c,points,color,width){if(!points.length)return;c.beginPath();c.moveTo(...points[0]);for(let i=1;i<points.length;i++)c.lineTo(...points[i]);c.strokeStyle=color;c.lineWidth=width;c.lineJoin="round";c.lineCap="round";c.stroke();}
  function dot(c,x,y,color,r){c.fillStyle=color;c.beginPath();c.arc(x,y,r,0,2*Math.PI);c.fill();}
