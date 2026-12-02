@@ -38,6 +38,12 @@ def main():
             for seed in seeds:
                 page.locator("#trajectorySeed").select_option(seed)
                 expect(page.locator("#trajectoryNote")).to_contain_text("Seed "+seed,timeout=30000)
+            expect(page.locator(".trajectory-telemetry-item")).to_have_count(4)
+            step_control=page.locator("#trajectoryStep")
+            require(int(step_control.get_attribute("max"))>1,"trajectory step control has no recorded timeline")
+            step_control.evaluate("(e)=>{e.value='2';e.dispatchEvent(new Event('input',{bubbles:true}));}")
+            expect(page.locator("#trajectoryStepLabel")).to_have_text("Step 2")
+            expect(page.locator(".trajectory-telemetry-item")).to_have_count(4)
             require(page.locator("#comparisonTrajectory").evaluate("(c)=>c.getContext('2d').getImageData(0,0,c.width,c.height).data.some((v,i)=>i%4===2&&v<220)"),"same-seed trajectory overlay canvas is blank")
             state=page.request.get(url+"/api/state").json()
             r=next(r for r in state["history"] if r["kind"]=="compare")
