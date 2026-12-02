@@ -99,7 +99,9 @@ def capture_frame(world,info,action,terminated,truncated):
                 "collision","out_of_road","success"):
         if key in info:result[key]=info[key]
     result["neighbor_geometry"]=diagnose_neighbors({**ego,"lane_offset_m":float(snapshot.lane_offset)},traffic,float(snapshot.lane_width))
-    native_traffic=[v for v in snapshot.vehicles if v.active and v.id!=snapshot.ego.id]\n    result["lane_topology"]=diagnose_lane_topology(snapshot.ego,native_traffic)\n    result["lane_change_candidates"]=diagnose_lane_change_candidates(snapshot.ego,native_traffic)
+    native_traffic=[v for v in snapshot.vehicles if v.active and v.id!=snapshot.ego.id]
+    result["lane_topology"]=diagnose_lane_topology(snapshot.ego,native_traffic)
+    result["lane_change_candidates"]=diagnose_lane_change_candidates(snapshot.ego,native_traffic)
     result["terminated"]=bool(terminated);result["truncated"]=bool(truncated)
     check_frame(result,info);return result
 def check_frame(f,t):
@@ -190,7 +192,8 @@ def validate_scene(data,req,telemetry):
     # Preserve byte-for-byte summary compatibility for archived v1 scene captures.
     if lane_diagnostics:summary["lane_diagnostics"]=lane_diagnostics
     if gap_diagnostics:summary["adjacent_gap_diagnostics"]=gap_diagnostics
-    if topology_diagnostics:summary["native_lane_topology_diagnostics"]=topology_diagnostics\n    if candidate_diagnostics:summary["lane_change_candidate_diagnostics"]=candidate_diagnostics
+    if topology_diagnostics:summary["native_lane_topology_diagnostics"]=topology_diagnostics
+    if candidate_diagnostics:summary["lane_change_candidate_diagnostics"]=candidate_diagnostics
     return summary
 def load_scene(folder,req):
     folder=Path(folder)
