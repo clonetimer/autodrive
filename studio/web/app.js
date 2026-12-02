@@ -36,7 +36,30 @@ function history(){
  const badge=node("span",labels[r.status]||r.status);badge.className="history-status status-"+r.status;row.append(badge);
  const b=node("button","查看记录");b.onclick=()=>{selected=r.id;msg("");setPage(r.kind==="run"?"live":"results");refresh();};row.append(b);root.append(row);}
 }
+function renderProvenance(d){
+ const panel=$("experimentProvenance"),root=$("provenanceFields");root.replaceChildren();
+ const req=d.request||{},profile=req.profile||{};
+ if(!d.id){panel.hidden=true;return;}
+ const entries=[
+  ["运行编号",d.id],["任务类型",d.kind==="compare"?"四算法比较":d.kind==="run"?"单次仿真":"环境自检"],
+  ["运行状态",labels[d.status]||d.status],["模型谱系",req.lineage||d.lineage||"—"],
+  ["驾驶场景",profile.title||d.scene||"—"],["随机种子",Array.isArray(profile.seeds)?profile.seeds.join(" / "):"—"],
+  ["仿真后端",req.backend||"—"],["观测规格",req.observation||"state_v4"],
+  ["冻结源码",req.source_commit||"—"],["模型组件 SHA-256",req.component_sha256||"—"],
+  ["开始时间",d.started||"—"],["结束时间",d.ended||"尚未结束"],
+  ["训练",req.training===false?"否":"未声明"],["保留域访问",req.reserved_access===false?"否":"未声明"]
+ ];
+ for(const [label,value] of entries){const wrap=document.createElement("div"),dt=node("dt",label),dd=node("dd",String(value));wrap.append(dt,dd);root.append(wrap);}
+ if(Array.isArray(d.result?.arms)){
+  const wrap=document.createElement("div");wrap.className="provenance-hashes";wrap.append(node("dt","各算法权重 SHA-256"));
+  for(const arm of d.result.arms){const line=node("dd",arm.name+" · "+arm.component_sha256);wrap.append(line);}
+  root.append(wrap);
+ }
+ panel.hidden=false;
+}
+$("copyRunId").onclick=async()=>{if(!selected)return;try{await navigator.clipboard.writeText(selected);msg("运行编号已复制。");}catch(e){msg("复制失败，请手动复制实验身份信息中的运行编号。");}};
 function detail(d){
+ renderProvenance(d);
  $("status").textContent=labels[d.status]||d.status;
  $("resultContext").textContent=d.kind==="doctor"?"当前记录：环境自检":(d.kind==="compare"?"当前记录：四种算法对比 · ":"当前记录：R1 v4.2 · ")+d.lineage+" · "+(state.profiles[d.scene]?.title||d.scene)+" · "+(state.profiles[d.scene]?.seeds.join(" / ")||"");$("log").textContent=d.log_tail||"暂无日志";if(d.error)msg(d.error);
  const m=d.kind==="run"&&d.status==="complete"?d.result.metrics:null;
