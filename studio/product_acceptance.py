@@ -45,6 +45,13 @@ def main():
                     "custom parameters were not persisted exactly")
             require(custom_detail["scene_summary"]["lane_diagnostics"][0]["recorded_lane_index_frames"]>0,
                     "lane position diagnostics missing from custom run")
+            page.locator('[data-page-target="history"]').click()
+            page.locator("#history .history-row").filter(has_text="探索实验 202 · 高压力路口").get_by_role("button",name="查看记录").click()
+            expect(page.locator("#sceneView")).to_be_visible(timeout=15000)
+            expect(page.locator("#replaySeed option")).to_have_count(1)
+            page.locator("#replaySeed").select_option("58000")
+            require("exploratory_noncanonical" in page.locator("#experimentProvenance").inner_text(),
+                    "custom replay provenance lost its exploratory label")
             require(post("/api/run-custom",{"lineage":"202","scene":"intersection_stress","traffic_density":0.8,
                     "target_speed":7.5,"max_steps":100,"seed_start":58000,"episode_count":1}).status==400,
                     "custom parameter bounds were bypassed")
