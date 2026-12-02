@@ -130,14 +130,27 @@ const R1Replay=(()=>{
    const d=document.createElement("div"),a=document.createElement("span"),b=document.createElement("strong");a.textContent=label;b.textContent=value;d.append(a,b);root.append(d);
   }
   const gapRoot=$("laneGapDiagnostics"),gapValues=$("laneGapValues");gapValues.replaceChildren();
-  const proxy=f.neighbor_geometry;
-  gapRoot.hidden=!proxy;
+  const proxy=f.neighbor_geometry,topology=f.lane_topology;
+  gapRoot.hidden=!proxy&&topology?.status!=="available";
   if(proxy){
    for(const [side,label] of [["left","左侧区域"],["right","右侧区域"]]){
     const item=proxy[side],card=document.createElement("div");card.className="lane-gap-card";
     const heading=document.createElement("strong");heading.textContent=label+" · 观测车辆 "+item.observed_actor_count;card.append(heading);
     const fields=[["前车间隙",item.front_gap_m],["后车间隙",item.rear_gap_m],["前向 TTC",item.front_ttc_s],["后向 TTC",item.rear_ttc_s]];
     for(const [name,value] of fields){const row=document.createElement("span");row.textContent=name+"："+(value===null||value===undefined?"无可计算值":Number(value).toFixed(2)+(name.includes("TTC")?" s":" m"));card.append(row);}
+    gapValues.append(card);
+   }
+  }
+  if(topology?.status==="available"){
+   for(const [side,label] of [["left","左侧原生车道"],["right","右侧原生车道"]]){
+    const lane=topology[side],card=document.createElement("div");card.className="lane-gap-card";
+    const heading=document.createElement("strong");heading.textContent=label;card.append(heading);
+    const fields=lane?[
+     ["车道身份",lane.lane_id?.join(" → ")||"未知"],
+     ["目标车道车辆",String(lane.assigned_vehicle_count)],
+     ["下一路段连通",lane.connected_to_next_route===null?"路线终点/不适用":lane.connectivity_known?(lane.connected_to_next_route?"已确认存在连接":"未发现连接"):"不可判定"]
+    ]:[["目标车道","当前路段不存在该侧参考车道"]];
+    for(const [name,value] of fields){const row=document.createElement("span");row.textContent=name+"："+value;card.append(row);}
     gapValues.append(card);
    }
   }
