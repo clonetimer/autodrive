@@ -9,7 +9,7 @@ import json,math
 from pathlib import Path
 from contract import require,read,write,sha,verify_any_report,SOURCE_COMMIT,SOURCE_TREE
 from live import LIVE_FILE,LIVE_MAP_FILE,LIVE_SCHEMA,MAX_TRAIL
-from lane_change_diagnostics import diagnose_neighbors,diagnose_lane_topology,diagnose_lane_change_candidates,build_lane_change_observation_v5
+from lane_change_diagnostics import diagnose_neighbors,diagnose_lane_topology,diagnose_lane_change_candidates,build_lane_change_observation_v5\nfrom lane_change_policy import decide_lane_change
 
 SCENE_FILE="scene_record.json"
 SCENE_MARKER="scene.complete.json"
@@ -103,6 +103,7 @@ def capture_frame(world,info,action,terminated,truncated,target_speed_mps):
     result["lane_topology"]=diagnose_lane_topology(snapshot.ego,native_traffic)
     result["lane_change_candidates"]=diagnose_lane_change_candidates(snapshot.ego,native_traffic)
     result["lane_change_observation_v5"]=build_lane_change_observation_v5(snapshot.ego,native_traffic,target_speed_mps)
+    result["lane_change_decision_lc2"]=decide_lane_change(result["lane_change_observation_v5"])
     result["terminated"]=bool(terminated);result["truncated"]=bool(truncated)
     check_frame(result,info);return result
 def check_frame(f,t):
@@ -140,6 +141,13 @@ def check_frame(f,t):
                     and all(side in obs for side in ("current_lane","left","right"))
                     and "action" not in obs,
                     "state-v5 units, candidate roster, or action boundary invalid")
+    if "lane_change_decision_lc2" in f:
+        decision=f["lane_change_decision_lc2"]
+        require(isinstance(decision,dict)
+                and decision.get("schema")=="r1_lane_change_decision_lc2_v1"
+                and decision.get("action") in ("keep","change_left","change_right")
+                and decision.get("execution")=="not_executed",
+                "invalid LC-2 reference decision")
 def validate_scene(data,req,telemetry):
     require(data["schema"]==SCHEMA and data["source_commit"]==SOURCE_COMMIT
         and data["request"]==req and data["backend"]=="metadrive" and data["training"] is False
@@ -151,7 +159,7 @@ def validate_scene(data,req,telemetry):
     for t in telemetry:
         require(t["seed"] in grouped and t["agent"]=="agent0","unknown telemetry actor")
         grouped[t["seed"]].append(t)
-    frames=actor_frames=max_actors=0;maps=[];lane_diagnostics=[];gap_diagnostics=[];topology_diagnostics=[];candidate_diagnostics=[];candidate_v5=[]
+    frames=actor_frames=max_actors=0;maps=[];lane_diagnostics=[];gap_diagnostics=[];topology_diagnostics=[];candidate_diagnostics=[];candidate_v5=[];decision_lc2=[]
     for e in episodes:
         s=e["seed"];m=check_map(e["map"]);g=e["frames"];ts=grouped[s]
         require(len(g)==len(ts)>0,"scene frames missing")
@@ -190,6 +198,12 @@ def validate_scene(data,req,telemetry):
                 "left_route_compatible_frames":sum(f["lane_change_observation_v5"]["left"].get("route_compatible") is True for f in v5_frames),
                 "right_route_compatible_frames":sum(f["lane_change_observation_v5"]["right"].get("route_compatible") is True for f in v5_frames),
                 "interpretation":"state-v5 unit-explicit candidate observations; no maneuver decision"})
+        decision_frames=[f for f in g if f.get("lane_change_decision_lc2",{}).get("schema")=="r1_lane_change_decision_lc2_v1"]
+        if decision_frames:
+            counts={action:sum(f["lane_change_decision_lc2"]["action"]==action for f in decision_frames)
+                    for action in ("keep","change_left","change_right")}
+            decision_lc2.append({"seed":s,"frames":len(decision_frames),"action_counts":counts,
+                "execution":"not_executed","interpretation":"offline reference decisions over recorded observations; not actual maneuvers"})
         gap_frames=[f for f in g if "neighbor_geometry" in f]
         if gap_frames:
             sides={}
@@ -217,7 +231,7 @@ def validate_scene(data,req,telemetry):
     if gap_diagnostics:summary["adjacent_gap_diagnostics"]=gap_diagnostics
     if topology_diagnostics:summary["native_lane_topology_diagnostics"]=topology_diagnostics
     if candidate_diagnostics:summary["lane_change_candidate_diagnostics"]=candidate_diagnostics
-    if candidate_v5:summary["lane_change_observation_v5_diagnostics"]=candidate_v5
+    if candidate_v5:summary["lane_change_observation_v5_diagnostics"]=candidate_v5\n    if decision_lc2:summary["lane_change_decision_lc2_diagnostics"]=decision_lc2
     return summary
 def load_scene(folder,req):
     folder=Path(folder)
