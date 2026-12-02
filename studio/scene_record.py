@@ -101,7 +101,8 @@ def capture_frame(world,info,action,terminated,truncated,target_speed_mps):
     result["neighbor_geometry"]=diagnose_neighbors({**ego,"lane_offset_m":float(snapshot.lane_offset)},traffic,float(snapshot.lane_width))
     native_traffic=[v for v in snapshot.vehicles if v.active and v.id!=snapshot.ego.id]
     result["lane_topology"]=diagnose_lane_topology(snapshot.ego,native_traffic)
-    result["lane_change_candidates"]=diagnose_lane_change_candidates(snapshot.ego,native_traffic)\n    result["lane_change_observation_v5"]=build_lane_change_observation_v5(snapshot.ego,native_traffic,target_speed_mps)
+    result["lane_change_candidates"]=diagnose_lane_change_candidates(snapshot.ego,native_traffic)
+    result["lane_change_observation_v5"]=build_lane_change_observation_v5(snapshot.ego,native_traffic,target_speed_mps)
     result["terminated"]=bool(terminated);result["truncated"]=bool(truncated)
     check_frame(result,info);return result
 def check_frame(f,t):
