@@ -39,7 +39,7 @@ jobs:
           $target = Join-Path $env:RUNNER_TEMP 'AutoDrive Studio Test'
           $p = Start-Process output/AutoDrive_Studio_R1_1_Windows_Setup.exe -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /DIR=`"$target`"" -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw 'Installer failed' }
-          $p = Start-Process "$target/AutoDriveStudio.exe" -ArgumentList '--check' -Wait -PassThru
+          $p = Start-Process "$target/AutoDriveStudio.exe" -ArgumentList '--check-payload' -Wait -PassThru
           if ($p.ExitCode -ne 0) { throw 'Installed launcher payload check failed' }
       - name: Verify first-run dependency installation and real Windows MetaDrive simulation
         shell: pwsh
