@@ -65,6 +65,7 @@ def main():
             require(page.locator("#experimentProvenance").is_visible(),"experiment provenance panel missing")
             require("运行编号" in page.locator("#provenanceFields").inner_text(),"run identity metadata missing")
             require(page.locator("#copyRunId").is_visible(),"copy run ID action missing")
+            page.locator('[data-page-target="history"]').click()
             page.locator("#historySearch").fill("")
             page.locator("#historyStatus").select_option("all")
             page.locator("#historyKind").select_option("all")
