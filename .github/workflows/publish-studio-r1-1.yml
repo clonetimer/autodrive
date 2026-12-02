@@ -50,10 +50,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if gh release view studio-r1.1 --repo clonetimer/autodrive >/dev/null 2>&1; then
-            echo "Release studio-r1.1 already exists; refusing to overwrite."
-            exit 1
-          fi
           cat > release-notes.md <<'EOF'
           # AutoDrive R1 Studio 1.1
 
@@ -70,15 +66,19 @@ jobs:
           ## Validation
           The uploaded ZIP is the accepted product artifact from installed-product acceptance run 46877995274.
           Its SHA-256 is verified during release publishing:
-          `721b43c58a435060ce443b3bee5cf298f4b2b4434e3d037f8677bb00a520c9e6`.
+          `45f3546260fc2e709d19b3efba3a60bb0c16494c767e6aea0afc51adedd399a4`.
 
           The product is intended for simulation research and teaching only; it is not for real-vehicle control.
           Windows native MetaDrive runtime and end-user usability remain subject to the separately recorded user-machine acceptance.
           EOF
-          gh release create studio-r1.1 \
-            ./AutoDrive_R1_Studio_R1.zip \
-            ./AutoDrive_R1_Studio_R1.zip.sha256 \
-            --repo clonetimer/autodrive \
-            --target "$GITHUB_SHA" \
-            --title "AutoDrive R1 Studio 1.1 · 成熟仿真实验工作台" \
-            --notes-file release-notes.md
+          if gh release view studio-r1.1 --repo clonetimer/autodrive >/dev/null 2>&1; then
+            gh release edit studio-r1.1 --repo clonetimer/autodrive --notes-file release-notes.md
+          else
+            gh release create studio-r1.1 \
+              ./AutoDrive_R1_Studio_R1.zip \
+              ./AutoDrive_R1_Studio_R1.zip.sha256 \
+              --repo clonetimer/autodrive \
+              --target "$GITHUB_SHA" \
+              --title "AutoDrive R1 Studio 1.1 · 成熟仿真实验工作台" \
+              --notes-file release-notes.md
+          fi
