@@ -75,6 +75,49 @@ def result(folder,req):
             "world_steps":sum(a["world_steps"] for a in arms),"scope":LIMITATION,"training":False,"reserved_access":False}
 def rows_for_table(d):
     return [{"method":a["method"],"name":a["name"],**a["summary"],"world_steps":a["world_steps"]} for a in d["arms"]]
+def trajectory_report_sections(folder,d):
+    """Build self-contained SVGs and failure-event rows from validated archived frames."""
+    folder=Path(folder);sections=[];failure_rows=[]
+    palette={"r1":"#168b7e","base":"#b78325","curve":"#397bb5","dagger":"#9162b0"}
+    for seed in d["unique_seeds"]:
+        arms=[]
+        for method in METHODS:
+            records=read(folder/method/"trajectories.json")
+            points=[]
+            for row in records:
+                if row.get("seed")!=seed:continue
+                require(row.get("backend")=="metadrive" and row.get("agent")=="agent0"
+                        and number(row.get("x")) and number(row.get("y")),"报告轨迹坐标或来源无效")
+                points.append(row)
+            require(points and [p["step"] for p in points]==list(range(1,len(points)+1)),
+                    f"{METHODS[method]} seed {seed} 轨迹不完整")
+            arms.append((method,points))
+            for flag,label in (("collision","碰撞"),("out_of_road","驶离道路")):
+                hit=next((p for p in points if p.get(flag) is True),None)
+                if hit is not None:
+                    failure_rows.append([METHODS[method],seed,label,f'{hit.get("time",float("nan")):.1f} s',hit["x"],hit["y"]])
+        all_points=[p for _,points in arms for p in points]
+        min_x=min(p["x"] for p in all_points);max_x=max(p["x"] for p in all_points)
+        min_y=min(p["y"] for p in all_points);max_y=max(p["y"] for p in all_points)
+        span_x=max(max_x-min_x,1e-9);span_y=max(max_y-min_y,1e-9)
+        scale=min(820/span_x,430/span_y);ox=(900-span_x*scale)/2;oy=(480-span_y*scale)/2
+        def xy(p):return (ox+(p["x"]-min_x)*scale,480-oy-(p["y"]-min_y)*scale)
+        paths=[]
+        for method,points in arms:
+            color=palette[method]
+            coords=" ".join(f'{x:.2f},{y:.2f}' for x,y in (xy(p) for p in points))
+            sx,sy=xy(points[0]);ex,ey=xy(points[-1])
+            marks=[]
+            for point in points:
+                if point.get("collision") is True or point.get("out_of_road") is True:
+                    x,y=xy(point);fill="#c84343" if point.get("collision") else "#c58a32"
+                    marks.append(f'<circle cx="{x:.2f}" cy="{y:.2f}" r="5" fill="{fill}"><title>{html.escape(method)} · step {point["step"]}</title></circle>')
+            paths.append(f'<g><polyline points="{coords}" fill="none" stroke="{color}" stroke-width="2.8" stroke-linejoin="round"/><circle cx="{sx:.2f}" cy="{sy:.2f}" r="4.5" fill="{color}"/><circle cx="{ex:.2f}" cy="{ey:.2f}" r="6" fill="white" stroke="{color}" stroke-width="2"/>'+''.join(marks)+f'<title>{html.escape(METHODS[method])}</title></g>')
+        legend=" · ".join(f'<span style="color:{palette[m]}">● {html.escape(METHODS[m])}</span>' for m,_ in arms)
+        sections.append(f'<section class="trajectory-report"><h3>Seed {seed} · 世界坐标轨迹</h3><svg viewBox="0 0 900 480" role="img" aria-label="Seed {seed} 四算法真实轨迹叠加"><rect width="900" height="480" fill="#f5f8fa"/><g stroke="#dce5ea" stroke-width="1">'+''.join(f'<path d="M{x} 24V456 M24 {y}H876"/>' for x in range(24,877,142) for y in [])+'</g>'+''.join(paths)+'</svg><p class="legend">{legend}</p><p><small>起点为实心圆，终点为空心圆；红色标记为碰撞，橙色标记为驶离道路。坐标来自已归档 MetaDrive 轨迹。</small></p></section>')
+    failures='<h2>失败事件位置</h2><table>'+tr("th",["算法","Seed","事件","仿真时间","X (m)","Y (m)"])+''.join(tr("td",r) for r in failure_rows)+'</table>' if failure_rows else '<h2>失败事件位置</h2><p>归档轨迹中未记录碰撞或驶离道路事件。</p>'
+    return ''.join(sections)+failures
+
 def exports(folder,d):
     folder=Path(folder);write(folder/"comparison.json",d);rows=rows_for_table(d)
     ep=[{"method":a["method"],**e} for a in d["arms"] for e in a["episodes"]]
@@ -92,7 +135,8 @@ def exports(folder,d):
     lines+=["","严重失败 = 碰撞或驶离道路（并集）；速度为各回合平均速度的算术平均。全部回合见 comparison_episodes.csv；原始轨迹、失败记录和模型哈希见证据包。"]
     (folder/"comparison.md").write_text("\n".join(lines)+"\n",encoding="utf-8")
     def tr(tag,r):return "<tr>"+"".join(f"<{tag}>{html.escape(str(v))}</{tag}>" for v in r)+"</tr>"
-    doc='<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>'+html.escape(title)+'</title><style>body{font:16px system-ui,sans-serif;margin:32px auto;max-width:1080px;padding:0 20px;color:#20313e}table{border-collapse:collapse;width:100%}th,td{padding:12px;border-bottom:1px solid #dce4ea;text-align:left}th{background:#f2f6f8}p{line-height:1.6}.scope{background:#f4f7f9;padding:12px}small{color:#546876}@media print{body{margin:0}}</style><h1>'+html.escape(title)+'</h1><p>'+html.escape(subtitle)+'</p><p class="scope">'+html.escape(LIMITATION)+'</p><table>'+tr("th",cols)+''.join(tr("td",r) for r in values)+'</table><h2>逐回合结果</h2><table>'+tr("th",["算法","种子","成功","碰撞","出界","超时","完成度"])+''.join(tr("td",[METHODS[e["method"]],e["seed"],"是" if e["success"] else "否","是" if e["collision"] else "否","是" if e["out_of_road"] else "否","是" if e["truncated"] else "否",f'{e["route_completion"]:.1%}']) for e in ep)+'</table><p><small>冻结引擎：'+SOURCE_COMMIT+'；全部模型哈希和逐帧记录见 JSON/证据 ZIP。无训练、无保留域访问。</small></p></html>'
+    trajectory_sections=trajectory_report_sections(folder,d)
+    doc='<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>'+html.escape(title)+'</title><style>body{font:16px system-ui,sans-serif;margin:32px auto;max-width:1080px;padding:0 20px;color:#20313e}table{border-collapse:collapse;width:100%}th,td{padding:12px;border-bottom:1px solid #dce4ea;text-align:left}th{background:#f2f6f8}p{line-height:1.6}.scope{background:#f4f7f9;padding:12px}small{color:#546876}.trajectory-report{margin:28px 0;break-inside:avoid}.trajectory-report svg{display:block;width:100%;height:auto;border:1px solid #dce5ea}.legend{display:flex;flex-wrap:wrap;gap:14px}@media print{body{margin:0}}</style><h1>'+html.escape(title)+'</h1><p>'+html.escape(subtitle)+'</p><p class="scope">'+html.escape(LIMITATION)+'</p><table>'+tr("th",cols)+''.join(tr("td",r) for r in values)+'</table><h2>逐回合结果</h2><table>'+tr("th",["算法","种子","成功","碰撞","出界","超时","完成度"])+''.join(tr("td",[METHODS[e["method"]],e["seed"],"是" if e["success"] else "否","是" if e["collision"] else "否","是" if e["out_of_road"] else "否","是" if e["truncated"] else "否",f'{e["route_completion"]:.1%}']) for e in ep)+'</table>'+trajectory_sections+'<p><small>冻结引擎：'+SOURCE_COMMIT+'；全部模型哈希和逐帧记录见 JSON/证据 ZIP。无训练、无保留域访问。</small></p></html>'
     (folder/"comparison.html").write_text(doc,encoding="utf-8")
     with zipfile.ZipFile(folder/"comparison_evidence.zip","w",zipfile.ZIP_DEFLATED) as z:
         for name in EXPORTS[:-1]:z.write(folder/name,name)
