@@ -39,6 +39,8 @@ def main():
             page.set_viewport_size({"width":1440,"height":1000})
             page.locator('[data-page-target="workspace"]').click()
             require(page.locator("#vehicleOverview").is_visible(),"workspace overview hidden after navigation")
+            require(page.locator("#liveStepKpi").count()==1,"cockpit live KPI strip missing")
+            require(page.locator("#compareVisual").count()==1,"experiment analysis visualization missing")
             page.locator("#doctor").click()
             wait_text(page.locator("#ready"),"环境自检通过",180)
             page.locator("#lineage").select_option("202")
