@@ -50,8 +50,9 @@ def main():
             expect(page.locator("#sceneView")).to_be_visible(timeout=15000)
             expect(page.locator("#replaySeed option")).to_have_count(1)
             page.locator("#replaySeed").select_option("58000")
-            require("exploratory_noncanonical" in page.locator("#experimentProvenance").inner_text(),
-                    "custom replay provenance lost its exploratory label")
+            custom_provenance=page.locator("#experimentProvenance").inner_text()
+            require("exploratory_noncanonical" in custom_provenance and "7.5" in custom_provenance and "0.12" in custom_provenance and "100" in custom_provenance,
+                    "custom replay provenance lost its exploratory label or resolved parameters")
             require(post("/api/run-custom",{"lineage":"202","scene":"intersection_stress","traffic_density":0.8,
                     "target_speed":7.5,"max_steps":100,"seed_start":58000,"episode_count":1}).status==400,
                     "custom parameter bounds were bypassed")
