@@ -19,11 +19,22 @@ function controls(){const active=!!state.active;$("doctor").disabled=active||bus
 function pct(x){return typeof x==="number"?(100*x).toFixed(1)+"%":"—";}
 function history(){
  const root=$("history");root.replaceChildren();
+ const query=($("historySearch")?.value||"").trim().toLowerCase();
+ const status=$("historyStatus")?.value||"all",kind=$("historyKind")?.value||"all";
+ const records=state.history.filter(r=>{
+  const title=r.kind==="doctor"?"环境自检":(r.kind==="compare"?"算法对比 ":"R1 ")+(r.lineage||"")+" · "+(state.profiles[r.scene]?.title||r.scene||"");
+  const hay=[r.id,r.kind,r.lineage,r.scene,title,labels[r.status]||r.status].join(" ").toLowerCase();
+  return (status==="all"||r.status===status)&&(kind==="all"||r.kind===kind)&&(!query||hay.includes(query));
+ });
+ $("historyCount").textContent=records.length+" / "+state.history.length+" 条记录";
  if(!state.history.length){root.textContent="暂无运行记录";return;}
- for(const r of state.history){const row=document.createElement("div");row.className="history-row";
- const title=r.kind==="doctor"?"环境自检":(r.kind==="compare"?"算法对比 ":"R1 ")+r.lineage+" · "+(state.profiles[r.scene]?.title||r.scene);
- row.append(node("span",title+"　"+(labels[r.status]||r.status)));
- const b=node("button","查看");b.onclick=()=>{selected=r.id;msg("");setPage(r.kind==="run"&&r.status==="running"?"live":"results");refresh();};row.append(b);root.append(row);}
+ if(!records.length){const empty=node("p","没有符合条件的实验记录。请调整关键词或筛选条件。");empty.className="history-empty";root.append(empty);return;}
+ for(const r of records){const row=document.createElement("article");row.className="history-row";
+ const title=r.kind==="doctor"?"环境自检":(r.kind==="compare"?"算法对比 ":"R1 ")+(r.lineage||"")+" · "+(state.profiles[r.scene]?.title||r.scene||"");
+ const info=document.createElement("div");info.className="history-record-info";
+ const heading=node("strong",title);const meta=node("small",(labels[r.status]||r.status)+" · "+r.id);info.append(heading,meta);row.append(info);
+ const badge=node("span",labels[r.status]||r.status);badge.className="history-status status-"+r.status;row.append(badge);
+ const b=node("button","查看记录");b.onclick=()=>{selected=r.id;msg("");setPage(r.kind==="run"&&r.status==="running"?"live":"results");refresh();};row.append(b);root.append(row);}
 }
 function detail(d){
  $("status").textContent=labels[d.status]||d.status;
@@ -57,6 +68,9 @@ $("doctor").onclick=()=>submit("/api/doctor",{});
 $("run").onclick=()=>submit("/api/run",{lineage:$("lineage").value,scene:$("scene").value});
 $("compare").onclick=()=>submit("/api/compare",{lineage:$("lineage").value,scene:$("scene").value});
 $("stop").onclick=()=>submit("/api/stop",{});
+$("historySearch").addEventListener("input",history);
+$("historyStatus").addEventListener("change",history);
+$("historyKind").addEventListener("change",history);
 refresh();setInterval(refresh,1000);
 
 
