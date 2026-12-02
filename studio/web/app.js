@@ -31,7 +31,7 @@ function history(){
  if(!state.history.length){root.textContent="暂无运行记录";return;}
  if(!records.length){const empty=node("p","没有符合条件的实验记录。请调整关键词或筛选条件。");empty.className="history-empty";root.append(empty);return;}
  for(const r of records){const row=document.createElement("article");row.className="history-row";
- const title=r.kind==="doctor"?"环境自检":(r.kind==="compare"?"算法对比 ":"R1 ")+(r.lineage||"")+" · "+(state.profiles[r.scene]?.title||r.scene||"");
+ const title=r.kind==="doctor"?"环境自检":(r.kind==="compare"?"算法对比 ":r.kind==="custom-run"?"探索实验 ":"R1 ")+(r.lineage||"")+" · "+(state.profiles[r.scene]?.title||r.scene||"");
  const info=document.createElement("div");info.className="history-record-info";
  const heading=node("strong",title);const meta=node("small",(labels[r.status]||r.status)+" · "+r.id);info.append(heading,meta);row.append(info);
  const badge=node("span",labels[r.status]||r.status);badge.className="history-status status-"+r.status;row.append(badge);
