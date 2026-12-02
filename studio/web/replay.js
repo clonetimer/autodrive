@@ -130,14 +130,24 @@ const R1Replay=(()=>{
    const d=document.createElement("div"),a=document.createElement("span"),b=document.createElement("strong");a.textContent=label;b.textContent=value;d.append(a,b);root.append(d);
   }
   const gapRoot=$("laneGapDiagnostics"),gapValues=$("laneGapValues");gapValues.replaceChildren();
-  const proxy=f.neighbor_geometry,topology=f.lane_topology;
-  gapRoot.hidden=!proxy&&topology?.status!=="available";
+  const proxy=f.neighbor_geometry,topology=f.lane_topology,candidates=f.lane_change_candidates;
+  gapRoot.hidden=!proxy&&topology?.status!=="available"&&candidates?.status!=="measured";
   if(proxy){
    for(const [side,label] of [["left","左侧区域"],["right","右侧区域"]]){
     const item=proxy[side],card=document.createElement("div");card.className="lane-gap-card";
     const heading=document.createElement("strong");heading.textContent=label+" · 观测车辆 "+item.observed_actor_count;card.append(heading);
     const fields=[["前车间隙",item.front_gap_m],["后车间隙",item.rear_gap_m],["前向 TTC",item.front_ttc_s],["后向 TTC",item.rear_ttc_s]];
     for(const [name,value] of fields){const row=document.createElement("span");row.textContent=name+"："+(value===null||value===undefined?"无可计算值":Number(value).toFixed(2)+(name.includes("TTC")?" s":" m"));card.append(row);}
+    if(candidates?.status==="measured"){
+     const laneData=candidates[side];
+     const fmt=item=>item?Number(item.net_gap_m).toFixed(2)+" m · TTC "+(item.ttc_s===null?"不可计算":Number(item.ttc_s).toFixed(2)+" s"):"未观测到同车道车辆";
+     const candidate=document.createElement("span");
+     candidate.textContent="原生车道前车："+fmt(laneData?.front);
+     card.append(candidate);
+     const rear=document.createElement("span");
+     rear.textContent="原生车道后车："+fmt(laneData?.rear);
+     card.append(rear);
+    }
     gapValues.append(card);
    }
   }
