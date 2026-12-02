@@ -172,3 +172,55 @@ def diagnose_lane_change_candidates(ego, traffic):
             "limitations":["lane topology and exact native lane assignment are required",
                            "next-road lane connectivity is reported separately by r1_native_lane_topology_v1",
                            "this diagnostic does not issue a maneuver recommendation"]}
+
+
+def build_lane_change_observation_v5(ego, traffic, target_speed_mps):
+    """Versioned, unit-explicit tactical observation; no action or safety verdict."""
+    import math
+    if not isinstance(target_speed_mps,(int,float)) or not math.isfinite(target_speed_mps) or target_speed_mps<=0:
+        raise ValueError("target speed must be finite and positive")
+    topology=diagnose_lane_topology(ego,traffic)
+    candidates=diagnose_lane_change_candidates(ego,traffic)
+    if topology.get("status")!="available" or candidates.get("status")!="measured":
+        return {"schema":"r1_lane_change_observation_v5","status":"unavailable",
+                "reason":"native lane topology or candidate-lane kinematics unavailable"}
+    current=candidates["current"]
+    def candidate(side):
+        lane=topology[side]
+        kinematics=candidates[side]
+        if lane is None:
+            return {"availability":"no_adjacent_reference_lane","lane_id":None}
+        connected=lane.get("connected_to_next_route")
+        route_compatible=(True if topology["route_end"] else connected is True)
+        front=kinematics.get("front")
+        rear=kinematics.get("rear")
+        current_front=current.get("front")
+        speed_gain=None
+        if front is not None and current_front is not None:
+            speed_gain=front["vehicle_speed_along_lane_mps"]-current_front["vehicle_speed_along_lane_mps"]
+        return {"availability":"candidate","lane_id":lane.get("lane_id"),
+                "route_connectivity_known":lane.get("connectivity_known"),
+                "connected_to_next_route":connected,"route_compatible":route_compatible,
+                "observed_same_lane_actor_count":kinematics.get("observed_same_lane_actor_count",0),
+                "front_gap_m":front["net_gap_m"] if front else None,
+                "front_ttc_s":front["ttc_s"] if front else None,
+                "front_speed_mps":front["vehicle_speed_along_lane_mps"] if front else None,
+                "rear_gap_m":rear["net_gap_m"] if rear else None,
+                "rear_ttc_s":rear["ttc_s"] if rear else None,
+                "rear_closing_speed_mps":rear["closing_speed_mps"] if rear else None,
+                "front_speed_gain_vs_current_mps":speed_gain,
+                "field_validity":{"front":front is not None,"rear":rear is not None,
+                                  "route_connectivity":lane.get("connectivity_known",False)}}
+    return {"schema":"r1_lane_change_observation_v5","status":"measured",
+            "units":{"speed":"m/s","gap":"m","ttc":"s"},
+            "ego":{"speed_mps":float(ego.speed),"target_speed_mps":float(target_speed_mps),
+                   "lane_id":_lane_id(ego.lane)},
+            "current_lane":{"front_gap_m":current["front"]["net_gap_m"] if current.get("front") else None,
+                            "front_ttc_s":current["front"]["ttc_s"] if current.get("front") else None,
+                            "front_speed_mps":current["front"]["vehicle_speed_along_lane_mps"] if current.get("front") else None,
+                            "observed_same_lane_actor_count":current.get("observed_same_lane_actor_count",0)},
+            "left":candidate("left"),"right":candidate("right"),
+            "route_end":topology["route_end"],
+            "limitations":["raw unit-explicit observation; normalization belongs to the model input adapter",
+                           "same-lane actor assignment may omit vehicles on connected predecessor/successor lanes",
+                           "not a maneuver decision, collision guarantee, or legal/safety certification"]}
