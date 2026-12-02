@@ -149,9 +149,12 @@ def validate_scene(data,req,telemetry):
             topology_diagnostics.append({"seed":s,"frames":len(topology_frames),
                 "left_lane_frames":sum(f["lane_topology"]["left"] is not None for f in topology_frames),
                 "right_lane_frames":sum(f["lane_topology"]["right"] is not None for f in topology_frames),
-                "left_connected_frames":sum(bool(f["lane_topology"]["left"] and f["lane_topology"]["left"]["connected_to_next_route"]) for f in topology_frames),
-                "right_connected_frames":sum(bool(f["lane_topology"]["right"] and f["lane_topology"]["right"]["connected_to_next_route"]) for f in topology_frames),
-                "interpretation":"native MetaDrive reference-lane topology; not legal/safety certification"})
+                "left_connectivity_known_frames":sum(bool(f["lane_topology"]["left"] and f["lane_topology"]["left"]["connectivity_known"]) for f in topology_frames),
+                "right_connectivity_known_frames":sum(bool(f["lane_topology"]["right"] and f["lane_topology"]["right"]["connectivity_known"]) for f in topology_frames),
+                "left_connected_frames":sum(bool(f["lane_topology"]["left"] and f["lane_topology"]["left"]["connected_to_next_route"] is True) for f in topology_frames),
+                "right_connected_frames":sum(bool(f["lane_topology"]["right"] and f["lane_topology"]["right"]["connected_to_next_route"] is True) for f in topology_frames),
+                "route_end_frames":sum(f["lane_topology"]["route_end"] for f in topology_frames),
+                "interpretation":"native MetaDrive reference-lane topology; known/unknown connectivity is reported separately; not legal/safety certification"})
         gap_frames=[f for f in g if "neighbor_geometry" in f]
         if gap_frames:
             sides={}
