@@ -78,6 +78,7 @@ def rows_for_table(d):
 def trajectory_report_sections(folder,d):
     """Build self-contained SVGs and failure-event rows from validated archived frames."""
     folder=Path(folder);sections=[];failure_rows=[]
+    def tr(tag,row):return "<tr>"+"".join(f"<{tag}>{html.escape(str(value))}</{tag}>" for value in row)+"</tr>"
     palette={"r1":"#168b7e","base":"#b78325","curve":"#397bb5","dagger":"#9162b0"}
     for seed in d["unique_seeds"]:
         arms=[]
@@ -95,7 +96,7 @@ def trajectory_report_sections(folder,d):
             for flag,label in (("collision","碰撞"),("out_of_road","驶离道路")):
                 hit=next((p for p in points if p.get(flag) is True),None)
                 if hit is not None:
-                    failure_rows.append([METHODS[method],seed,label,f'{hit.get("time",float("nan")):.1f} s',hit["x"],hit["y"]])
+                    failure_rows.append([METHODS[method],seed,label,(f'{hit["time"]:.1f} s' if number(hit.get("time")) else "未记录"),hit["x"],hit["y"]])
         all_points=[p for _,points in arms for p in points]
         min_x=min(p["x"] for p in all_points);max_x=max(p["x"] for p in all_points)
         min_y=min(p["y"] for p in all_points);max_y=max(p["y"] for p in all_points)
@@ -114,7 +115,7 @@ def trajectory_report_sections(folder,d):
                     marks.append(f'<circle cx="{x:.2f}" cy="{y:.2f}" r="5" fill="{fill}"><title>{html.escape(method)} · step {point["step"]}</title></circle>')
             paths.append(f'<g><polyline points="{coords}" fill="none" stroke="{color}" stroke-width="2.8" stroke-linejoin="round"/><circle cx="{sx:.2f}" cy="{sy:.2f}" r="4.5" fill="{color}"/><circle cx="{ex:.2f}" cy="{ey:.2f}" r="6" fill="white" stroke="{color}" stroke-width="2"/>'+''.join(marks)+f'<title>{html.escape(METHODS[method])}</title></g>')
         legend=" · ".join(f'<span style="color:{palette[m]}">● {html.escape(METHODS[m])}</span>' for m,_ in arms)
-        sections.append(f'<section class="trajectory-report"><h3>Seed {seed} · 世界坐标轨迹</h3><svg viewBox="0 0 900 480" role="img" aria-label="Seed {seed} 四算法真实轨迹叠加"><rect width="900" height="480" fill="#f5f8fa"/><g stroke="#dce5ea" stroke-width="1">'+''.join(f'<path d="M{x} 24V456 M24 {y}H876"/>' for x in range(24,877,142) for y in [])+'</g>'+''.join(paths)+'</svg><p class="legend">{legend}</p><p><small>起点为实心圆，终点为空心圆；红色标记为碰撞，橙色标记为驶离道路。坐标来自已归档 MetaDrive 轨迹。</small></p></section>')
+        sections.append(f'<section class="trajectory-report"><h3>Seed {seed} · 世界坐标轨迹</h3><svg viewBox="0 0 900 480" role="img" aria-label="Seed {seed} 四算法真实轨迹叠加"><rect width="900" height="480" fill="#f5f8fa"/><g stroke="#dce5ea" stroke-width="1">'+''.join(f'<path d="M{x} 24V456"/>' for x in range(24,877,142)) + ''.join(f'<path d="M24 {y}H876"/>' for y in range(24,457,72))+'</g>'+''.join(paths)+'</svg><p class="legend">{legend}</p><p><small>起点为实心圆，终点为空心圆；红色标记为碰撞，橙色标记为驶离道路。坐标来自已归档 MetaDrive 轨迹。</small></p></section>')
     failures='<h2>失败事件位置</h2><table>'+tr("th",["算法","Seed","事件","仿真时间","X (m)","Y (m)"])+''.join(tr("td",r) for r in failure_rows)+'</table>' if failure_rows else '<h2>失败事件位置</h2><p>归档轨迹中未记录碰撞或驶离道路事件。</p>'
     return ''.join(sections)+failures
 
