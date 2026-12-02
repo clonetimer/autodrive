@@ -1,5 +1,5 @@
 const $=id=>document.getElementById(id);
-let state=null,selected=null,busy=false,refreshing=false;
+let state=null,selected=null,busy=false,refreshing=false,renderedComparisonId=null,trajectoryRequest=0;
 const labels={running:"运行中",complete:"已完成",failed:"失败",cancelled:"已停止"};
 function msg(t){$("notice").textContent=t||"";$("notice").hidden=!t;}
 async function api(path,body){
@@ -44,7 +44,7 @@ function detail(d){
  if(m){R1Live.clear();R1Replay.load(d.id);}
  else if(d.kind==="run"&&d.status==="running"){R1Replay.clear();R1Live.start(d.id);}
  else{R1Live.clear();R1Replay.clear();}
- $("summaryMetrics").hidden=d.kind==="compare";$("comparison").hidden=!cmp;if(cmp)renderComparison(cmp,d.id);
+ $("summaryMetrics").hidden=d.kind==="compare";$("comparison").hidden=!cmp;if(cmp&&renderedComparisonId!==d.id){renderedComparisonId=d.id;renderComparison(cmp,d.id);}else if(!cmp)renderedComparisonId=null;
  $("success").textContent=pct(m?.success_rate);$("collision").textContent=pct(m?.collision_rate);$("offroad").textContent=pct(m?.out_of_road_rate);$("completion").textContent=pct(m?.mean_route_completion);
  $("episodes").hidden=!m;$("empty").hidden=!!m||!!cmp;
  $("empty").textContent=d.kind==="doctor"&&d.status==="complete"?"自检通过，可以开始仿真。":d.status==="running"?"正在执行真实 MetaDrive 任务，完整提交后显示结果。":d.status==="failed"?"任务失败，查看下方日志。":"尚无完整驾驶结果。";
@@ -125,11 +125,12 @@ async function renderComparison(d,runId){
 
 const trajectoryColors={r1:"#35b7a6",base:"#e6b65c",curve:"#6fa8e8",dagger:"#c18ce0"};
 async function loadTrajectoryOverlay(runId,seed){
+ const requestId=++trajectoryRequest;
  const canvas=$("comparisonTrajectory"),note=$("trajectoryNote"),legend=$("trajectoryLegend");
  note.textContent="正在读取已归档轨迹…";legend.replaceChildren();
  try{
   const response=await fetch("/api/compare/"+runId+"/trajectory?seed="+encodeURIComponent(seed));
-  const data=await response.json();if(!response.ok)throw Error(data.error||"轨迹读取失败");
+  const data=await response.json();if(requestId!==trajectoryRequest)return;if(!response.ok)throw Error(data.error||"轨迹读取失败");
   drawTrajectoryOverlay(canvas,data);
   for(const arm of data.arms){
    const item=document.createElement("span"),swatch=document.createElement("i"),label=document.createElement("b");
