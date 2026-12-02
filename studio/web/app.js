@@ -74,7 +74,8 @@ function setPage(page){
 for(const b of document.querySelectorAll("[data-page-target]")){
  b.addEventListener("click",()=>setPage(b.dataset.pageTarget));
 }
-\nfunction renderComparison(d){
+
+function renderComparison(d){
  $("compareScope").textContent=d.scope;
  const tbody=$("compareTable").querySelector("tbody");tbody.replaceChildren();
  for(const a of d.arms){const r=a.summary,tr=document.createElement("tr");
