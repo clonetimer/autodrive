@@ -112,6 +112,8 @@ class Studio:
                 with p.open("rb") as log:
                     log.seek(max(0,p.stat().st_size-8000));tail=log.read().decode("utf-8","replace")
             r["log_tail"]=tail
+            if (f/"request.json").is_file():
+                r["request"]=read(f/"request.json")
             r["downloads"]=[n for n in (*FILES,*EXPORTS,COMPARE_MARKER) if (f/n).is_file() and (r["status"]=="complete" or n in ("receipt.json","worker.log","request.json"))]
             return r
 
