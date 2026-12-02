@@ -29,9 +29,14 @@ def main():
             require(live_asset.status==200 and "R1Live" in live_asset.text(),"live browser module is not served")
             require(page.locator("#vehicleOverview").is_visible(),"persistent vehicle equipment overview missing")
             require(page.locator(".catalog-device").count()>=5,"equipment catalog illustrations missing")
-            for target in ("workspace","live","results","history"):
-                page.locator('[data-page-target="'+target+'"]').click()
-                require(page.locator("body").get_attribute("data-page")==target,"navigation failed: "+target)
+            for width in (1440,1280,390):
+                page.set_viewport_size({"width":width,"height":900})
+                for target in ("workspace","live","results","history"):
+                    page.locator('[data-page-target="'+target+'"]').click()
+                    require(page.locator("body").get_attribute("data-page")==target,"navigation failed: "+target)
+                    overflow=page.evaluate("document.documentElement.scrollWidth > document.documentElement.clientWidth")
+                    require(not overflow,"horizontal overflow at viewport "+str(width)+" page "+target)
+            page.set_viewport_size({"width":1440,"height":1000})
             page.locator('[data-page-target="workspace"]').click()
             require(page.locator("#vehicleOverview").is_visible(),"workspace overview hidden after navigation")
             page.locator("#doctor").click()
