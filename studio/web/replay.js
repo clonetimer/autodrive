@@ -4,7 +4,7 @@ const R1Replay=(()=>{
  let selected=null,data=null,episode=null,at=0,timer=null,epoch=0,loading=false;
  const pct=x=>(100*x).toFixed(1)+"%";
  function stop(){if(timer!==null)clearInterval(timer);timer=null;$("replayPlay").textContent="播放";}
- function clear(){epoch++;selected=null;data=null;episode=null;at=0;loading=false;stop();$("replay").hidden=true;$("sceneView").hidden=true;$("trafficCount").textContent="";$("failureSummary").textContent="—";$("failureBefore").disabled=true;$("failureJump").disabled=true;delete $("egoCanvas").dataset.actorCount;delete $("egoCanvas").dataset.mapFeatures;$("sceneNote").textContent="真实仿真记录 · 非实时画面";$("replaySeed").replaceChildren();$("replayTelemetry").replaceChildren();$("replayEventTimeline").replaceChildren();$("replayEvent").textContent="";$("replayTime").textContent="—";$("replaySlider").value="0";$("replaySlider").max="0";for(const n of ["egoCanvas","speedCanvas","controlCanvas"]){const canvas=$(n);canvas.getContext("2d").clearRect(0,0,canvas.width,canvas.height);} }
+ function clear(){epoch++;selected=null;data=null;episode=null;at=0;loading=false;$("replayExport").disabled=true;stop();$("replay").hidden=true;$("sceneView").hidden=true;$("trafficCount").textContent="";$("failureSummary").textContent="—";$("failureBefore").disabled=true;$("failureJump").disabled=true;delete $("egoCanvas").dataset.actorCount;delete $("egoCanvas").dataset.mapFeatures;$("sceneNote").textContent="真实仿真记录 · 非实时画面";$("replaySeed").replaceChildren();$("replayTelemetry").replaceChildren();$("replayEventTimeline").replaceChildren();$("replayEvent").textContent="";$("replayTime").textContent="—";$("replaySlider").value="0";$("replaySlider").max="0";for(const n of ["egoCanvas","speedCanvas","controlCanvas"]){const canvas=$(n);canvas.getContext("2d").clearRect(0,0,canvas.width,canvas.height);} }
  async function load(id){
   if(selected===id)return;
   clear();selected=id;loading=true;const revision=epoch;
@@ -19,10 +19,24 @@ const R1Replay=(()=>{
   finally{if(revision===epoch)loading=false;}
  }
  function failureIndex(){return episode?episode.frames.findIndex(f=>f.collision||f.out_of_road):-1;}
- function choose(seed){stop();episode=data?.episodes.find(e=>String(e.seed)===seed)||null;at=0;if(!episode)return;
+ function choose(seed){stop();episode=data?.episodes.find(e=>String(e.seed)===seed)||null;at=0;$("replayExport").disabled=!episode;if(!episode)return;
   $("replaySlider").max=String(episode.frames.length-1);const i=failureIndex(),f=i>=0?episode.frames[i]:null;
   $("failureSummary").textContent=f?"首次失败："+(f.collision?"碰撞":"驶离道路")+" · "+f.time.toFixed(1)+" s":"本回合无碰撞或驶离道路事件";
   $("failureBefore").disabled=i<0;$("failureJump").disabled=i<0;renderEventTimeline();draw();
+ }
+ function exportEpisode(){
+  if(!episode||loading)return;
+  const metadata={
+   schema:"r1_studio_episode_telemetry_v1",run_id:selected,seed:episode.seed,
+   scene:data.scene,lineage:data.lineage,source_commit:data.source_commit,
+   trajectory_sha256:data.trajectory_sha256,
+  };
+  const lines=episode.frames.map(frame=>JSON.stringify({...metadata,frame})+"\n");
+  const url=URL.createObjectURL(new Blob(lines,{type:"application/x-ndjson"}));
+  const link=document.createElement("a");
+  link.href=url;link.download="autodrive-"+selected+"-"+episode.seed+".jsonl";
+  document.body.append(link);link.click();link.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
  }
  function jumpFailure(before){const i=failureIndex();if(i<0)return;stop();at=Math.max(0,i-(before?40:0));draw();}
  function renderEventTimeline(){
@@ -135,6 +149,7 @@ const R1Replay=(()=>{
  window.addEventListener("DOMContentLoaded",()=>{
   $("replaySeed").onchange=e=>choose(e.target.value);
   $("cameraMode").onchange=()=>draw();
+  $("replayExport").onclick=exportEpisode;
   $("failureBefore").onclick=()=>jumpFailure(true);
   $("failureJump").onclick=()=>jumpFailure(false);
   $("replaySlider").oninput=e=>seek(Number(e.target.value));
