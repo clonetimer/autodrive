@@ -32,6 +32,9 @@ def check_replay_exports(page, folder, seed):
     expect(page.locator("#replay")).to_be_visible()
     page.locator("#replaySeed").select_option(str(seed))
     scope = page.locator("#replayExportScope")
+    disclosure = page.locator("#replayExportDetails")
+    if disclosure.count() and disclosure.get_attribute("open") is None:
+        disclosure.locator("summary").click()
     button = page.locator("#replayExport")
 
     def download(first, last, suffix):
