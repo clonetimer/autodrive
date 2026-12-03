@@ -1,11 +1,11 @@
 # AutoDrive R1 Studio · 产品化 R1 / P1
 仅限仿真、科研、教学；禁止实车控制。冻结 mixed300 v4.2 未通过正式性能晋升门槛。本工作台不重新训练模型。
 
-## Windows 原生 PowerShell（新增，待实机验收）
+## Windows 原生 PowerShell
 1. 安装 Git for Windows 和 Microsoft Visual C++ 运行库；不再要求预装 Python、py.exe 或手动创建 venv。需要可访问 GitHub、Astral uv 安装源、PyPI 和 PyTorch CPU wheel 源的网络。
 2. 在解压后的 `studio` 目录运行 `powershell -ExecutionPolicy Bypass -File .\\install_studio.ps1`。脚本会自动安装/调用 Astral `uv`，由 `uv python install 3.11` 管理 Python 3.11，再用 `uv venv` 创建 `.venv`，通过 `uv pip` 安装 MetaDrive 0.4.3 / CPU PyTorch / 依赖；同时校验 wheel 与 assets SHA-256，以及 R1 和 DAgger 权重。
 3. 运行 `powershell -ExecutionPolicy Bypass -File .\\start_studio.ps1`，在浏览器打开终端显示的 127.0.0.1 地址，点击环境自检。
-4. Windows PowerShell 启动脚本和安装脚本已加入语法 CI；这不等同于原生 Windows MetaDrive 实机通过。原生安装、Panda3D/VC++ 运行库、仿真、实时视图和导出仍需在真实 Windows 10/11 机器完成 Issue #65 验收。
+4. 已在一台 Windows 机器上验证原生安装、自检、弯道跟踪和高压力路口仿真。使用真实 MetaDrive 0.4.3 归档逐帧核对了 JSONL 导出，覆盖成功回合、驶离道路回合和旧版自车归档。Issue #65 中的其他验收范围按该 issue 记录。
 
 ## Linux / WSL2
 1. 准备 Git、Python 3.11、网络，解压 Studio 包（或将 Research Kit 的 models/ 复制到 studio/）。
@@ -23,6 +23,8 @@ Windows/Linux stdlib 合同测试不是 Windows 原生真实 MetaDrive 验收。
 已完成运行记录支持回合切换、播放/暂停、时间滑块、实际 x/y 轨迹、车速、转向和纵向指令、GPL 权限、车道偏移及事件标记。回放 API 只读取已验收记录，核对报告、完整轨迹、动作及种子；不执行仿真、不推断未记录的道路或车辆。历史记录 P1 兼容，未完成任务不得回放。先使用固定 #57 真实产物完成浏览器验收；地图/邻车/实时画面后续须在新运行中采集实际几何。无新模型或保留域访问。
 
 ## P2 第二增量：真实道路与交通车辆回放
+
+在驾驶轨迹回放中可下载整个回合、游标所在帧或指定起止仿真步的 JSONL。下载前显示帧数和仿真时间范围，起止步均包含在文件中。每行保留回合种子、原轨迹 SHA-256 和实际帧数据。新归档随帧导出道路场景中已记录的自车、交通参与车辆和局部路线，旧归档可直接导出原有自车遥测字段。
 
 新运行在独立 Studio 子进程中包装原始评估器的环境工厂，不修改冻结引擎、动作、观察或终止条件。每个回合通过 MetaDrive 的 get_map_features(interval=2m) 记录车道区域、标线、边界及可用人行区域；每个仿真步同步保存真实自车、活动 BaseVehicle 的位置、朝向、长宽和速度，以及当前局部路线采样。地图不是测绘地图；不记录未进入活动车辆快照的非车辆物体。新运行必须完整提交场景文件及哈希回执并通过原遥测逐帧校验；失败/取消不作为完成结果。旧 P1 记录仍显示自车轨迹，不生成虚构地图或车辆。工作台支持跟随/全局俯视回放，真实物理车辆尺寸，和控制曲线同步。仍非实时视频。固定 202 谱系高压力路口三个已消费开发回合做产品集成验收，不为算法训练或晋升。通过真实仿真、Chromium 桌面/移动交互与 P1 兼容审计后生成 P2 应用 ZIP。Linux CI 不代表用户原生 Windows 实机验收。
 

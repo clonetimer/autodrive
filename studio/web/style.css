@@ -254,3 +254,10 @@ body[data-page="live"] #live{margin-top:0;padding-top:0;border-top:0}
 #provenanceFields .provenance-hashes dd{margin-top:5px}
 @media(max-width:760px){#provenanceFields{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:440px){#provenanceFields{grid-template-columns:1fr}.provenance-heading{align-items:flex-start;flex-direction:column}}
+.replay-export{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:8px 0;margin-bottom:8px;font-size:13px}
+.replay-export[hidden],#replayExportRange[hidden]{display:none}
+.replay-export select,.replay-export input{width:auto;max-width:100%;padding:6px;font-size:13px}
+.replay-export button{padding:7px 10px;font-size:13px}
+#replayExportRange{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+#replayExportRange input{width:5rem}
+#replayExportSummary{margin:0;font-variant-numeric:tabular-nums}
