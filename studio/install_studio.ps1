@@ -5,6 +5,34 @@ $VenvPython = Join-Path $Here ".venv\Scripts\python.exe"
 $WheelHash = "c6f8a42baac939a0af53a8e1cd9d48ec2bf0051917e7c19083e156a6506493d9"
 $AssetsHash = "4f0da9f5143a1258131c5b55f77bdf170c0f9bce8a9f18dd41b3678df779eac9"
 
+function Save-VerifiedDownload {
+    param([string]$Uri, [string]$OutputPath, [string]$ExpectedHash, [string]$Label)
+    $Curl = Get-Command curl.exe -ErrorAction SilentlyContinue
+    for ($Attempt = 1; $Attempt -le 3; $Attempt++) {
+        $Downloaded = $false
+        try {
+            if ($Curl) {
+                & $Curl.Source --fail --location --no-progress-meter --connect-timeout 20 --max-time 240 --output $OutputPath $Uri
+                $Downloaded = ($LASTEXITCODE -eq 0)
+            } else {
+                Invoke-WebRequest -Uri $Uri -OutFile $OutputPath -TimeoutSec 240
+                $Downloaded = $true
+            }
+        } catch {
+            Write-Warning "$Label download failed. $($_.Exception.Message)"
+        }
+        if ($Downloaded -and (Test-Path -LiteralPath $OutputPath) -and
+            (Get-FileHash -LiteralPath $OutputPath -Algorithm SHA256).Hash.ToLowerInvariant() -eq $ExpectedHash) {
+            return
+        }
+        if ($Attempt -lt 3) {
+            Write-Warning "$Label download or SHA-256 verification failed. Retrying ($Attempt/3)."
+            Start-Sleep -Seconds $Attempt
+        }
+    }
+    throw "$Label failed SHA-256 verification or could not be downloaded after three attempts."
+}
+
 # uv owns Python discovery, installation and the project virtual environment.
 $UvCommand = Get-Command uv.exe -ErrorAction SilentlyContinue
 if (-not $UvCommand) {
@@ -56,8 +84,7 @@ try {
     if (-not $WheelInfo) { throw "MetaDrive 0.4.3 wheel not found in PyPI release metadata." }
     if ($WheelInfo.digests.sha256.ToLower() -ne $WheelHash) { throw "PyPI MetaDrive wheel digest differs from the frozen expected digest." }
     $Wheel = Join-Path $Tmp $WheelInfo.filename
-    Invoke-WebRequest -Uri $WheelInfo.url -OutFile $Wheel
-    if ((Get-FileHash $Wheel -Algorithm SHA256).Hash.ToLower() -ne $WheelHash) { throw "MetaDrive wheel SHA-256 mismatch." }
+    Save-VerifiedDownload $WheelInfo.url $Wheel $WheelHash 'MetaDrive wheel'
 
     & $Uv pip install --python $VenvPython --index-url https://download.pytorch.org/whl/cpu torch==2.5.1
     if ($LASTEXITCODE -ne 0) { throw "uv failed to install CPU PyTorch." }
@@ -67,8 +94,7 @@ try {
     if ($LASTEXITCODE -ne 0) { throw "uv dependency check failed." }
 
     $Assets = Join-Path $Tmp "assets.zip"
-    Invoke-WebRequest -Uri "https://github.com/metadriverse/metadrive/releases/download/MetaDrive-0.4.3/assets.zip" -OutFile $Assets
-    if ((Get-FileHash $Assets -Algorithm SHA256).Hash.ToLower() -ne $AssetsHash) { throw "MetaDrive assets SHA-256 mismatch." }
+    Save-VerifiedDownload 'https://github.com/metadriverse/metadrive/releases/download/MetaDrive-0.4.3/assets.zip' $Assets $AssetsHash 'MetaDrive assets'
 
     $VerifyScript = Join-Path $Tmp "verify_assets.py"
     $VerifyCode = @"

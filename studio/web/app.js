@@ -1,5 +1,6 @@
 const $=id=>document.getElementById(id);
 let state=null,selected=null,busy=false,refreshing=false,renderedComparisonId=null,trajectoryRequest=0;
+let displayedHistory="",displayedDetail="";
 const labels={running:"运行中",complete:"已完成",failed:"失败",cancelled:"已停止"};
 function msg(t){$("notice").textContent=t||"";$("notice").hidden=!t;}
 async function api(path,body){
@@ -15,10 +16,19 @@ function init(s){
  $("scene").addEventListener("change",profile);profile();
 }
 function profile(){const p=state.profiles[$("scene").value];$("profile").textContent="地图 "+p.map+" · 交通密度 "+p.density+" · 目标速度 "+p.speed+" m/s · 3 回合";}
-function controls(){const active=!!state.active;$("doctor").disabled=active||busy;$("run").disabled=active||busy||!state.doctor;$("compare").disabled=active||busy||!state.doctor;$("stop").disabled=!active||busy;$("lineage").disabled=active||busy;$("scene").disabled=active||busy;$("ready").textContent=state.doctor?"环境自检通过 · 9 个原始模型已校验":"尚未完成本次环境自检";}
+function controls(){
+ const active=!!state.active;
+ $("doctor").disabled=active||busy;
+ $("run").disabled=$("compare").disabled=active||busy||!state.doctor;
+ $("stop").disabled=!active||busy;$("stop").hidden=!active;
+ $("liveStop").disabled=!active||busy||selected!==state.active;
+ $("lineage").disabled=$("scene").disabled=active||busy;
+ $("ready").textContent=state.doctor?"环境自检通过，已校验 9 个模型。":"先进行环境自检。";
+ $("workspaceReplay").hidden=!state.history.some(record=>record.kind==="run"&&record.status==="complete");
+}
 function pct(x){return typeof x==="number"?(100*x).toFixed(1)+"%":"—";}
 function history(){
- const root=$("history");root.replaceChildren();
+ const root=$("history");
  const query=($("historySearch")?.value||"").trim().toLowerCase();
  const status=$("historyStatus")?.value||"all",kind=$("historyKind")?.value||"all";
  const records=state.history.filter(r=>{
@@ -26,6 +36,10 @@ function history(){
   const hay=[r.id,r.kind,r.lineage,r.scene,title,labels[r.status]||r.status].join(" ").toLowerCase();
   return (status==="all"||r.status===status)&&(kind==="all"||r.kind===kind)&&(!query||hay.includes(query));
  });
+ const signature=JSON.stringify([state.history.length,records.map(r=>[r.id,r.status])]);
+ if(signature===displayedHistory)return;
+ displayedHistory=signature;
+ root.replaceChildren();
  $("historyCount").textContent=records.length+" / "+state.history.length+" 条记录";
  if(!state.history.length){root.textContent="暂无运行记录";return;}
  if(!records.length){const empty=node("p","没有符合条件的实验记录。请调整关键词或筛选条件。");empty.className="history-empty";root.append(empty);return;}
@@ -34,7 +48,21 @@ function history(){
  const info=document.createElement("div");info.className="history-record-info";
  const heading=node("strong",title);const meta=node("small",(labels[r.status]||r.status)+" · "+r.id);info.append(heading,meta);row.append(info);
  const badge=node("span",labels[r.status]||r.status);badge.className="history-status status-"+r.status;row.append(badge);
- const b=node("button","查看记录");b.onclick=()=>{selected=r.id;msg("");setPage(r.kind==="run"?"live":"results");refresh();};row.append(b);root.append(row);}
+ const b=node("button","查看记录");b.onclick=()=>openRecord(state.history.find(record=>record.id===r.id)||r);
+ row.append(b);root.append(row);}
+}
+function openRecord(record){
+ if(!record)return;
+ if(selected!==record.id){
+  selected=record.id;
+  displayedDetail="";
+  R1Replay.clear();R1Live.clear();
+  $("experimentProvenance").hidden=true;
+  $("viewEmpty").hidden=record.kind==="run";
+ }
+ msg("");
+ setPage(record.kind==="run"&&["running","complete"].includes(record.status)?"live":"results");
+ refresh();
 }
 function renderProvenance(d){
  const panel=$("experimentProvenance"),root=$("provenanceFields");root.replaceChildren();
@@ -48,11 +76,17 @@ function renderProvenance(d){
   ["随机种子",Array.isArray(profile.seeds)?profile.seeds.join(" / "):"—"],
   ["仿真后端",req.backend||env.backend||"—"],["观测规格",env.observation||req.observation||"未记录"],
   ["模型版本",req.model||"—"],["冻结源码提交",req.source_commit||"—"],
-  ["冻结源码树",req.source_tree||"—"],["模型组件 SHA-256",req.component_sha256||"—"],
+  ["冻结源码树",req.source_tree||"—"],
   ["开始时间",d.started||"—"],["结束时间",d.ended||"尚未结束"],
   ["训练",req.training===false?"否":"未声明"],["保留域访问",req.reserved_access===false?"否":"未声明"]
  ];
  for(const [label,value] of entries){const wrap=document.createElement("div"),dt=node("dt",label),dd=node("dd",String(value));wrap.append(dt,dd);root.append(wrap);}
+ if(req.component_sha256&&typeof req.component_sha256==="object"){
+  const wrap=document.createElement("div");wrap.className="provenance-hashes";
+  wrap.append(node("dt","模型组件 SHA-256"));
+  for(const [name,value] of Object.entries(req.component_sha256))wrap.append(node("dd",name+" "+value));
+  root.append(wrap);
+ }
  if(Array.isArray(d.result?.arms)){
   const wrap=document.createElement("div");wrap.className="provenance-hashes";wrap.append(node("dt","各算法权重 SHA-256"));
   for(const arm of d.result.arms){
@@ -65,11 +99,19 @@ function renderProvenance(d){
 }
 $("copyRunId").onclick=async()=>{if(!selected)return;try{await navigator.clipboard.writeText(selected);msg("运行编号已复制。");}catch(e){msg("复制失败，请手动复制实验身份信息中的运行编号。");}};
 function detail(d){
+ const signature=JSON.stringify([d.id,d.status,d.ended,d.error]);
+ $("log").textContent=d.log_tail||"暂无日志";
+ if(signature===displayedDetail)return;
+ displayedDetail=signature;
+ $("experimentProvenance").open=document.body.dataset.page==="results";
  renderProvenance(d);
  $("status").textContent=labels[d.status]||d.status;
- $("resultContext").textContent=d.kind==="doctor"?"当前记录：环境自检":(d.kind==="compare"?"当前记录：四种算法对比 · ":"当前记录：R1 v4.2 · ")+d.lineage+" · "+(state.profiles[d.scene]?.title||d.scene)+" · "+(state.profiles[d.scene]?.seeds.join(" / ")||"");$("log").textContent=d.log_tail||"暂无日志";if(d.error)msg(d.error);
+ $("resultContext").textContent=d.kind==="doctor"?"当前记录：环境自检":
+  (d.kind==="compare"?"当前记录：四种算法对比 · ":"当前记录：R1 v4.2 · ")+d.lineage+" · "+(state.profiles[d.scene]?.title||d.scene);
+ if(d.error)msg(d.error);
  const m=d.kind==="run"&&d.status==="complete"?d.result.metrics:null;
  const cmp=d.kind==="compare"&&d.status==="complete"?d.result:null;
+ $("viewEmpty").hidden=!!m||(d.kind==="run"&&d.status==="running");
  if(m){R1Live.clear();R1Replay.load(d.id);}
  else if(d.kind==="run"&&d.status==="running"){R1Replay.clear();R1Live.start(d.id);}
  else{R1Live.clear();R1Replay.clear();}
@@ -81,7 +123,7 @@ function detail(d){
  if(m)for(const e of d.result.episodes){const tr=document.createElement("tr");const outcome=e.success?"成功":e.collision?"碰撞":e.out_of_road?"驶离道路":e.truncated?"超时":"未完成";
  for(const t of [e.seed,outcome,pct(e.route_completion),e.avg_speed_mps.toFixed(2)+" m/s"])tr.append(node("td",String(t)));
  const action=document.createElement("td"),view=node("button","回放本回合");view.className="episode-replay-button";
- view.onclick=()=>{setPage("live");R1Replay.selectSeed(e.seed);if(e.collision||e.out_of_road)R1Replay.jumpFailure();};
+ view.onclick=()=>{setPage("live");R1Replay.openEpisode(d.id,e.seed,e.collision||e.out_of_road);};
  action.append(view);tr.append(action);rows.append(tr);}
  const downloads=$("downloads");downloads.replaceChildren();
  const names={"episodes.csv":"下载 CSV","trajectories.json":"驾驶轨迹","failure_traces.json":"失败记录","evaluation.json":"完整报告","worker.log":"运行日志","receipt.json":"运行回执","doctor.json":"自检报告","scene_record.json":"道路及车辆记录","comparison.html":"科研报告 HTML","comparison.md":"报告 Markdown","comparison.csv":"汇总 CSV","comparison_episodes.csv":"逐回合 CSV","comparison.json":"完整对比 JSON","comparison_evidence.zip":"原始证据 ZIP"};
@@ -93,6 +135,7 @@ async function refresh(){
  if(!selected)selected=state.active||state.history[0]?.id||null;
  const selectedId=selected;
  if(selectedId){const current=await api("/api/run/"+selectedId);if(selected===selectedId)detail(current);}
+ else $("viewEmpty").hidden=false;
  }catch(e){msg(e.message);}finally{refreshing=false;}
 }
 async function submit(path,body){if(busy||!state)return;busy=true;msg("");controls();try{const r=await api(path,body);if(r.id){selected=r.id;if(path==="/api/run"){R1Live.start(r.id);setPage("live");}else if(path==="/api/compare"){setPage("results");}}}catch(e){msg(e.message);}finally{busy=false;await refresh();}}
@@ -100,6 +143,10 @@ $("doctor").onclick=()=>submit("/api/doctor",{});
 $("run").onclick=()=>submit("/api/run",{lineage:$("lineage").value,scene:$("scene").value});
 $("compare").onclick=()=>submit("/api/compare",{lineage:$("lineage").value,scene:$("scene").value});
 $("stop").onclick=()=>submit("/api/stop",{});
+$("liveStop").onclick=$("stop").onclick;
+$("workspaceReplay").onclick=()=>openRecord(state.history.find(record=>record.kind==="run"&&record.status==="complete"));
+$("viewWorkspace").onclick=()=>setPage("workspace");
+$("viewHistory").onclick=()=>setPage("history");
 $("historySearch").addEventListener("input",history);
 $("historyStatus").addEventListener("change",history);
 $("historyKind").addEventListener("change",history);
@@ -109,7 +156,11 @@ refresh();setInterval(refresh,1000);
 function setPage(page){
  const allowed=["workspace","live","results","history"];
  if(!allowed.includes(page))return;
- document.body.dataset.page=page;
+ if(document.body.dataset.page!==page){
+  document.body.dataset.page=page;
+  $("experimentProvenance").open=page==="results";
+  window.scrollTo(0,0);
+ }
  for(const b of document.querySelectorAll("[data-page-target]")){
   const active=b.dataset.pageTarget===page;
   b.setAttribute("aria-current",active?"page":"false");

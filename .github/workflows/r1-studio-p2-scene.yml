@@ -12,7 +12,10 @@ permissions:
   actions: read
 jobs:
   contract:
-    if: github.head_ref == 'feat/r1-studio-p2-scene'
+    if: >-
+      github.head_ref == 'feat/r1-studio-p2-scene' ||
+      (github.event.pull_request.head.repo.full_name == github.repository &&
+       github.head_ref == 'codex/autodrive-cockpit-presentation')
     strategy:
       matrix:
         os: [ubuntu-latest, windows-latest]
@@ -27,7 +30,11 @@ jobs:
       - run: python -m compileall -q studio
   real-http:
     needs: contract
-    if: github.head_ref == 'feat/r1-studio-p2-scene'
+    if: >-
+      success() &&
+      (github.head_ref == 'feat/r1-studio-p2-scene' ||
+       (github.event.pull_request.head.repo.full_name == github.repository &&
+        github.head_ref == 'codex/autodrive-cockpit-presentation'))
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:

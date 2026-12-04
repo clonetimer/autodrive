@@ -8,13 +8,19 @@ on:
       - 'studio/product_acceptance.py'
       - 'studio/test_comparison.py'
       - 'studio/package_studio.py'
+      - 'studio/studio.py'
+      - 'studio/web/**'
       - '.github/workflows/r1-studio-product-acceptance.yml'
 permissions:
   contents: read
   actions: read
 jobs:
   contract:
-    if: github.head_ref == 'feat/r1-studio-comparison-acceptance' || github.head_ref == 'feat/r1-studio-ui-polish'
+    if: >-
+      github.head_ref == 'feat/r1-studio-comparison-acceptance' ||
+      github.head_ref == 'feat/r1-studio-ui-polish' ||
+      (github.event.pull_request.head.repo.full_name == github.repository &&
+       github.head_ref == 'codex/autodrive-cockpit-presentation')
     strategy:
       matrix:
         os: [ubuntu-latest, windows-latest]
