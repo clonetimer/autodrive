@@ -1,7 +1,7 @@
 /* Live view renders only snapshots recorded from the active MetaDrive worker. */
 const R1Live=(()=>{
  const $=id=>document.getElementById(id);
- let id=null,timer=null,busy=false,lastStep=0,cachedMap=null,cachedSeed=null,snapshot=null,generation=0;
+ let id=null,timer=null,busy=false,lastStep=0,cachedMap=null,snapshot=null,generation=0;
  let activeView="road";
  function selectView(view){
   activeView=view;
@@ -11,12 +11,14 @@ const R1Live=(()=>{
  }
  function clear(){
   if(timer!==null)clearInterval(timer);
-  timer=null;id=null;busy=false;lastStep=0;cachedMap=null;cachedSeed=null;snapshot=null;generation++;
+  timer=null;id=null;busy=false;lastStep=0;cachedMap=null;snapshot=null;generation++;
   $("live").hidden=true;$("liveTelemetry").replaceChildren();selectView("road");
   $("liveStatus").textContent="等待实时帧";$("liveNote").textContent="等待 MetaDrive 遥测";
   for(const key of ["liveStepKpi","liveTimeKpi","liveSpeedKpi","liveTrafficKpi"]) $(key).textContent="—";
   delete $("liveCanvas").dataset.step;
   delete $("liveCanvas").dataset.runId;
+  delete $("liveCanvas").dataset.episodeSeed;
+  delete $("liveCanvas").dataset.mapSha256;
   const c=$("liveCanvas");c.getContext("2d").clearRect(0,0,c.width,c.height);
  }
  function label(status){return ({running:"仿真运行中",complete:"仿真已完成",failed:"仿真失败",cancelled:"仿真已停止"})[status]||status;}
@@ -30,6 +32,8 @@ const R1Live=(()=>{
   drawRoad(d);
   $("liveCanvas").dataset.step = String(d.step);
   $("liveCanvas").dataset.runId = d.run_id;
+  $("liveCanvas").dataset.episodeSeed = String(d.episode_seed);
+  $("liveCanvas").dataset.mapSha256 = d.map_sha256 || "";
   $("liveStepKpi").textContent=String(d.step);
   $("liveTimeKpi").textContent=d.latest.time.toFixed(1)+" s";
   $("liveSpeedKpi").textContent=d.latest.ego.speed.toFixed(1)+" m/s";
@@ -45,6 +49,9 @@ const R1Live=(()=>{
   $("liveNote").textContent=events.length?"MetaDrive 遥测 · "+events.join("、"):"MetaDrive 实时遥测 · 场景 "+d.episode_seed;
   $("liveStatus").textContent=label(d.status);
  }
+ function hasMap(d) {
+  return cachedMap && cachedMap.episode === d.episode_seed && cachedMap.digest === d.map_sha256;
+ }
  async function poll(){
   if(!id||busy)return;busy=true;
   const current = id, revision = generation;
@@ -54,13 +61,13 @@ const R1Live=(()=>{
    if(!r.ok)throw Error(d.error||"实时数据读取失败");
    $("live").hidden=false;$("liveStatus").textContent=label(d.status);
    if(d.available){
-    if(!cachedMap||cachedSeed!==d.episode_seed){
+    if(!hasMap(d)){
      const mr=await fetch("/api/live/"+current+"?map=1",{cache:"no-store"}),md=await mr.json();
      if(revision!==generation)return;
      if(!mr.ok)throw Error(md.error||"道路几何读取失败");
-     if(md.available){cachedMap=md.map;cachedSeed=md.episode_seed;lastStep=0;d=md;}
+     if(md.available){cachedMap={map:md.map,episode:md.episode_seed,digest:md.map_sha256};lastStep=0;d=md;}
     }
-    if(cachedMap&&cachedSeed===d.episode_seed&&d.step>=lastStep){d.map=cachedMap;draw(d);lastStep=d.step;}
+    if(hasMap(d)&&d.step>=lastStep){draw({...d,map:cachedMap.map});lastStep=d.step;}
    }else $("liveNote").textContent=d.reason==="waiting"?"等待 MetaDrive 的第一帧遥测。":"当前回合遥测暂不可用。";
    if(["complete","failed","cancelled"].includes(d.status)){clearInterval(timer);timer=null;}
   }catch(e){if(revision===generation){$("liveStatus").textContent="实时连接中断";$("liveNote").textContent=e.message;}}
