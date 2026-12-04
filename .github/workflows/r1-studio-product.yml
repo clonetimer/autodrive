@@ -22,7 +22,11 @@ jobs:
       - run: python -m compileall -q studio
   real-http:
     needs: contract
-    if: github.head_ref == 'feat/r1-studio-product-r1'
+    if: >-
+      success() &&
+      (github.head_ref == 'feat/r1-studio-product-r1' ||
+       (github.event.pull_request.head.repo.full_name == github.repository &&
+        github.head_ref == 'codex/autodrive-cockpit-presentation'))
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
