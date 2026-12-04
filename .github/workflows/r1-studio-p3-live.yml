@@ -7,6 +7,7 @@ on:
       - 'studio/studio.py'
       - 'studio/test_live.py'
       - 'studio/web/live.js'
+      - 'studio/web/road.js'
       - 'studio/web/index.html'
       - 'studio/web/app.js'
       - 'studio/web/style.css'
@@ -49,7 +50,7 @@ jobs:
             if ($raw | Where-Object { $_ -gt 127 }) { throw "PowerShell scripts must remain ASCII-safe for Windows PowerShell 5.1: $file" }
           }
           $installer = Get-Content 'studio/install_studio.ps1' -Raw
-          foreach ($required in @('$Uv python install 3.11','$Uv python find 3.11','$Uv venv --python','$Uv pip install --python','$Uv pip check --python','https://pypi.org/pypi/metadrive-simulator/0.4.3/json','Invoke-WebRequest -Uri $WheelInfo.url')) {
+          foreach ($required in @('$Uv python install 3.11','$Uv python find 3.11','$Uv venv --python','$Uv pip install --python','$Uv pip check --python','https://pypi.org/pypi/metadrive-simulator/0.4.3/json','Save-VerifiedDownload $WheelInfo.url $Wheel $WheelHash','Get-FileHash -LiteralPath $OutputPath -Algorithm SHA256')) {
             if (-not $installer.Contains($required)) { throw "uv installer contract missing: $required" }
           }
           if ($installer -match 'py -3\.11|python\.exe -m venv|uv pip download') { throw 'Installer must use uv for environments/install and supported PyPI artifact download.' }
@@ -59,5 +60,6 @@ jobs:
         shell: bash
         run: |
           node --check studio/web/live.js
+          node --check studio/web/road.js
           node --check studio/web/app.js
           node --check studio/web/replay.js
