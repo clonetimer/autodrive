@@ -27,7 +27,7 @@ permissions:
   actions: read
 jobs:
   contract:
-    if: github.head_ref == 'feat/r1-studio-comparison-acceptance' || github.head_ref == 'feat/r1-studio-ui-polish' || github.head_ref == 'feat/studio-config-lane-change'
+    if: github.head_ref == 'feat/r1-studio-comparison-acceptance' || github.head_ref == 'feat/r1-studio-ui-polish' || github.head_ref == 'feat/studio-config-lane-change' || github.head_ref == 'integration/studio-r1.4-mainline'
     strategy:
       matrix:
         os: [ubuntu-latest, windows-latest]
