@@ -1,6 +1,7 @@
 const $=id=>document.getElementById(id);
 let state=null,selected=null,busy=false,refreshing=false,renderedComparisonId=null,trajectoryRequest=0;
 let displayedHistory="",displayedDetail="";
+const isRun=kind=>kind==="run"||kind==="custom-run";
 const labels={running:"运行中",complete:"已完成",failed:"失败",cancelled:"已停止"};
 function msg(t){$("notice").textContent=t||"";$("notice").hidden=!t;}
 async function api(path,body){
@@ -13,18 +14,31 @@ function init(s){
  for(const l of s.lineages)option($("lineage"),l,"R1 v4.2 · "+l);
  for(const [k,p] of Object.entries(s.profiles))option($("scene"),k,p.title);
  $("paths").textContent="源码："+s.engine+"；模型："+s.models;
- $("scene").addEventListener("change",profile);profile();
+ $("scene").addEventListener("change",profile);
+ $("customPreset").addEventListener("change",()=>{
+  const presets={
+   "balanced":{speed:10,density:0.15,steps:650,episodes:3},
+   "low-density":{speed:12,density:0.05,steps:650,episodes:3},
+   "stress":{speed:10,density:0.35,steps:900,episodes:5}
+  };
+  const p=presets[$("customPreset").value];if(!p)return;
+  $("customSpeed").value=p.speed;$("customDensity").value=p.density;
+  $("customSteps").value=p.steps;$("customEpisodes").value=String(p.episodes);
+ });
+ profile();
 }
-function profile(){const p=state.profiles[$("scene").value];$("profile").textContent="地图 "+p.map+" · 交通密度 "+p.density+" · 目标速度 "+p.speed+" m/s · 3 回合";}
+function profile(){const p=state.profiles[$("scene").value];$("profile").textContent="地图 "+p.map+" · 标准交通密度 "+p.density+" · 标准目标速度 "+p.speed+" m/s · 标准步数 "+p.steps+" · 3 回合";
+ $("customSpeed").value=p.speed;$("customDensity").value=p.density;$("customSteps").value=p.steps;$("customEpisodes").value="3";$("customSeed").value=58000;$("customPreset").value="";}
 function controls(){
  const active=!!state.active;
  $("doctor").disabled=active||busy;
- $("run").disabled=$("compare").disabled=active||busy||!state.doctor;
+ $("run").disabled=$("customRun").disabled=$("compare").disabled=active||busy||!state.doctor;
+ for(const id of ["customPreset","customSpeed","customDensity","customSteps","customEpisodes","customSeed"])$(id).disabled=active||busy;
  $("stop").disabled=!active||busy;$("stop").hidden=!active;
  $("liveStop").disabled=!active||busy||selected!==state.active;
  $("lineage").disabled=$("scene").disabled=active||busy;
  $("ready").textContent=state.doctor?"环境自检通过，已校验 9 个模型。":"先进行环境自检。";
- $("workspaceReplay").hidden=!state.history.some(record=>record.kind==="run"&&record.status==="complete");
+ $("workspaceReplay").hidden=!state.history.some(record=>isRun(record.kind)&&record.status==="complete");
 }
 function pct(x){return typeof x==="number"?(100*x).toFixed(1)+"%":"—";}
 function history(){
@@ -32,7 +46,7 @@ function history(){
  const query=($("historySearch")?.value||"").trim().toLowerCase();
  const status=$("historyStatus")?.value||"all",kind=$("historyKind")?.value||"all";
  const records=state.history.filter(r=>{
-  const title=r.kind==="doctor"?"环境自检":(r.kind==="compare"?"算法对比 ":"R1 ")+(r.lineage||"")+" · "+(state.profiles[r.scene]?.title||r.scene||"");
+  const title=r.kind==="doctor"?"环境自检":(r.kind==="compare"?"算法对比 ":r.kind==="custom-run"?"探索实验 ":"R1 ")+(r.lineage||"")+" · "+(state.profiles[r.scene]?.title||r.scene||"");
   const hay=[r.id,r.kind,r.lineage,r.scene,title,labels[r.status]||r.status].join(" ").toLowerCase();
   return (status==="all"||r.status===status)&&(kind==="all"||r.kind===kind)&&(!query||hay.includes(query));
  });
@@ -44,7 +58,7 @@ function history(){
  if(!state.history.length){root.textContent="暂无运行记录";return;}
  if(!records.length){const empty=node("p","没有符合条件的实验记录。请调整关键词或筛选条件。");empty.className="history-empty";root.append(empty);return;}
  for(const r of records){const row=document.createElement("article");row.className="history-row";
- const title=r.kind==="doctor"?"环境自检":(r.kind==="compare"?"算法对比 ":"R1 ")+(r.lineage||"")+" · "+(state.profiles[r.scene]?.title||r.scene||"");
+ const title=r.kind==="doctor"?"环境自检":(r.kind==="compare"?"算法对比 ":r.kind==="custom-run"?"探索实验 ":"R1 ")+(r.lineage||"")+" · "+(state.profiles[r.scene]?.title||r.scene||"");
  const info=document.createElement("div");info.className="history-record-info";
  const heading=node("strong",title);const meta=node("small",(labels[r.status]||r.status)+" · "+r.id);info.append(heading,meta);row.append(info);
  const badge=node("span",labels[r.status]||r.status);badge.className="history-status status-"+r.status;row.append(badge);
@@ -58,10 +72,10 @@ function openRecord(record){
   displayedDetail="";
   R1Replay.clear();R1Live.clear();
   $("experimentProvenance").hidden=true;
-  $("viewEmpty").hidden=record.kind==="run";
+  $("viewEmpty").hidden=isRun(record.kind);
  }
  msg("");
- setPage(record.kind==="run"&&["running","complete"].includes(record.status)?"live":"results");
+ setPage(isRun(record.kind)&&["running","complete"].includes(record.status)?"live":"results");
  refresh();
 }
 function renderProvenance(d){
@@ -70,10 +84,14 @@ function renderProvenance(d){
  if(!d.id){panel.hidden=true;return;}
  const env=d.result?.env_config||d.result?.arms?.[0]?.env_config||{};
  const entries=[
-  ["运行编号",d.id],["任务类型",d.kind==="compare"?"四算法比较":d.kind==="run"?"单次仿真":"环境自检"],
-  ["运行状态",labels[d.status]||d.status],["模型谱系",req.lineage||d.lineage||"—"],
+  ["运行编号",d.id],["任务类型",d.kind==="compare"?"四算法基准比较":d.kind==="custom-run"?"自定义探索实验":d.kind==="run"?"标准基准仿真":"环境自检"],
+  ["运行状态",labels[d.status]||d.status],
+  ["评估类别",req.evaluation_class==="exploratory_noncanonical"?"探索性非基准实验（exploratory_noncanonical）":"标准基准"],
+  ["模型谱系",req.lineage||d.lineage||"—"],
   ["驾驶场景",profile.title||d.scene||"—"],["场景 ID",req.scene||d.scene||"—"],
   ["随机种子",Array.isArray(profile.seeds)?profile.seeds.join(" / "):"—"],
+  ["交通密度",req.parameters?.traffic_density??profile.density??"—"],["目标速度 m/s",req.parameters?.target_speed??profile.speed??"—"],
+  ["最大步数",req.parameters?.max_steps??profile.steps??"—"],["实验回合数",req.parameters?.episode_count??profile.seeds?.length??"—"],
   ["仿真后端",req.backend||env.backend||"—"],["观测规格",env.observation||req.observation||"未记录"],
   ["模型版本",req.model||"—"],["冻结源码提交",req.source_commit||"—"],
   ["冻结源码树",req.source_tree||"—"],
@@ -106,18 +124,30 @@ function detail(d){
  $("experimentProvenance").open=document.body.dataset.page==="results";
  renderProvenance(d);
  $("status").textContent=labels[d.status]||d.status;
- $("resultContext").textContent=d.kind==="doctor"?"当前记录：环境自检":
-  (d.kind==="compare"?"当前记录：四种算法对比 · ":"当前记录：R1 v4.2 · ")+d.lineage+" · "+(state.profiles[d.scene]?.title||d.scene);
- if(d.error)msg(d.error);
- const m=d.kind==="run"&&d.status==="complete"?d.result.metrics:null;
+ const req=d.request?.request||d.request||{};
+ $("resultContext").textContent=d.kind==="doctor"?"当前记录：环境自检":(d.kind==="compare"?"当前记录：四种算法基准对比 · ":d.kind==="custom-run"?"当前记录：自定义探索实验 · ":"当前记录：R1 v4.2 标准基准 · ")+d.lineage+" · "+(state.profiles[d.scene]?.title||d.scene)+" · "+((req.profile?.seeds||state.profiles[d.scene]?.seeds||[]).join(" / "));if(d.error)msg(d.error);
+ const m=isRun(d.kind)&&d.status==="complete"?d.result.metrics:null;
  const cmp=d.kind==="compare"&&d.status==="complete"?d.result:null;
- $("viewEmpty").hidden=!!m||(d.kind==="run"&&d.status==="running");
+ $("viewEmpty").hidden=!!m||(isRun(d.kind)&&d.status==="running");
  if(m){R1Live.clear();R1Replay.load(d.id);}
- else if(d.kind==="run"&&d.status==="running"){R1Replay.clear();R1Live.start(d.id);}
+ else if(isRun(d.kind)&&d.status==="running"){R1Replay.clear();R1Live.start(d.id);}
  else{R1Live.clear();R1Replay.clear();}
  $("summaryMetrics").hidden=d.kind==="compare";$("comparison").hidden=!cmp;if(cmp&&renderedComparisonId!==d.id){renderedComparisonId=d.id;renderComparison(cmp,d.id);}else if(!cmp)renderedComparisonId=null;
  $("success").textContent=pct(m?.success_rate);$("collision").textContent=pct(m?.collision_rate);$("offroad").textContent=pct(m?.out_of_road_rate);$("completion").textContent=pct(m?.mean_route_completion);
  $("episodes").hidden=!m;$("empty").hidden=!!m||!!cmp;
+ const laneRoot=$("laneDiagnostics"),laneBody=$("laneDiagnosticsBody");laneBody.replaceChildren();
+ const laneRows=d.scene_summary?.lane_diagnostics||[],gapRows=d.scene_summary?.adjacent_gap_diagnostics||[],topologyRows=d.scene_summary?.native_lane_topology_diagnostics||[],candidateRows=d.scene_summary?.lane_change_candidate_diagnostics||[],v5Rows=d.scene_summary?.lane_change_observation_v5_diagnostics||[],decisionRows=d.scene_summary?.lane_change_decision_lc2_diagnostics||[];
+ laneRoot.hidden=!m||(!laneRows.length&&!gapRows.length&&!topologyRows.length&&!candidateRows.length&&!v5Rows.length&&!decisionRows.length);
+ for(const row of laneRows){const item=node("p","Seed "+row.seed+" · 车道索引记录帧 "+row.recorded_lane_index_frames+" · 索引变化 "+row.lane_index_transitions);laneBody.append(item);}
+ for(const row of topologyRows){const item=node("p","Seed "+row.seed+" · 原生参考车道拓扑帧 "+row.frames+" · 左/右车道存在 "+row.left_lane_frames+" / "+row.right_lane_frames+" 帧 · 左/右连通已知 "+row.left_connectivity_known_frames+" / "+row.right_connectivity_known_frames+" 帧 · 已确认连接 "+row.left_connected_frames+" / "+row.right_connected_frames+" 帧 · 路线终点 "+row.route_end_frames+" 帧");laneBody.append(item);}
+ for(const row of candidateRows){const item=node("p","Seed "+row.seed+" · 真实目标车道前/后车观测帧（左） "+row.left_front_observed_frames+" / "+row.left_rear_observed_frames+" · （右） "+row.right_front_observed_frames+" / "+row.right_rear_observed_frames);laneBody.append(item);}
+ for(const row of v5Rows){const item=node("p","Seed "+row.seed+" · State v5 有效观测帧 "+row.frames+" · 左/右速度收益可计算帧 "+row.left_gain_observed_frames+" / "+row.right_gain_observed_frames+" · 左/右路线兼容帧 "+row.left_route_compatible_frames+" / "+row.right_route_compatible_frames);laneBody.append(item);}
+ for(const row of decisionRows){const counts=row.action_counts;const item=node("p","Seed "+row.seed+" · LC-2 参考决策（不执行）：保持 "+counts.keep+" · 左变道 "+counts.change_left+" · 右变道 "+counts.change_right);laneBody.append(item);}
+ for(const row of gapRows){for(const [side,label] of [["left","左侧区域"],["right","右侧区域"]]){
+  const x=row.sides[side],fmt=v=>v===null||v===undefined?"—":Number(v).toFixed(2);
+  const item=node("p","Seed "+row.seed+" · "+label+" · 最小前/后间隙 "+fmt(x.min_front_gap_m)+" / "+fmt(x.min_rear_gap_m)+" m · 最小前/后 TTC "+fmt(x.min_front_ttc_s)+" / "+fmt(x.min_rear_ttc_s)+" s");
+  laneBody.append(item);
+ }}
  $("empty").textContent=d.kind==="doctor"&&d.status==="complete"?"自检通过，可以开始仿真。":d.status==="running"?"正在执行真实 MetaDrive 任务，完整提交后显示结果。":d.status==="failed"?"任务失败，查看下方日志。":"尚无完整驾驶结果。";
  const rows=$("episodes").querySelector("tbody");rows.replaceChildren();
  if(m)for(const e of d.result.episodes){const tr=document.createElement("tr");const outcome=e.success?"成功":e.collision?"碰撞":e.out_of_road?"驶离道路":e.truncated?"超时":"未完成";
@@ -138,13 +168,17 @@ async function refresh(){
  else $("viewEmpty").hidden=false;
  }catch(e){msg(e.message);}finally{refreshing=false;}
 }
-async function submit(path,body){if(busy||!state)return;busy=true;msg("");controls();try{const r=await api(path,body);if(r.id){selected=r.id;if(path==="/api/run"){R1Live.start(r.id);setPage("live");}else if(path==="/api/compare"){setPage("results");}}}catch(e){msg(e.message);}finally{busy=false;await refresh();}}
+async function submit(path,body){if(busy||!state)return;busy=true;msg("");controls();try{const r=await api(path,body);if(r.id){selected=r.id;if((path==="/api/run"||path==="/api/run-custom")){R1Live.start(r.id);setPage("live");}else if(path==="/api/compare"){setPage("results");}}}catch(e){msg(e.message);}finally{busy=false;await refresh();}}
 $("doctor").onclick=()=>submit("/api/doctor",{});
 $("run").onclick=()=>submit("/api/run",{lineage:$("lineage").value,scene:$("scene").value});
+$("customRun").onclick=()=>submit("/api/run-custom",{lineage:$("lineage").value,scene:$("scene").value,
+ traffic_density:Number($("customDensity").value),target_speed:Number($("customSpeed").value),
+ max_steps:Number($("customSteps").value),seed_start:Number($("customSeed").value),
+ episode_count:Number($("customEpisodes").value)});
 $("compare").onclick=()=>submit("/api/compare",{lineage:$("lineage").value,scene:$("scene").value});
 $("stop").onclick=()=>submit("/api/stop",{});
 $("liveStop").onclick=$("stop").onclick;
-$("workspaceReplay").onclick=()=>openRecord(state.history.find(record=>record.kind==="run"&&record.status==="complete"));
+$("workspaceReplay").onclick=()=>openRecord(state.history.find(record=>isRun(record.kind)&&record.status==="complete"));
 $("viewWorkspace").onclick=()=>setPage("workspace");
 $("viewHistory").onclick=()=>setPage("history");
 $("historySearch").addEventListener("input",history);
