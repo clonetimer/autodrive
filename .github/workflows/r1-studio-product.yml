@@ -27,7 +27,8 @@ jobs:
       success() &&
       (github.head_ref == 'feat/r1-studio-product-r1' ||
        (github.event.pull_request.head.repo.full_name == github.repository &&
-        github.head_ref == 'codex/autodrive-cockpit-presentation'))
+        github.head_ref == 'codex/autodrive-cockpit-presentation') ||
+       github.head_ref == 'integration/studio-r1.4-mainline')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
