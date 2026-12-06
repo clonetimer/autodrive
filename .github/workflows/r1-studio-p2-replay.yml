@@ -16,7 +16,7 @@ permissions:
   actions: read
 jobs:
   replay:
-    if: github.head_ref == 'feat/r1-studio-p2-replay' || github.head_ref == 'feat/r1-studio-ui-polish' || github.head_ref == 'feat/studio-config-lane-change'
+    if: github.head_ref == 'feat/r1-studio-p2-replay' || github.head_ref == 'feat/r1-studio-ui-polish' || github.head_ref == 'feat/studio-config-lane-change' || github.head_ref == 'integration/studio-r1.4-mainline'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
