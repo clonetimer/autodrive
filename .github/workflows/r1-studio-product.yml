@@ -19,6 +19,7 @@ jobs:
         with:
           python-version: '3.11'
       - run: python -m unittest discover -s studio -p 'test_contract.py' -v
+      - run: python -m unittest discover -s studio -p 'test_lane_change_diagnostics.py' -v
       - run: python -m compileall -q studio
   real-http:
     needs: contract
