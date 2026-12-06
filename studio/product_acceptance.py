@@ -3,6 +3,7 @@ import argparse,hashlib,shutil,subprocess,sys,time
 from pathlib import Path
 from playwright.sync_api import sync_playwright,expect
 from comparison import *
+from replay_export_acceptance import check_replay_exports
 def main():
     p=argparse.ArgumentParser()
     for k in ("application","history","output"):p.add_argument("--"+k,type=Path,required=True)
@@ -133,10 +134,17 @@ def main():
             expect(page.locator("#replaySeed option")).to_have_count(3)
             page.locator("#replaySeed").select_option("57057");page.locator("#failureJump").click()
             expect(page.locator("#replayEvent")).to_contain_text("驶离道路")
+            historical_runs=[r for r in state["history"] if r["kind"]=="run" and r["status"]=="complete"]
+            scene_run=next(r for r in historical_runs if r["scene"]=="intersection_stress" and r["lineage"]=="202")
+            failed_export=check_replay_exports(page,workspace/scene_run["id"],57057)
+            require(failed_export["failure_step"] and failed_export["scene_geometry"],"archived failure export coverage")
             page.locator('[data-page-target="history"]').click()
             page.locator("#history .history-row").filter(has_text="R1 101 · 弯道跟踪").get_by_role("button",name="查看记录").click()
             expect(page.locator("#sceneNote")).to_contain_text("无道路/邻车几何",timeout=15000)
             expect(page.locator("#comparison")).to_be_hidden()
+            legacy_run=next(r for r in historical_runs if r["scene"]=="curve_tracking" and r["lineage"]=="101")
+            successful_export=check_replay_exports(page,workspace/legacy_run["id"],57002)
+            require(successful_export["success"] and not successful_export["scene_geometry"],"legacy successful export coverage")
             page.locator('[data-page-target="history"]').click()
             page.locator("#history .history-row").filter(has_text="算法对比 202").get_by_role("button",name="查看记录").click()
             expect(page.locator("#comparison")).to_be_visible()
@@ -152,6 +160,7 @@ def main():
              "comparison_id":i,"comparison":data,"installed_package_entrypoint":True,"linux_install_and_launch":True,
              "real_doctor":True,"four_actual_methods":True,"all_download_hashes_verified":True,"old_and_new_history":True,
              "failure_jump":True,"desktop_mobile_browser":True,"javascript_errors":errors,
+             "episode_jsonl_exports":[successful_export,failed_export],
              "training":False,"reserved_access":False,"native_windows_real_simulation":False,"human_user_trial":False,
              "scope":"Automated Ubuntu installed-package integration, not user-machine validation"})
         print(json.dumps({"episodes":data["total_episodes"],"world_steps":data["world_steps"],"arms":rows_for_table(data)},ensure_ascii=False,indent=2))
