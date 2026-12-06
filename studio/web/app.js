@@ -67,13 +67,11 @@ function history(){
 }
 function openRecord(record){
  if(!record)return;
- if(selected!==record.id){
-  selected=record.id;
-  displayedDetail="";
-  R1Replay.clear();R1Live.clear();
-  $("experimentProvenance").hidden=true;
-  $("viewEmpty").hidden=isRun(record.kind);
- }
+ selected=record.id;
+ displayedDetail="";
+ R1Replay.clear();R1Live.clear();
+ $("experimentProvenance").hidden=true;
+ $("viewEmpty").hidden=isRun(record.kind);
  msg("");
  setPage(record.kind==="run"&&["running","complete"].includes(record.status)?"live":"results");
  refresh();
