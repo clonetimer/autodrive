@@ -8,7 +8,7 @@ from __future__ import annotations
 import json,math
 from pathlib import Path
 from contract import require,read,write,sha,verify_any_report,SOURCE_COMMIT,SOURCE_TREE
-from live import LIVE_FILE,LIVE_MAP_FILE,LIVE_SCHEMA,MAX_TRAIL
+from live import LIVE_FILE,LIVE_SCHEMA,MAX_TRAIL,live_map_filename
 from lane_change_diagnostics import diagnose_neighbors,diagnose_lane_topology,diagnose_lane_change_candidates,build_lane_change_observation_v5
 from lane_change_policy import decide_lane_change
 
@@ -254,22 +254,26 @@ class SceneRecorder:
     def __init__(self,world,folder,req):
         self.world=world;self.folder=Path(folder);self.req=req;self.episodes=[];self.current=None
         self.run_id=self.folder.name
+        self.live_map_file=None;self.live_map_sha256=None
     def __getattr__(self,name):return getattr(self.world,name)
     def publish_live(self,frame,final=False):
         trail=self.current["frames"][-MAX_TRAIL:]
         live={"schema":LIVE_SCHEMA,"run_id":self.run_id,"source_commit":SOURCE_COMMIT,"source_tree":SOURCE_TREE,
               "backend":"metadrive","status":"complete" if final else "running",
               "episode_seed":self.current["seed"],"step":frame["step"],"time":frame["time"],
-              "map_file":LIVE_MAP_FILE,"latest":frame,"trail":trail,
+              "map_file":self.live_map_file,"map_sha256":self.live_map_sha256,"latest":frame,"trail":trail,
               "events":{k:frame.get(k,False) for k in ("collision","out_of_road","success","terminated","truncated")}}
         write(self.folder/LIVE_FILE,live)
     def reset(self,*,seed=None,options=None):
         require(seed in self.req["profile"]["seeds"] and seed not in [e["seed"] for e in self.episodes],"unexpected recorder seed")
         result=self.world.reset(seed=seed,options=options)
-        self.current={"seed":seed,"map":capture_map(self.world),"frames":[]};self.episodes.append(self.current)
-        stale=self.folder/LIVE_FILE
-        if stale.exists() and not stale.is_symlink():stale.unlink()
-        write(self.folder/LIVE_MAP_FILE,self.current["map"])
+        episode_map=capture_map(self.world)
+        self.live_map_file=live_map_filename(seed)
+        map_path=self.folder/self.live_map_file
+        # Keep earlier maps addressable while an HTTP reader holds an older frame.
+        write(map_path,episode_map)
+        self.live_map_sha256=sha(map_path)
+        self.current={"seed":seed,"map":episode_map,"frames":[]};self.episodes.append(self.current)
         return result
     def step(self,actions):
         result=self.world.step(actions)
