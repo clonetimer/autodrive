@@ -75,7 +75,7 @@ function openRecord(record){
   $("viewEmpty").hidden=isRun(record.kind);
  }
  msg("");
- setPage(isRun(record.kind)&&["running","complete"].includes(record.status)?"live":"results");
+ setPage(record.kind==="run"&&["running","complete"].includes(record.status)?"live":"results");
  refresh();
 }
 function renderProvenance(d){
