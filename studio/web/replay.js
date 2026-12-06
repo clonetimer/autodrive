@@ -292,7 +292,7 @@ const R1Replay = (() => {
             if (node.textContent !== readings[i]) node.textContent = readings[i];
         });
   const gapRoot=$("laneGapDiagnostics"),gapValues=$("laneGapValues");gapValues.replaceChildren();
-  const proxy=f.neighbor_geometry,topology=f.lane_topology,candidates=f.lane_change_candidates;
+  const proxy=frame.neighbor_geometry,topology=frame.lane_topology,candidates=frame.lane_change_candidates;
   gapRoot.hidden=!proxy&&topology?.status!=="available"&&candidates?.status!=="measured";
   if(proxy){
    for(const [side,label] of [["left","左侧区域"],["right","右侧区域"]]){
@@ -309,7 +309,7 @@ const R1Replay = (() => {
      const rear=document.createElement("span");
      rear.textContent="原生车道后车："+fmt(laneData?.rear);
      card.append(rear);
-     const observation=f.lane_change_observation_v5;
+     const observation=frame.lane_change_observation_v5;
      if(observation?.status==="measured"){
       const gain=document.createElement("span");
       const value=observation[side]?.front_speed_gain_vs_current_mps;
