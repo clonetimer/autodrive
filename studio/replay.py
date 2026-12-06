@@ -61,7 +61,9 @@ def build_replay(folder):
             for f,s in zip(e["frames"],g["frames"]):
                 f["ego"]=s["ego"];f["traffic"]=s["traffic"];f["route"]=s["route"]
                 if "neighbor_geometry" in s:f["neighbor_geometry"]=s["neighbor_geometry"]
-                for key in ("lane_index","lane_count","lane_width_m","lane_offset_m","road_offset_m"):
+                for key in ("lane_index","lane_count","lane_width_m","lane_offset_m","road_offset_m",
+                            "lane_topology","lane_change_candidates","lane_change_observation_v5",
+                            "lane_change_decision_lc2"):
                     if key in s:f[key]=s[key]
         result.update(schema="r1_studio_scene_replay_v2",map_geometry_available=True,
                       other_vehicle_geometry_available=True,scene_summary=summary)
