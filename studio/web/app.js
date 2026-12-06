@@ -1,5 +1,5 @@
 const $=id=>document.getElementById(id);
-let state=null,selected=null,busy=false,refreshing=false,renderedComparisonId=null,trajectoryRequest=0;
+let state=null,selected=null,busy=false,refreshing=false,refreshPending=false,renderedComparisonId=null,trajectoryRequest=0;
 let displayedHistory="",displayedDetail="";
 const isRun=kind=>kind==="run"||kind==="custom-run";
 const labels={running:"运行中",complete:"已完成",failed:"失败",cancelled:"已停止"};
@@ -158,13 +158,13 @@ function detail(d){
  for(const n of d.downloads){if(!names[n])continue;const a=node("a",names[n]);a.href="/download/"+d.id+"/"+n;a.download=n;downloads.append(a);}
 }
 async function refresh(){
- if(refreshing)return;refreshing=true;
+ if(refreshing){refreshPending=true;return;}refreshing=true;
  try{const next=await api("/api/state");const first=!state;state=next;if(first)init(state);controls();history();
  if(!selected)selected=state.active||state.history[0]?.id||null;
  const selectedId=selected;
  if(selectedId){const current=await api("/api/run/"+selectedId);if(selected===selectedId)detail(current);}
  else $("viewEmpty").hidden=false;
- }catch(e){msg(e.message);}finally{refreshing=false;}
+ }catch(e){msg(e.message);}finally{refreshing=false;if(refreshPending){refreshPending=false;queueMicrotask(()=>refresh());}}
 }
 async function submit(path,body){if(busy||!state)return;busy=true;msg("");controls();try{const r=await api(path,body);if(r.id){selected=r.id;if((path==="/api/run"||path==="/api/run-custom")){R1Live.start(r.id);setPage("live");}else if(path==="/api/compare"){setPage("results");}}}catch(e){msg(e.message);}finally{busy=false;await refresh();}}
 $("doctor").onclick=()=>submit("/api/doctor",{});
