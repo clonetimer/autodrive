@@ -19,7 +19,7 @@ def main():
             page.locator('[data-page-target="history"]').click()
             row=page.locator("#history .history-row").filter(has_text=rec["run_id"])
             row.wait_for(state="visible",timeout=30000)
-            row.get_by_role("button",name="查看记录").click()
+            row.get_by_role("button",name="查看记录",exact=True).click()
             page.locator("#sceneView").wait_for(state="visible");page.wait_for_function("document.querySelector('#replaySeed').options.length===3")
             data=page.request.get(url+"/api/replay/"+rec["run_id"]).json()
             require(data["map_geometry_available"] and data["scene_summary"]==rec["scene_summary"],"browser scene receipt mismatch")
@@ -30,9 +30,17 @@ def main():
             page.locator("#replaySlider").evaluate("(e,i)=>{e.value=String(i);e.dispatchEvent(new Event('input'));}",index)
             require(page.locator("#egoCanvas").get_attribute("data-actor-count")==str(len(frame["traffic"])),"actor display mismatch")
             require(page.locator("#egoCanvas").get_attribute("data-map-features")==str(len(ep["map"]["features"])),"map display mismatch")
-            require(page.locator("#egoCanvas").evaluate("(c)=>c.getContext('2d').getImageData(0,0,c.width,c.height).data.some((v,i)=>i%4===0&&v===86)"),"no road pixels")
+            canvas=page.locator("#egoCanvas")
+            require(canvas.evaluate("""c => {
+                const pixels=c.getContext('2d').getImageData(0,0,c.width,c.height).data;
+                const color=Number.parseInt(R1Road.palette.lane.slice(1),16);
+                return pixels.some((red,i) => i%4===0 && red===(color>>16)
+                    && pixels[i+1]===((color>>8)&255) && pixels[i+2]===(color&255));
+            }"""),"no road lane pixels")
             page.screenshot(path=str(a.output/"scene_follow_desktop.png"),full_page=True)
+            follow=canvas.evaluate("(c)=>c.toDataURL()")
             page.locator("#cameraMode").select_option("overview")
+            require(canvas.evaluate("(c)=>c.toDataURL()")!=follow,"overview did not redraw the archived map")
             page.screenshot(path=str(a.output/"scene_overview_desktop.png"),full_page=True)
             page.locator("#replaySlider").evaluate("(e)=>{e.value='0';e.dispatchEvent(new Event('input'));}")
             page.locator("#replayPlay").click();page.wait_for_timeout(450);page.locator("#replayPlay").click()
