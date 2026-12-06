@@ -4,6 +4,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright,expect
 from comparison import *
 from replay_export_acceptance import check_replay_exports
+from replay_export_acceptance import check_replay_exports
 def main():
     p=argparse.ArgumentParser()
     for k in ("application","history","output"):p.add_argument("--"+k,type=Path,required=True)
@@ -24,7 +25,67 @@ def main():
             require(post("/api/doctor",{},"wrong").status==400,"unauthorized write")
             page.locator("#doctor").click()
             expect(page.locator("#ready")).to_contain_text("环境自检通过",timeout=180000)
+            expect(page.locator("#customSpeed")).to_be_visible()
+            expect(page.locator("#customDensity")).to_be_visible()
+            expect(page.locator("#customSteps")).to_be_visible()
+            expect(page.locator("#customEpisodes")).to_be_visible()
+            expect(page.locator("#customSeed")).to_be_visible()
+            page.locator("#customPreset").select_option("low-density")
+            expect(page.locator("#customSpeed")).to_have_value("12")
+            expect(page.locator("#customDensity")).to_have_value("0.05")
+            expect(page.locator("#customEpisodes")).to_have_value("3")
+            page.locator("#customPreset").select_option("stress")
+            expect(page.locator("#customDensity")).to_have_value("0.35")
+            expect(page.locator("#customEpisodes")).to_have_value("5")
             require(post("/api/compare",{"lineage":"202","scene":"sota_final"}).status==400,"reserved access")
+            page.locator('[data-page-target="workspace"]').click()
+            expect(page.locator("#lineage")).to_be_visible(timeout=15000)
+            expect(page.locator("#lineage option")).to_have_count(3)
+            page.locator("#lineage").select_option("202");page.locator("#scene").select_option("intersection_stress")
+            page.locator("#customSpeed").fill("7.5");page.locator("#customDensity").fill("0.12")
+            page.locator("#customSteps").fill("100");page.locator("#customEpisodes").select_option("1")
+            page.locator("#customSeed").fill("58000");page.locator("#customRun").click()
+            page.locator('[data-page-target="results"]').click()
+            expect(page.locator("#resultContext")).to_contain_text("自定义探索实验",timeout=30000)
+            expect(page.locator("#status")).to_contain_text("已完成",timeout=300000)
+            state=page.request.get(url+"/api/state").json()
+            custom_record=next(r for r in state["history"] if r["kind"]=="custom-run")
+            custom_detail=page.request.get(url+"/api/run/"+custom_record["id"]).json()
+            custom_req=custom_detail["request"]
+            require(custom_req["evaluation_class"]=="exploratory_noncanonical","custom run was not marked noncanonical")
+            require(custom_req["parameters"]=={"traffic_density":0.12,"target_speed":7.5,"max_steps":100,"seed_start":58000,"episode_count":1},
+                    "custom parameters were not persisted exactly")
+            require(custom_detail["scene_summary"]["lane_diagnostics"][0]["recorded_lane_index_frames"]>0,
+                    "lane position diagnostics missing from custom run")
+            require(custom_detail["scene_summary"]["adjacent_gap_diagnostics"][0]["sides"]["left"]["frames"]>0,
+                    "adjacent-lane gap/TTC evidence missing from custom run")
+            lc2=custom_detail["scene_summary"]["lane_change_decision_lc2_diagnostics"][0]
+            require(lc2["execution"]=="not_executed" and
+                    sum(lc2["action_counts"].values())==lc2["frames"],
+                    "LC-2 reference decision receipt is incomplete or claims execution")
+            expect(page.locator("#laneDiagnostics")).to_be_visible()
+            expect(page.locator("#laneDiagnosticsBody")).to_contain_text("最小前/后间隙")
+            page.locator('[data-page-target="history"]').click()
+            custom_row=page.locator("#history .history-row").filter(has_text=custom_record["id"])
+            custom_row.wait_for(state="visible",timeout=30000)
+            require("探索实验" in custom_row.inner_text(),"history row does not distinguish custom exploratory run")
+            custom_row.get_by_role("button",name="查看记录").click()
+            expect(page.locator("#sceneView")).to_be_visible(timeout=15000)
+            expect(page.locator("#replaySeed option")).to_have_count(1)
+            page.locator("#replaySeed").select_option("58000")
+            expect(page.locator("#laneGapDiagnostics")).to_be_visible()
+            expect(page.locator("#laneGapValues .lane-gap-card")).to_have_count(2)
+            expect(page.locator("#replayEvent")).to_contain_text("LC-2参考")
+            expect(page.locator("#replayEvent")).to_contain_text("不执行")
+            custom_provenance=page.locator("#experimentProvenance").inner_text()
+            require("exploratory_noncanonical" in custom_provenance and "7.5" in custom_provenance and "0.12" in custom_provenance and "100" in custom_provenance,
+                    "custom replay provenance lost its exploratory label or resolved parameters")
+            require(post("/api/run-custom",{"lineage":"202","scene":"intersection_stress","traffic_density":0.8,
+                    "target_speed":7.5,"max_steps":100,"seed_start":58000,"episode_count":1}).status==400,
+                    "custom parameter bounds were bypassed")
+            page.locator('[data-page-target="workspace"]').click()
+            expect(page.locator("#lineage")).to_be_visible(timeout=15000)
+            expect(page.locator("#lineage option")).to_have_count(3)
             page.locator("#lineage").select_option("202");page.locator("#scene").select_option("intersection_stress")
             page.locator("#compare").click()
             expect(page.locator("#resultContext")).to_contain_text("四种算法对比",timeout=30000)
@@ -78,10 +139,17 @@ def main():
             scene_run=next(r for r in historical_runs if r["scene"]=="intersection_stress" and r["lineage"]=="202")
             failed_export=check_replay_exports(page,workspace/scene_run["id"],57057)
             require(failed_export["failure_step"] and failed_export["scene_geometry"],"archived failure export coverage")
+            historical_runs=[r for r in state["history"] if r["kind"]=="run" and r["status"]=="complete"]
+            scene_run=next(r for r in historical_runs if r["scene"]=="intersection_stress" and r["lineage"]=="202")
+            failed_export=check_replay_exports(page,workspace/scene_run["id"],57057)
+            require(failed_export["failure_step"] and failed_export["scene_geometry"],"archived failure export coverage")
             page.locator('[data-page-target="history"]').click()
             page.locator("#history .history-row").filter(has_text="R1 101 · 弯道跟踪").get_by_role("button",name="查看记录").click()
             expect(page.locator("#sceneNote")).to_contain_text("无道路/邻车几何",timeout=15000)
             expect(page.locator("#comparison")).to_be_hidden()
+            legacy_run=next(r for r in historical_runs if r["scene"]=="curve_tracking" and r["lineage"]=="101")
+            successful_export=check_replay_exports(page,workspace/legacy_run["id"],57002)
+            require(successful_export["success"] and not successful_export["scene_geometry"],"legacy successful export coverage")
             legacy_run=next(r for r in historical_runs if r["scene"]=="curve_tracking" and r["lineage"]=="101")
             successful_export=check_replay_exports(page,workspace/legacy_run["id"],57002)
             require(successful_export["success"] and not successful_export["scene_geometry"],"legacy successful export coverage")
@@ -100,6 +168,7 @@ def main():
              "comparison_id":i,"comparison":data,"installed_package_entrypoint":True,"linux_install_and_launch":True,
              "real_doctor":True,"four_actual_methods":True,"all_download_hashes_verified":True,"old_and_new_history":True,
              "failure_jump":True,"desktop_mobile_browser":True,"javascript_errors":errors,
+             "episode_jsonl_exports":[successful_export,failed_export],
              "episode_jsonl_exports":[successful_export,failed_export],
              "training":False,"reserved_access":False,"native_windows_real_simulation":False,"human_user_trial":False,
              "scope":"Automated Ubuntu installed-package integration, not user-machine validation"})
