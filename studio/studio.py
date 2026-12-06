@@ -132,7 +132,7 @@ def serve(app,port,open_browser):
         def do_GET(self):
             try:
                 require(self.host_ok(),"仅允许本地访问。");p=urllib.parse.urlsplit(self.path).path
-                assets={"/":("index.html","text/html"),"/app.js":("app.js","text/javascript"),"/style.css":("style.css","text/css"),"/replay.js":("replay.js","text/javascript"),"/live.js":("live.js","text/javascript")}
+                assets={"/":("index.html","text/html"),"/app.js":("app.js","text/javascript"),"/style.css":("style.css","text/css"),"/road.js":("road.js","text/javascript"),"/replay.js":("replay.js","text/javascript"),"/live.js":("live.js","text/javascript")}
                 if p in assets:
                     n,t=assets[p];self.send_bytes((ROOT/"web"/n).read_bytes(),t+"; charset=utf-8");return
                 if p=="/api/state":
