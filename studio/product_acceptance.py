@@ -69,6 +69,11 @@ def main():
             custom_row=page.locator("#history .history-row").filter(has_text=custom_record["id"])
             custom_row.wait_for(state="visible",timeout=30000)
             require("探索实验" in custom_row.inner_text(),"history row does not distinguish custom exploratory run")
+            replay_api=page.request.get(url+"/api/replay/"+custom_record["id"])
+            require(replay_api.status==200,"custom replay API failed: "+replay_api.text()[:1200])
+            replay_payload=replay_api.json()
+            require(replay_payload.get("map_geometry_available") is True,
+                    "custom replay API omitted verified scene geometry: "+str({k:replay_payload.get(k) for k in ("schema","map_geometry_available","scene_summary")}))
             custom_row.get_by_role("button",name="查看记录").click()
             expect(page.locator("#sceneView")).to_be_visible(timeout=15000)
             expect(page.locator("#replaySeed option")).to_have_count(1)
