@@ -88,6 +88,16 @@ class LC3Tests(unittest.TestCase):
         c=LC3Maneuver();c.update(obs("change_left"));r=c.update(obs(gap=False));self.assertEqual(r["state"],"keep");self.assertEqual(r["reason"],"target_gap_screen_failed")
     def test_timeout_enters_return(self):
         c=LC3Maneuver(LC3Config(max_duration_s=.15));c.update(obs("change_left"));r=c.update(obs(),.1);r=c.update(obs(),.1);self.assertEqual(r["state"],"return");self.assertEqual(r["reason"],"maneuver_timeout")
+    def test_return_rejects_tracking_for_non_origin_lane(self):
+        c=LC3Maneuver(LC3Config(max_duration_s=.15,completion_stable_frames=2))
+        c.update(obs("change_left"))
+        c.update(obs(),.1)
+        c.update(obs(),.1)
+        wrong=obs(lane="L1")
+        wrong["target_lane"]["lane_id"]="R1"
+        r=c.update(wrong,.1)
+        self.assertEqual(r["state"],"keep")
+        self.assertEqual(r["reason"],"origin_lane_tracking_unavailable")
     def test_return_requires_stable_origin_lane(self):
         c=LC3Maneuver(LC3Config(max_duration_s=.15,completion_stable_frames=2))
         c.update(obs("change_left"))
