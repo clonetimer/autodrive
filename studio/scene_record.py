@@ -11,7 +11,7 @@ from contract import require,read,write,sha,verify_any_report,SOURCE_COMMIT,SOUR
 from live import LIVE_FILE,LIVE_SCHEMA,MAX_TRAIL,live_map_filename
 from lane_change_diagnostics import diagnose_neighbors,diagnose_lane_topology,diagnose_lane_change_candidates,build_lane_change_observation_v5,lane_tracking_error
 from lane_change_policy import decide_lane_change
-from lane_change_controller import LC3Maneuver,adapt_v5_for_lc3
+from lane_change_controller import LC3Maneuver,adapt_v5_for_lc3,select_lc3_tracking_reference
 
 SCENE_FILE="scene_record.json"
 SCENE_MARKER="scene.complete.json"
@@ -344,21 +344,16 @@ class SceneRecorder:
         frame=capture_frame(self.world,result[4]["agent0"],actions["agent0"],result[2]["agent0"],result[3]["agent0"],self.req["profile"]["speed"])
         tactical=frame.get("lane_change_observation_v5",{})
         decision=frame.get("lane_change_decision_lc2",{})
-        action=decision.get("action","keep")
-        tracking_key=action.removeprefix("change_") if action in ("change_left","change_right") else "current"
         tracking_records=frame.get("lane_tracking_errors") or {}
-        # During RETURN, track the recorded origin lane rather than the current
-        # lane. The origin must still be one of the measured adjacent references.
-        if self.lc3.state=="return" and self.lc3.origin_lane_id is not None:
-            origin=self.lc3.origin_lane_id
-            matching=[side for side in ("left","right")
-                      if (tracking_records.get(side) or {}).get("lane_id")==origin]
-            if len(matching)==1:
-                tracking_key=matching[0]
-                decision={"schema":"r1_lane_change_decision_lc2_v1",
-                          "action":"change_"+tracking_key,"execution":"not_executed",
-                          "reason_codes":["lc3_return_to_recorded_origin_lane"]}
-        tracking=tracking_records.get(tracking_key,{})
+        tracking_key,tracking_decision=select_lc3_tracking_reference(
+            self.lc3.state,self.lc3.target_lane_id,self.lc3.origin_lane_id,
+            (tactical.get("ego") or {}).get("lane_id"),tracking_records)
+        if tracking_key is None:
+            tracking={}
+            decision=tracking_decision
+        else:
+            tracking=tracking_records.get(tracking_key,{})
+            decision=tracking_decision
         if tactical.get("status")=="measured":
             adapted=adapt_v5_for_lc3(tactical,decision,tracking)
         else:
