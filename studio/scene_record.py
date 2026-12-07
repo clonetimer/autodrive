@@ -202,6 +202,41 @@ def check_frame(f,t):
                 and isinstance(receipt.get("transitions"),list)
                 and isinstance(receipt.get("limitations"),list),
                 "invalid LC-3 offline candidate receipt")
+def summarize_lc3_maneuvers(frames):
+    """Build event-level offline maneuver summaries from one-shot frame transitions."""
+    events=[];active=None
+    for frame in frames:
+        receipt=frame.get("lane_change_lc3_candidate") or {}
+        for transition in receipt.get("transitions",[]):
+            target=transition.get("to");reason=transition.get("reason")
+            if target in ("change_left","change_right"):
+                if active is not None:
+                    active["outcome"]="superseded_or_interrupted"
+                    active["end_time_s"]=frame.get("time")
+                    events.append(active)
+                active={"direction":"left" if target=="change_left" else "right",
+                        "start_time_s":frame.get("time"),"end_time_s":None,
+                        "target_lane_id":transition.get("target_lane_id"),
+                        "outcome":"in_progress","completion_reason":None}
+            elif target=="return" and active is not None:
+                active["return_started_time_s"]=frame.get("time")
+                active["completion_reason"]=reason
+            elif target=="keep" and active is not None:
+                active["end_time_s"]=frame.get("time")
+                active["completion_reason"]=reason
+                active["outcome"]=("completed" if reason=="target_lane_stable_completion"
+                                   else "returned" if reason=="returned_to_origin_lane"
+                                   else "aborted")
+                if number(active["start_time_s"]) and number(active["end_time_s"]):
+                    active["duration_s"]=max(0.0,active["end_time_s"]-active["start_time_s"])
+                events.append(active);active=None
+    if active is not None:
+        events.append(active)
+    counts={key:sum(e["outcome"]==key for e in events)
+            for key in ("completed","returned","aborted","in_progress","superseded_or_interrupted")}
+    return {"events":events,"counts":counts,
+            "interpretation":"event-level summaries of offline LC-3 candidate state transitions; not executed maneuvers or safety certification"}
+
 def validate_scene(data,req,telemetry):
     require(data["schema"]==SCHEMA and data["source_commit"]==SOURCE_COMMIT
         and data["request"]==req and data["backend"]=="metadrive" and data["training"] is False
@@ -263,12 +298,15 @@ def validate_scene(data,req,telemetry):
             states=("keep","change_left","change_right","return")
             state_counts={state:sum(f["lane_change_lc3_candidate"]["state"]==state for f in lc3_frames) for state in states}
             transitions=[tr for f in lc3_frames for tr in f["lane_change_lc3_candidate"]["transitions"]]
+            maneuver_summary=summarize_lc3_maneuvers(g)
             lc3_diagnostics.append({"seed":s,"frames":len(lc3_frames),"state_counts":state_counts,
                 "transition_count":len(transitions),
                 "transition_reasons":[tr.get("reason") for tr in transitions],
                 "candidate_steering_frames":sum(number(f["lane_change_lc3_candidate"].get("steering_candidate")) for f in lc3_frames),
+                "maneuver_events":maneuver_summary["events"],
+                "maneuver_outcome_counts":maneuver_summary["counts"],
                 "actuator_execution":"not_executed",
-                "interpretation":"offline LC-3 candidate receipts; no vehicle control was issued"})
+                "interpretation":maneuver_summary["interpretation"]})
         gap_frames=[f for f in g if "neighbor_geometry" in f]
         if gap_frames:
             sides={}
