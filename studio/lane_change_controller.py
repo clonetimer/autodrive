@@ -137,3 +137,56 @@ class LC3Maneuver:
                                "steering sign and gains require simulator-specific calibration",
                                "gap/TTC screening is not a safety guarantee",
                                "no swept-path or lateral-acceleration safety proof"]}
+
+
+def adapt_v5_for_lc3(observation, decision, tracking):
+    """Join recorded v5 tactical data with measured native-lane tracking errors.
+
+    tracking must be produced by the simulator adapter for the selected target
+    lane; this function never guesses lateral/heading errors from lane indices.
+    """
+    if not isinstance(observation,dict) or observation.get("schema")!="r1_lane_change_observation_v5":
+        raise ValueError("expected r1_lane_change_observation_v5")
+    if not isinstance(decision,dict) or decision.get("schema")!="r1_lane_change_decision_lc2_v1":
+        raise ValueError("expected r1_lane_change_decision_lc2_v1")
+    if not isinstance(tracking,dict):
+        raise ValueError("measured target-lane tracking is required")
+    ego=observation.get("ego") or {}
+    current_id=ego.get("lane_id")
+    action=decision.get("action","keep")
+    if action not in ("keep","change_left","change_right"):
+        action="keep"
+    side=action.removeprefix("change_") if action!="keep" else None
+    candidate=(observation.get(side) or {}) if side else {}
+    if observation.get("status")!="measured":
+        return {"schema":"r1_lane_change_observation_v5","status":"unavailable",
+                "reason":"base lane-change observation unavailable"}
+    if side and candidate.get("availability")!="candidate":
+        action="keep";side=None;candidate={}
+    target_id=tracking.get("lane_id") if side else current_id
+    lat=tracking.get("lateral_error_m")
+    hdg=tracking.get("heading_error_rad")
+    measured=(tracking.get("status")=="measured" and
+              type(lat) in (int,float) and math.isfinite(lat) and
+              type(hdg) in (int,float) and math.isfinite(hdg))
+    target={"availability":"candidate" if side and measured else "none",
+            "lane_id":target_id,
+            "route_compatible":candidate.get("route_compatible") is True,
+            "gap_acceptable":bool(candidate.get("front_gap_m") is None or candidate.get("front_gap_m",0)>=15.0)
+                and bool(candidate.get("rear_gap_m") is None or candidate.get("rear_gap_m",0)>=15.0)
+                and bool(candidate.get("front_ttc_s") is None or candidate.get("front_ttc_s",0)>=2.5)
+                and bool(candidate.get("rear_ttc_s") is None or candidate.get("rear_ttc_s",0)>=4.0)}
+    if not measured:
+        target["availability"]="unavailable"
+    return {"schema":"r1_lane_change_observation_v5","status":"measured",
+            "current_lane":{"lane_id":current_id},
+            "lc2_reference":{"action":action},
+            "left":observation.get("left") or {},
+            "right":observation.get("right") or {},
+            "target_lane":target,
+            "target_lateral_error_m":float(lat) if measured else None,
+            "target_heading_error_rad":float(hdg) if measured else None,
+            "tracking_source":tracking.get("source","native_meta_drive_lane_local_coordinates"),
+            "limitations":["LC-3 output remains offline candidate only",
+                           "gap thresholds are experiment screening values, not safety limits",
+                           "tracking errors must come from the actual native target lane"]}
