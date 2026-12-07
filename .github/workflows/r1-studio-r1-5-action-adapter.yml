@@ -4,6 +4,8 @@ on:
     paths:
       - 'studio/lane_change_action_adapter.py'
       - 'studio/test_lane_change_action_adapter.py'
+      - 'studio/lane_change_calibration.py'
+      - 'studio/test_lane_change_calibration.py'
       - '.github/workflows/r1-studio-r1-5-action-adapter.yml'
   push:
     branches:
@@ -23,3 +25,5 @@ jobs:
           python-version: '3.11'
       - name: Run isolated action adapter contract tests
         run: python -m unittest discover -s studio -p 'test_lane_change_action_adapter.py' -v
+      - name: Run steering calibration logic tests (no simulator execution)
+        run: python -m unittest discover -s studio -p 'test_lane_change_calibration.py' -v
