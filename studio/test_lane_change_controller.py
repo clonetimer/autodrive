@@ -96,6 +96,13 @@ class LC3TrackingReferenceTests(unittest.TestCase):
         self.assertEqual(decision["action"],"keep")
 
 class LC3Tests(unittest.TestCase):
+    def test_transition_receipt_is_emitted_once_not_repeated_each_frame(self):
+        c=LC3Maneuver()
+        first=c.update(obs("change_left"))
+        second=c.update(obs("keep"))
+        self.assertEqual(len(first["transitions"]),1)
+        self.assertEqual(first["transitions"][0]["to"],"change_left")
+        self.assertEqual(second["transitions"],[])
     def test_keep_when_no_reference_change(self):
         c=LC3Maneuver();r=c.update(obs());self.assertEqual(r["state"],"keep");self.assertEqual(r["actuator_execution"],"not_executed")
     def test_select_left_and_emit_bounded_candidate_only(self):
