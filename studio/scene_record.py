@@ -191,6 +191,17 @@ def check_frame(f,t):
                      else isinstance(decision.get("selected_lane_id"),list) and len(decision["selected_lane_id"])==3)
                 and decision.get("execution")=="not_executed",
                 "invalid LC-2 reference decision")
+    if "lane_change_lc3_candidate" in f:
+        receipt=f["lane_change_lc3_candidate"]
+        require(isinstance(receipt,dict)
+                and receipt.get("schema")=="r1_lane_change_lc3_candidate_v1"
+                and receipt.get("state") in ("keep","change_left","change_right","return")
+                and receipt.get("actuator_execution")=="not_executed"
+                and (receipt.get("steering_candidate") is None or
+                     (number(receipt.get("steering_candidate")) and abs(receipt["steering_candidate"])<=0.35))
+                and isinstance(receipt.get("transitions"),list)
+                and isinstance(receipt.get("limitations"),list),
+                "invalid LC-3 offline candidate receipt")
 def validate_scene(data,req,telemetry):
     require(data["schema"]==SCHEMA and data["source_commit"]==SOURCE_COMMIT
         and data["request"]==req and data["backend"]=="metadrive" and data["training"] is False
@@ -202,7 +213,7 @@ def validate_scene(data,req,telemetry):
     for t in telemetry:
         require(t["seed"] in grouped and t["agent"]=="agent0","unknown telemetry actor")
         grouped[t["seed"]].append(t)
-    frames=actor_frames=max_actors=0;maps=[];lane_diagnostics=[];gap_diagnostics=[];topology_diagnostics=[];candidate_diagnostics=[];candidate_v5=[];decision_lc2=[]
+    frames=actor_frames=max_actors=0;maps=[];lane_diagnostics=[];gap_diagnostics=[];topology_diagnostics=[];candidate_diagnostics=[];candidate_v5=[];decision_lc2=[];lc3_diagnostics=[]
     for e in episodes:
         s=e["seed"];m=check_map(e["map"]);g=e["frames"];ts=grouped[s]
         require(len(g)==len(ts)>0,"scene frames missing")
@@ -247,6 +258,17 @@ def validate_scene(data,req,telemetry):
                     for action in ("keep","change_left","change_right")}
             decision_lc2.append({"seed":s,"frames":len(decision_frames),"action_counts":counts,
                 "execution":"not_executed","interpretation":"offline reference decisions over recorded observations; not actual maneuvers"})
+        lc3_frames=[f for f in g if f.get("lane_change_lc3_candidate",{}).get("schema")=="r1_lane_change_lc3_candidate_v1"]
+        if lc3_frames:
+            states=("keep","change_left","change_right","return")
+            state_counts={state:sum(f["lane_change_lc3_candidate"]["state"]==state for f in lc3_frames) for state in states}
+            transitions=[tr for f in lc3_frames for tr in f["lane_change_lc3_candidate"]["transitions"]]
+            lc3_diagnostics.append({"seed":s,"frames":len(lc3_frames),"state_counts":state_counts,
+                "transition_count":len(transitions),
+                "transition_reasons":[tr.get("reason") for tr in transitions],
+                "candidate_steering_frames":sum(number(f["lane_change_lc3_candidate"].get("steering_candidate")) for f in lc3_frames),
+                "actuator_execution":"not_executed",
+                "interpretation":"offline LC-3 candidate receipts; no vehicle control was issued"})
         gap_frames=[f for f in g if "neighbor_geometry" in f]
         if gap_frames:
             sides={}
@@ -276,6 +298,7 @@ def validate_scene(data,req,telemetry):
     if candidate_diagnostics:summary["lane_change_candidate_diagnostics"]=candidate_diagnostics
     if candidate_v5:summary["lane_change_observation_v5_diagnostics"]=candidate_v5
     if decision_lc2:summary["lane_change_decision_lc2_diagnostics"]=decision_lc2
+    if lc3_diagnostics:summary["lane_change_lc3_candidate_diagnostics"]=lc3_diagnostics
     return summary
 def load_scene(folder,req):
     folder=Path(folder)
