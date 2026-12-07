@@ -1,0 +1,462 @@
+{
+  "schema": "autodrive.r1.stage_closeout.v1",
+  "date_jst": "2026-11-30",
+  "stage": "exploratory_candidate_improvement",
+  "decision": "STOP_CURRENT_EXPLORATION_RETAIN_FROZEN_R1_V42",
+  "engineering_evidence": "complete_for_current_exploratory_scope",
+  "scientific_performance_gate": "not_passed",
+  "main_frozen": {
+    "commit": "e748d0ec1622905d765404a30bbb39a9f171cb61",
+    "tree": "f8c7b543b7d69004f1122320e7aa7524387814ae"
+  },
+  "incumbent": {
+    "model": "R1 mixed300 v4.2",
+    "promoted": false,
+    "component_hashes": {
+      "101": {
+        "base": "850444afba94419a6554ec0a211318f36672f88cc5be5b523c0df8a27666128d",
+        "curve": "d181eda144b0c0831b6887a5ff2f42f09b0e10bb99acc12805a99282c09b8bf0",
+        "gpl": "4b1db33b831b4840c9f5ce7e63adc1915da08568b12698de67112aa8e7985422"
+      },
+      "202": {
+        "base": "300ece1c618faf4807314969454fc729dacd2c30e150e2a4055a74a9542ef6df",
+        "curve": "6d778c6414efae34fe6442a2bd351a24f7ee4e33721e0e9f994c1058741d7e2f",
+        "gpl": "74ebb6157f89f4467745587429e3e4d75351b158108139677274df90accf1555"
+      },
+      "303": {
+        "base": "85ea04e7d59678deec597eb7221f53063953d2acb5441b6b19971f57c1081204",
+        "curve": "e026475886450b3a409646873907c6b9beff9017e50ee44e027711000baa8c35",
+        "gpl": "58862f526b5bf94f034abbe50bc1a383704e30bc19a379ef495fdf43ee4f7c39"
+      }
+    }
+  },
+  "validation": {
+    "run": 46147803653,
+    "unique_scenarios": 180,
+    "paired_rollouts": 1080,
+    "standard": {
+      "n": 300,
+      "success_r1": 287,
+      "success_c0": 274,
+      "threshold": 0.98
+    },
+    "interaction": {
+      "n": 240,
+      "success_r1": 200,
+      "success_c0": 179,
+      "success_threshold": 0.85,
+      "catastrophic_r1": 36,
+      "catastrophic_c0": 50,
+      "catastrophic_threshold": 0.05
+    },
+    "absolute_gate_pass": false,
+    "release_accessed": false
+  },
+  "final_reserves": {
+    "r1_validation": {
+      "start": 53000,
+      "end": 53179,
+      "consumed": true,
+      "fit_allowed": false
+    },
+    "r1_release": {
+      "start": 54000,
+      "end": 54314,
+      "consumed": false
+    },
+    "sota_final": {
+      "start": 65000,
+      "end": 65599,
+      "consumed": false,
+      "planned_rollouts": 45000,
+      "planned_jobs": 225,
+      "independent_authorization_required": true,
+      "authorized": false,
+      "plan_sha256": "34fcef859fdd4b4f05979251dfc793eb595a385f915d20e8c28cb04e5640e0c3"
+    }
+  },
+  "offline_steering": {
+    "artifact_sha256": "eaf4f9e1eedde238ba01ed1739e8139c04cc18fda75c643d9c366da4daff9225",
+    "summary_sha256": "b4016df29c1454f57edab4f8f3f27c99da18c932f180388c1a6b6eafcb3152dc",
+    "raw_zip_verified_this_closeout": true,
+    "minimum_relative_gain": 0.05,
+    "all_lineages_pass": false,
+    "lineages": [
+      {
+        "id": 101,
+        "mae_frozen": 0.1704133004,
+        "mae_control": 0.1703679115,
+        "mae_treatment": 0.1628446579,
+        "pass": false
+      },
+      {
+        "id": 202,
+        "mae_frozen": 0.1842757165,
+        "mae_control": 0.1842266619,
+        "mae_treatment": 0.1721275598,
+        "pass": true
+      },
+      {
+        "id": 303,
+        "mae_frozen": 0.1785474569,
+        "mae_control": 0.1788392812,
+        "mae_treatment": 0.1683396101,
+        "pass": true
+      }
+    ],
+    "closed_loop_evaluated": false,
+    "gpl_rebound": false
+  },
+  "research_prs": [
+    {
+      "number": 28,
+      "title": "R1 P2: frozen development failure atlas (read-only evidence)",
+      "head": "c78c24c89afc3e79cf735b78221a286a31863afc",
+      "head_branch": "feat/r1-development-failure-atlas",
+      "base_branch": "main",
+      "observed_state": "open_draft",
+      "disposition": "preserve_atlas",
+      "merge_candidate_code": false
+    },
+    {
+      "number": 29,
+      "title": "R1 P2: audit persistent development failures across 60/300 budgets",
+      "head": "a80a5494a372c8ce2ba33cb60908c9ab9b324098",
+      "head_branch": "feat/r1-scale-failure-recurrence",
+      "base_branch": "main",
+      "observed_state": "open_draft",
+      "disposition": "preserve_recurrence",
+      "merge_candidate_code": false
+    },
+    {
+      "number": 30,
+      "title": "R1 P2: paired base/curve/full-R1 failure attribution replay",
+      "head": "1f2978ce58df6c1fc3edea770a58bd3556e26227",
+      "head_branch": "feat/r1-failure-attribution-replay",
+      "base_branch": "main",
+      "observed_state": "open_draft",
+      "disposition": "preserve_component_ablation",
+      "merge_candidate_code": false
+    },
+    {
+      "number": 31,
+      "title": "R1 core: rebuild instrumented full pipeline and diagnose inherited failures",
+      "head": "89508133fb61d2fffab27f27161405ebdd23be67",
+      "head_branch": "feat/r1-full-pipeline-and-failure-atlas",
+      "base_branch": "main",
+      "observed_state": "open_draft",
+      "disposition": "defer_unexecuted_instrumented_pipeline",
+      "merge_candidate_code": false
+    },
+    {
+      "number": 33,
+      "title": "R1 P3: directional GPL calibration audit and treatment protocol",
+      "head": "bef00f756164e714725afcc4cf6cf54741f1c85d",
+      "head_branch": "feat/r1-gpl-directional-calibration-audit",
+      "base_branch": "main",
+      "observed_state": "open_draft",
+      "disposition": "preserve_calibration",
+      "merge_candidate_code": false
+    },
+    {
+      "number": 34,
+      "title": "R1 v4.3 candidate: direction-aware GPL authority gate",
+      "head": "e12914bb1885b4ccff5efaa668216e6317e35711",
+      "head_branch": "feat/r1-gpl-v43-directional-brake-tail",
+      "base_branch": "feat/r1-gpl-directional-calibration-audit",
+      "observed_state": "open_draft",
+      "disposition": "reserve_brake_tail_and_combined_not_promoted",
+      "merge_candidate_code": false
+    },
+    {
+      "number": 38,
+      "title": "R1 P3: matched common-objective continuation control",
+      "head": "dfd941d29d2165c95e4e2125b6283f5afdd0eadb",
+      "head_branch": "feat/r1-gpl-continuation-control",
+      "base_branch": "feat/r1-gpl-v43-directional-brake-tail",
+      "observed_state": "open_draft",
+      "disposition": "preserve_matched_control",
+      "merge_candidate_code": false
+    },
+    {
+      "number": 40,
+      "title": "R1: attribute intersection progress and lateral errors with shadow teacher diagnostics",
+      "head": "d4ec9417abc565344ccb9d1545d2032012f3ef52",
+      "head_branch": "feat/r1-intersection-shadow-attribution",
+      "base_branch": "feat/r1-gpl-continuation-control",
+      "observed_state": "open_draft",
+      "disposition": "blocked_strict_replay",
+      "merge_candidate_code": false
+    },
+    {
+      "number": 41,
+      "title": "R1: isolate raw intersection reproducibility limits with archived repeats",
+      "head": "2c75755f10501874165a6036ef5620cf30cf0044",
+      "head_branch": "feat/r1-intersection-reproducibility",
+      "base_branch": "feat/r1-intersection-shadow-attribution",
+      "observed_state": "open_draft",
+      "disposition": "preserve_raw_reproducibility_limit",
+      "merge_candidate_code": false
+    },
+    {
+      "number": 43,
+      "title": "R1: audit low-speed recovery support in original training data",
+      "head": "b4b278be831defe85c660d0bff85680c21cece7c",
+      "head_branch": "feat/r1-progress-training-support-audit",
+      "base_branch": "feat/r1-intersection-reproducibility",
+      "observed_state": "open_draft",
+      "disposition": "preserve_support_audit",
+      "merge_candidate_code": false
+    },
+    {
+      "number": 44,
+      "title": "R1: training-only learner-state intersection progress label pilot",
+      "head": "9ebe5e83dd3d88d2a8dd73da9d364aa40e0cc13e",
+      "head_branch": "feat/r1-progress-training-label-pilot",
+      "base_branch": "feat/r1-progress-training-support-audit",
+      "observed_state": "open_draft",
+      "disposition": "stop_label_route",
+      "merge_candidate_code": false
+    },
+    {
+      "number": 45,
+      "title": "R1: label-quality audit of blocked restart supervision",
+      "head": "4cb1322873091ac6284e732eb128c4ad03b2ef0e",
+      "head_branch": "feat/r1-progress-label-quality",
+      "base_branch": "feat/r1-progress-training-label-pilot",
+      "observed_state": "open_draft",
+      "disposition": "preserve_negative_label_audit",
+      "merge_candidate_code": false
+    },
+    {
+      "number": 46,
+      "title": "R1: dense intersection conflict-label feasibility pilot with full-scene geometry",
+      "head": "6867453e63ee9a301b7f65d343fa73c84abaceb7",
+      "head_branch": "feat/r1-progress-conflict-label-pilot",
+      "base_branch": "feat/r1-progress-label-quality",
+      "observed_state": "open_draft",
+      "disposition": "preserve_failed_aggregate_original_run",
+      "merge_candidate_code": false
+    },
+    {
+      "number": 50,
+      "title": "R1: accept original dense label archives without repeating collection",
+      "head": "83497fca72401338783660e0bc1db237c51702e9",
+      "head_branch": "feat/r1-progress-conflict-archive-acceptance",
+      "base_branch": "feat/r1-progress-conflict-label-pilot",
+      "observed_state": "open_draft",
+      "disposition": "preserve_read_only_archive_acceptance",
+      "merge_candidate_code": false
+    },
+    {
+      "number": 51,
+      "title": "R1: paired training-state progress intervention after failed IDM label support",
+      "head": "5da8e9ff929fa84d1e7346a8ed0951f289c87acb",
+      "head_branch": "feat/r1-progress-paired-intervention",
+      "base_branch": "feat/r1-progress-conflict-archive-acceptance",
+      "observed_state": "open_draft",
+      "disposition": "preserve_short_intervention",
+      "merge_candidate_code": false
+    },
+    {
+      "number": 52,
+      "title": "R1: controlled synthetic crossing fixtures for wait vs progress diagnostics",
+      "head": "79b9c58918924159f6fd264da79b1bc31f1f2844",
+      "head_branch": "feat/r1-controlled-crossing-fixtures",
+      "base_branch": "feat/r1-progress-paired-intervention",
+      "observed_state": "open_draft",
+      "disposition": "preserve_synthetic_mechanism_test",
+      "merge_candidate_code": false
+    },
+    {
+      "number": 53,
+      "title": "R1: outcome-based progress preference data for conditional recovery",
+      "head": "33397e08afd1adcce30e3125d68dc2c27cb36e34",
+      "head_branch": "feat/r1-progress-preference-data",
+      "base_branch": "feat/r1-controlled-crossing-fixtures",
+      "observed_state": "open_draft",
+      "disposition": "stop_archive_preference_route",
+      "merge_candidate_code": false
+    },
+    {
+      "number": 54,
+      "title": "R1: live randomized recovery option and gated offline reward learning",
+      "head": "004d1bad27cc8aa22887e52f8b4a3030a8a01686",
+      "head_branch": "feat/r1-live-recovery-bandit",
+      "base_branch": "feat/r1-progress-preference-data",
+      "observed_state": "open_draft",
+      "disposition": "stop_live_recovery_route",
+      "merge_candidate_code": false
+    },
+    {
+      "number": 55,
+      "title": "R1: matched offline intersection steering head-only feasibility",
+      "head": "8889a45e0bba325f34d662ecafa3e73e4aaa478e",
+      "head_branch": "feat/r1-intersection-steering-head-study",
+      "base_branch": "feat/r1-live-recovery-bandit",
+      "observed_state": "open_draft",
+      "disposition": "reserve_offline_steering_no_closed_loop",
+      "merge_candidate_code": false
+    }
+  ],
+  "evidence": [
+    {
+      "run": 46147803653,
+      "artifact": 15265060750,
+      "sha256": "4bba0bfaca8487f936c7a57aea1fb2718a35d6aa70d5b49752fa986d1745be13",
+      "purpose": "frozen original validation: engineering PASS, absolute performance FAIL",
+      "url": "https://github.com/clonetimer/autodrive/actions/runs/46147803653/artifacts/15265060750"
+    },
+    {
+      "run": 46244448471,
+      "artifact": 15302889389,
+      "sha256": "62b669f64c07c30969921c10b27e973fcf04d847d2cf27c6bfd38f47fbade536",
+      "purpose": "development failure atlas",
+      "url": "https://github.com/clonetimer/autodrive/actions/runs/46244448471/artifacts/15302889389"
+    },
+    {
+      "run": 46246188786,
+      "artifact": 15304635025,
+      "sha256": "6d1e273936c7df0b4fd5ff3f7d366d5493165d92f44c49e6cabec4356d47c6d6",
+      "purpose": "scale recurrence",
+      "url": "https://github.com/clonetimer/autodrive/actions/runs/46246188786/artifacts/15304635025"
+    },
+    {
+      "run": 46246984416,
+      "artifact": 15304004751,
+      "sha256": "0f42dff1ddb6d6205be7d8e27ec8487c5873382b8558d29a2eb38cc6ecbaf2d2",
+      "purpose": "base/curve/full component attribution",
+      "url": "https://github.com/clonetimer/autodrive/actions/runs/46246984416/artifacts/15304004751"
+    },
+    {
+      "run": 46251588570,
+      "artifact": 15306530982,
+      "sha256": "75b5c66cbc4f802b666f1b1eaee74cfca6f41944e393d855085b16795bd680be",
+      "purpose": "GPL calibration",
+      "url": "https://github.com/clonetimer/autodrive/actions/runs/46251588570/artifacts/15306530982"
+    },
+    {
+      "run": 46270697128,
+      "artifact": 15313868803,
+      "sha256": "f3c28828935efa05b5f2bf1eab4915c9daf2633a5b69b0ca137e1d350844d00b",
+      "purpose": "P3 archival acceptance",
+      "url": "https://github.com/clonetimer/autodrive/actions/runs/46270697128/artifacts/15313868803"
+    },
+    {
+      "run": 46271314292,
+      "artifact": 15314696726,
+      "sha256": "334563c92a55c0d6ae8c170a30d09d5f1a73a61944ec0896a44451d3b06a0fc1",
+      "purpose": "P3 matched continuation comparison",
+      "url": "https://github.com/clonetimer/autodrive/actions/runs/46271314292/artifacts/15314696726"
+    },
+    {
+      "run": 46277086104,
+      "artifact": 15316416931,
+      "sha256": "55fa26004c53928483f1a9d8ae2d577835315bb1d6a51fcdcfd6a84dd77801fc",
+      "purpose": "shadow strict reproducibility failure",
+      "url": "https://github.com/clonetimer/autodrive/actions/runs/46277086104/artifacts/15316416931"
+    },
+    {
+      "run": 46277731790,
+      "artifact": 15317175527,
+      "sha256": "7b05ed3cf4b371e0e2e9ff8d78d467fa19f45e0fa74f34d492ea25bea0e5218d",
+      "purpose": "raw reproducibility audit",
+      "url": "https://github.com/clonetimer/autodrive/actions/runs/46277731790/artifacts/15317175527"
+    },
+    {
+      "run": 46280787865,
+      "artifact": 15317527798,
+      "sha256": "3bf41550703a2199d08eb51ad758de689094ab0a27fddedf38b1b77c6fcbc1e1",
+      "purpose": "training support audit",
+      "url": "https://github.com/clonetimer/autodrive/actions/runs/46280787865/artifacts/15317527798"
+    },
+    {
+      "run": 46281310102,
+      "artifact": 15318700474,
+      "sha256": "48ee385823cf509877089caa6fb87070977a0b42e7891f2ba73bee1f1d98fe4a",
+      "purpose": "IDM label pilot, no negative labels",
+      "url": "https://github.com/clonetimer/autodrive/actions/runs/46281310102/artifacts/15318700474"
+    },
+    {
+      "run": 46283050621,
+      "artifact": 15318249069,
+      "sha256": "81743797a793520b601cf7d3fd5a5bd4d7bb8fac111bf10d6379a32bfa83a865",
+      "purpose": "label quality audit",
+      "url": "https://github.com/clonetimer/autodrive/actions/runs/46283050621/artifacts/15318249069"
+    },
+    {
+      "run": 46334133731,
+      "artifact": 15338723336,
+      "sha256": "5256c9693f96509770821354ce6b8caa09dd9840e244c920baa208dd1f650ade",
+      "purpose": "original dense collection archive accepted",
+      "url": "https://github.com/clonetimer/autodrive/actions/runs/46334133731/artifacts/15338723336"
+    },
+    {
+      "run": 46334133653,
+      "artifact": 15339611531,
+      "sha256": "3e1b96f5f6492199f9b819df713f13b069cb020a1287f8e33ec92201e38a5544",
+      "purpose": "unintended duplicate, excluded from original result",
+      "url": "https://github.com/clonetimer/autodrive/actions/runs/46334133653/artifacts/15339611531"
+    },
+    {
+      "run": 46339214195,
+      "artifact": 15341860080,
+      "sha256": "c37b561dfbfb79d0e29f7ffc1265642193eb590e0bdb6af4c8bb6556f6048b3c",
+      "purpose": "short paired intervention",
+      "url": "https://github.com/clonetimer/autodrive/actions/runs/46339214195/artifacts/15341860080"
+    },
+    {
+      "run": 46345782022,
+      "artifact": 15343953841,
+      "sha256": "935092de24a12d72b3d1a7692f304c20a7871d7e0210d5474f586e1d40a132ce",
+      "purpose": "controlled crossing diagnostic",
+      "url": "https://github.com/clonetimer/autodrive/actions/runs/46345782022/artifacts/15343953841"
+    },
+    {
+      "run": 46349151756,
+      "artifact": 15345264069,
+      "sha256": "3de0a6468ad7f13b551a607ba4fbbacf0c7adc8a18607faf575ae9e83fd6d678",
+      "purpose": "outcome preferences, admission failed",
+      "url": "https://github.com/clonetimer/autodrive/actions/runs/46349151756/artifacts/15345264069"
+    },
+    {
+      "run": 46352943465,
+      "artifact": 15347017989,
+      "sha256": "d7ca2504a29650f80d2d5f4f3bf53be86051afc48a76abd497305a6bb7b8e99d",
+      "purpose": "live recovery, all feasibility gates failed",
+      "url": "https://github.com/clonetimer/autodrive/actions/runs/46352943465/artifacts/15347017989"
+    },
+    {
+      "run": 46354528157,
+      "artifact": 15348145640,
+      "sha256": "eaf4f9e1eedde238ba01ed1739e8139c04cc18fda75c643d9c366da4daff9225",
+      "purpose": "offline steering head, 2/3 lineage gates, aggregate FAIL",
+      "url": "https://github.com/clonetimer/autodrive/actions/runs/46354528157/artifacts/15348145640"
+    },
+    {
+      "run": 46312026482,
+      "artifact": 15330377253,
+      "sha256": "0851460850b3993ad65109a19ebe13c32180afe5ead6b04adb7822c1cb65c1b2",
+      "purpose": "sealed final plan only, not authorization",
+      "url": "https://github.com/clonetimer/autodrive/actions/runs/46312026482/artifacts/15330377253"
+    },
+    {
+      "run": 46312026489,
+      "artifact": 15329997936,
+      "sha256": "eee3bad7bfd15f1a2c676746dbdd51c0d107a228cdac4f646cbc0d08807b2931",
+      "purpose": "sealed worker development smoke",
+      "url": "https://github.com/clonetimer/autodrive/actions/runs/46312026489/artifacts/15329997936"
+    }
+  ],
+  "verification_scope": "Latest #55 ZIP locally SHA-256 verified. Historical records refer to CI/archive checks and artifact metadata; not a new byte download of every historical artifact. Sealed plan evidence not execution authorization.",
+  "retention": "Export original evidence archives and hashes before GitHub artifact expiration; ledger alone is not a permanent copy.",
+  "actions": {
+    "new_simulation": false,
+    "new_training": false,
+    "new_teacher_calls": false,
+    "new_reserved_data_access": false,
+    "new_candidate_promotion": false,
+    "merge_main": false,
+    "close_existing_prs": false
+  }
+}
