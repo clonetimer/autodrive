@@ -73,7 +73,7 @@ function openRecord(record){
  $("experimentProvenance").hidden=true;
  $("viewEmpty").hidden=isRun(record.kind);
  msg("");
- setPage(record.kind==="run"&&["running","complete"].includes(record.status)?"live":"results");
+ setPage(isRun(record.kind)&&["running","complete"].includes(record.status)?"live":"results");
  refresh();
 }
 function renderProvenance(d){
@@ -119,7 +119,7 @@ function detail(d){
  $("log").textContent=d.log_tail||"暂无日志";
  if(signature===displayedDetail)return;
  displayedDetail=signature;
- $("experimentProvenance").open=document.body.dataset.page==="results";
+ $("experimentProvenance").open=document.body.dataset.page==="results"||(d.kind==="custom-run"&&d.status==="complete");
  renderProvenance(d);
  $("status").textContent=labels[d.status]||d.status;
  const req=d.request?.request||d.request||{};
