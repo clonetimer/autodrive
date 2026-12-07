@@ -65,7 +65,7 @@ function history(){
  const b=node("button","查看记录");b.onclick=()=>openRecord(state.history.find(record=>record.id===r.id)||r);
  row.append(b);root.append(row);}
 }
-function openRecord(record){
+async function openRecord(record){
  if(!record)return;
  selected=record.id;
  displayedDetail="";
@@ -74,7 +74,10 @@ function openRecord(record){
  $("viewEmpty").hidden=isRun(record.kind);
  msg("");
  setPage(isRun(record.kind)&&["running","complete"].includes(record.status)?"live":"results");
- refresh();
+ try{
+  const current=await api("/api/run/"+record.id);
+  if(selected===record.id)detail(current);
+ }catch(e){msg(e.message);}
 }
 function renderProvenance(d){
  const panel=$("experimentProvenance"),root=$("provenanceFields");root.replaceChildren();
