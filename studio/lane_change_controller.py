@@ -164,6 +164,9 @@ def adapt_v5_for_lc3(observation, decision, tracking):
     if side and candidate.get("availability")!="candidate":
         action="keep";side=None;candidate={}
     target_id=tracking.get("lane_id") if side else current_id
+    if side and target_id!=candidate.get("lane_id"):
+        return {"schema":"r1_lane_change_observation_v5","status":"unavailable",
+                "reason":"measured tracking lane id does not match selected adjacent candidate"}
     lat=tracking.get("lateral_error_m")
     hdg=tracking.get("heading_error_rad")
     measured=(tracking.get("status")=="measured" and
