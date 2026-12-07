@@ -169,13 +169,14 @@ def adapt_v5_for_lc3(observation, decision, tracking):
     measured=(tracking.get("status")=="measured" and
               type(lat) in (int,float) and math.isfinite(lat) and
               type(hdg) in (int,float) and math.isfinite(hdg))
+    gap_fields=("front_gap_m","rear_gap_m","front_ttc_s","rear_ttc_s")
+    gap_limits={"front_gap_m":15.0,"rear_gap_m":15.0,"front_ttc_s":2.5,"rear_ttc_s":4.0}
+    gap_measured=all(type(candidate.get(k)) in (int,float) and math.isfinite(candidate[k]) for k in gap_fields)
+    gap_ok=gap_measured and all(candidate[k]>=gap_limits[k] for k in gap_fields)
     target={"availability":"candidate" if side and measured else "none",
             "lane_id":target_id,
             "route_compatible":candidate.get("route_compatible") is True,
-            "gap_acceptable":bool(candidate.get("front_gap_m") is None or candidate.get("front_gap_m",0)>=15.0)
-                and bool(candidate.get("rear_gap_m") is None or candidate.get("rear_gap_m",0)>=15.0)
-                and bool(candidate.get("front_ttc_s") is None or candidate.get("front_ttc_s",0)>=2.5)
-                and bool(candidate.get("rear_ttc_s") is None or candidate.get("rear_ttc_s",0)>=4.0)}
+            "gap_acceptable":gap_ok,"gap_measurements_complete":gap_measured}
     if not measured:
         target["availability"]="unavailable"
     return {"schema":"r1_lane_change_observation_v5","status":"measured",
