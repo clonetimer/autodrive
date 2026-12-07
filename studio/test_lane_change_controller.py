@@ -1,0 +1,29 @@
+import unittest
+from lane_change_controller import LC3Maneuver,LC3Config
+
+def obs(action="keep",lane="L0",target=None,available=True,gap=True,lat=0.,hdg=0.):
+    return {"schema":"r1_lane_change_observation_v5","status":"measured",
+            "current_lane":{"lane_id":lane},
+            "lc2_reference":{"action":action},
+            "left":{"availability":"candidate","route_compatible":available,"lane_id":"L1"},
+            "right":{"availability":"candidate","route_compatible":available,"lane_id":"R1"},
+            "target_lane":{"availability":"candidate" if available else "none",
+                           "route_compatible":available,"gap_acceptable":gap},
+            "target_lateral_error_m":lat,"target_heading_error_rad":hdg}
+
+class LC3Tests(unittest.TestCase):
+    def test_keep_when_no_reference_change(self):
+        c=LC3Maneuver();r=c.update(obs());self.assertEqual(r["state"],"keep");self.assertEqual(r["actuator_execution"],"not_executed")
+    def test_select_left_and_emit_bounded_candidate_only(self):
+        c=LC3Maneuver();r=c.update(obs("change_left"));self.assertEqual(r["state"],"change_left");self.assertLessEqual(abs(r["steering_candidate"]),.35);self.assertEqual(r["actuator_execution"],"not_executed")
+    def test_unavailable_target_aborts_to_keep(self):
+        c=LC3Maneuver();c.update(obs("change_left"));r=c.update(obs(lane="L0",available=False));self.assertEqual(r["state"],"keep");self.assertEqual(r["reason"],"target_lane_no_longer_available")
+    def test_gap_failure_aborts_to_keep(self):
+        c=LC3Maneuver();c.update(obs("change_left"));r=c.update(obs(gap=False));self.assertEqual(r["state"],"keep");self.assertEqual(r["reason"],"target_gap_screen_failed")
+    def test_timeout_enters_return(self):
+        c=LC3Maneuver(LC3Config(max_duration_s=.15));c.update(obs("change_left"));r=c.update(obs(),.1);r=c.update(obs(),.1);self.assertEqual(r["state"],"return");self.assertEqual(r["reason"],"maneuver_timeout")
+    def test_stable_target_lane_completes(self):
+        c=LC3Maneuver(LC3Config(completion_stable_frames=2));c.update(obs("change_left"));c.update(obs(lane="L1"));r=c.update(obs(lane="L1"));self.assertEqual(r["state"],"keep");self.assertEqual(r["reason"],"target_lane_stable_completion")
+    def test_bad_dt_rejected(self):
+        with self.assertRaises(ValueError):LC3Maneuver().update(obs(),2)
+if __name__=="__main__":unittest.main()
