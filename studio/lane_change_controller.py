@@ -57,16 +57,17 @@ class LC3Maneuver:
     def _transition(self,state,reason,lane_id=None):
         if state not in STATES:raise ValueError("unknown LC-3 state")
         previous=self.state
+        previous_target=self.target_lane_id
+        transition_target=lane_id if lane_id is not None else previous_target
         self.state=state;self.reason=reason;self.stable_frames=0;self.elapsed_s=0.
         if state in ("change_left","change_right"):
-            self.origin_lane_id=self.origin_lane_id
             self.target_lane_id=lane_id
         elif state=="return":
             self.target_lane_id=self.origin_lane_id
         elif state=="keep":
             self.target_lane_id=None
         self.transitions.append({"from":previous,"to":state,"reason":reason,
-                                 "target_lane_id":self.target_lane_id})
+                                 "target_lane_id":transition_target})
 
     def update(self,observation,dt=0.1):
         if not isinstance(observation,dict) or observation.get("schema")!="r1_lane_change_observation_v5":
