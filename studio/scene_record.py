@@ -100,18 +100,40 @@ def capture_frame(world,info,action,terminated,truncated,target_speed_mps):
                 "collision","out_of_road","success"):
         if key in info:result[key]=info[key]
     result["neighbor_geometry"]=diagnose_neighbors({**ego,"lane_offset_m":float(snapshot.lane_offset)},traffic,float(snapshot.lane_width))
-    native_traffic=[v for v in snapshot.vehicles if v.active and v.id!=snapshot.ego.id]
-    result["lane_topology"]=diagnose_lane_topology(snapshot.ego,native_traffic)
-    result["lane_change_candidates"]=diagnose_lane_change_candidates(snapshot.ego,native_traffic)
-    result["lane_change_observation_v5"]=build_lane_change_observation_v5(snapshot.ego,native_traffic,target_speed_mps)
-    result["lane_change_decision_lc2"]=decide_lane_change(result["lane_change_observation_v5"])
-    ref_lanes=list(getattr(getattr(snapshot.ego,"navigation",None),"current_ref_lanes",[]) or [])
-    try: current_index=ref_lanes.index(snapshot.ego.lane)
-    except ValueError: current_index=-1
-    result["lane_tracking_errors"]={
-        "current":lane_tracking_error(snapshot.ego,snapshot.ego.lane),
-        "left":lane_tracking_error(snapshot.ego,ref_lanes[current_index-1] if current_index>0 else None),
-        "right":lane_tracking_error(snapshot.ego,ref_lanes[current_index+1] if 0<=current_index<len(ref_lanes)-1 else None)}
+    # Snapshot Vehicle records are serialization DTOs and do not expose the
+    # native MetaDrive lane/navigation API. Resolve live engine objects explicitly.
+    engine=getattr(world.env,"engine",None)
+    native_ego=engine.get_object("agent0") if engine is not None and hasattr(engine,"get_object") else None
+    native_objects=engine.get_objects() if engine is not None and hasattr(engine,"get_objects") else {}
+    if isinstance(native_objects,dict):
+        native_traffic=[v for key,v in native_objects.items()
+                        if str(key)!="agent0" and getattr(v,"active",False)
+                        and hasattr(v,"navigation") and hasattr(v,"position")]
+    else:
+        native_traffic=[]
+    if native_ego is not None and hasattr(native_ego,"lane"):
+        result["lane_topology"]=diagnose_lane_topology(native_ego,native_traffic)
+        result["lane_change_candidates"]=diagnose_lane_change_candidates(native_ego,native_traffic)
+        result["lane_change_observation_v5"]=build_lane_change_observation_v5(native_ego,native_traffic,target_speed_mps)
+        result["lane_change_decision_lc2"]=decide_lane_change(result["lane_change_observation_v5"])
+        ref_lanes=list(getattr(getattr(native_ego,"navigation",None),"current_ref_lanes",[]) or [])
+        try: current_index=ref_lanes.index(native_ego.lane)
+        except ValueError: current_index=-1
+        result["lane_tracking_errors"]={
+            "current":lane_tracking_error(native_ego,native_ego.lane),
+            "left":lane_tracking_error(native_ego,ref_lanes[current_index-1] if current_index>0 else None),
+            "right":lane_tracking_error(native_ego,ref_lanes[current_index+1] if 0<=current_index<len(ref_lanes)-1 else None)}
+    else:
+        result["lane_topology"]={"schema":"r1_native_lane_topology_v1","status":"unavailable",
+                                 "reason":"native MetaDrive agent object unavailable"}
+        result["lane_change_candidates"]={"schema":"r1_lane_change_candidate_kinematics_v1","status":"unavailable",
+                                          "reason":"native MetaDrive agent object unavailable"}
+        result["lane_change_observation_v5"]={"schema":"r1_lane_change_observation_v5","status":"unavailable",
+                                              "reason":"native MetaDrive agent object unavailable"}
+        result["lane_change_decision_lc2"]={"schema":"r1_lane_change_decision_lc2_v1",
+                                            "action":"keep","selected_lane_id":None,
+                                            "execution":"not_executed","reason":"observation_unavailable"}
+        result["lane_tracking_errors"]={"status":"unavailable","reason":"native MetaDrive agent object unavailable"}
     result["terminated"]=bool(terminated);result["truncated"]=bool(truncated)
     check_frame(result,info);return result
 def check_frame(f,t):
