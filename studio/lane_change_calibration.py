@@ -30,7 +30,7 @@ def infer_steering_sign(positive_action_lateral_delta_m,negative_action_lateral_
         return {"status":"inconclusive","steering_sign":None,"reason":"probe_asymmetry_exceeds_limit","magnitude_ratio":ratio}
     # Positive action moves lateral coordinate negative => action sign is
     # opposite to desired positive lane-local correction, so adapter multiplier=-1.
-    sign=-1 if pos<0 else 1
+    sign=-1 if pos>0 else 1
     return {"status":"calibrated","steering_sign":sign,"positive_action_delta_m":pos,
             "negative_action_delta_m":neg,"magnitude_ratio":ratio,
             "method":"paired_same-seed_reset_lane-local_lateral_displacement"}
