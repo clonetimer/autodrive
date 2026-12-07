@@ -9,7 +9,7 @@ import json,math
 from pathlib import Path
 from contract import require,read,write,sha,verify_any_report,SOURCE_COMMIT,SOURCE_TREE
 from live import LIVE_FILE,LIVE_SCHEMA,MAX_TRAIL,live_map_filename
-from lane_change_diagnostics import diagnose_neighbors,diagnose_lane_topology,diagnose_lane_change_candidates,build_lane_change_observation_v5
+from lane_change_diagnostics import diagnose_neighbors,diagnose_lane_topology,diagnose_lane_change_candidates,build_lane_change_observation_v5,lane_tracking_error
 from lane_change_policy import decide_lane_change
 
 SCENE_FILE="scene_record.json"
@@ -105,6 +105,13 @@ def capture_frame(world,info,action,terminated,truncated,target_speed_mps):
     result["lane_change_candidates"]=diagnose_lane_change_candidates(snapshot.ego,native_traffic)
     result["lane_change_observation_v5"]=build_lane_change_observation_v5(snapshot.ego,native_traffic,target_speed_mps)
     result["lane_change_decision_lc2"]=decide_lane_change(result["lane_change_observation_v5"])
+    ref_lanes=list(getattr(getattr(snapshot.ego,"navigation",None),"current_ref_lanes",[]) or [])
+    try: current_index=ref_lanes.index(snapshot.ego.lane)
+    except ValueError: current_index=-1
+    result["lane_tracking_errors"]={
+        "current":lane_tracking_error(snapshot.ego,snapshot.ego.lane),
+        "left":lane_tracking_error(snapshot.ego,ref_lanes[current_index-1] if current_index>0 else None),
+        "right":lane_tracking_error(snapshot.ego,ref_lanes[current_index+1] if 0<=current_index<len(ref_lanes)-1 else None)}
     result["terminated"]=bool(terminated);result["truncated"]=bool(truncated)
     check_frame(result,info);return result
 def check_frame(f,t):
