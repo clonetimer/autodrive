@@ -71,6 +71,20 @@ class LC3TrackingReferenceTests(unittest.TestCase):
         key,decision=select_lc3_tracking_reference("change_left","L1","L0","L0",records)
         self.assertEqual(key,"left")
         self.assertEqual(decision["action"],"change_left")
+    def test_active_target_is_tracked_as_current_after_lane_transition(self):
+        records={"current":{"lane_id":"L1"},"left":{"lane_id":"L0"},"right":{"lane_id":"R1"}}
+        key,decision=select_lc3_tracking_reference("change_left","L1","L0","L1",records)
+        self.assertEqual(key,"current")
+        self.assertEqual(decision["action"],"keep")
+    def test_current_lane_tracking_can_complete_active_target(self):
+        v5={"schema":"r1_lane_change_observation_v5","status":"measured",
+            "ego":{"lane_id":"L1"},"left":{"availability":"candidate","lane_id":"L0"},
+            "right":{"availability":"candidate","lane_id":"R1"}}
+        decision={"schema":"r1_lane_change_decision_lc2_v1","action":"keep"}
+        tracking={"status":"measured","lane_id":"L1","lateral_error_m":0.05,"heading_error_rad":0.01}
+        out=adapt_v5_for_lc3(v5,decision,tracking,active_target_lane_id="L1")
+        self.assertEqual(out["target_lane"]["availability"],"candidate")
+        self.assertTrue(out["target_lane"]["gap_acceptable"])
     def test_return_tracks_recorded_origin_lane(self):
         records={"current":{"lane_id":"L1"},"left":{"lane_id":"L0"},"right":{"lane_id":"R1"}}
         key,decision=select_lc3_tracking_reference("return","L1","L0","L1",records)
