@@ -5,11 +5,11 @@ class SteeringCalibrationTests(unittest.TestCase):
     def test_positive_steering_positive_lateral_coordinate(self):
         result=infer_steering_sign(.22,-.20)
         self.assertEqual(result["status"],"calibrated")
-        self.assertEqual(result["steering_sign"],1)
+        self.assertEqual(result["steering_sign"],-1)
     def test_positive_steering_negative_lateral_coordinate(self):
         result=infer_steering_sign(-.21,.19)
         self.assertEqual(result["status"],"calibrated")
-        self.assertEqual(result["steering_sign"],-1)
+        self.assertEqual(result["steering_sign"],1)
     def test_small_response_is_inconclusive(self):
         self.assertEqual(infer_steering_sign(.01,-.02)["status"],"inconclusive")
     def test_same_direction_probes_are_inconclusive(self):
