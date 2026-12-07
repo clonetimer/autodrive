@@ -1,5 +1,6 @@
 import unittest
 from lane_change_controller import LC3Maneuver,LC3Config,adapt_v5_for_lc3,select_lc3_tracking_reference
+from lane_change_diagnostics import lane_tracking_error
 
 def obs(action="keep",lane="L0",target=None,available=True,gap=True,lat=0.,hdg=0.):
     return {"schema":"r1_lane_change_observation_v5","status":"measured",
@@ -10,6 +11,32 @@ def obs(action="keep",lane="L0",target=None,available=True,gap=True,lat=0.,hdg=0
             "target_lane":{"availability":"candidate" if available else "none",
                            "lane_id":lane,"route_compatible":available,"gap_acceptable":gap},
             "target_lateral_error_m":lat,"target_heading_error_rad":hdg}
+
+class FakeLane:
+    index=("road","section","lane")
+    def __init__(self,lateral=0.4,heading=0.0):self.lateral=lateral;self.heading=heading
+    def local_coordinates(self,position):return (12.0,self.lateral)
+    def heading_theta_at(self,longitudinal):return self.heading
+
+class FakeEgo:
+    position=(1.0,2.0)
+    def __init__(self,heading=0.1):self.heading_theta=heading
+
+class NativeLaneTrackingTests(unittest.TestCase):
+    def test_signed_lateral_and_heading_errors_use_target_lane_frame(self):
+        result=lane_tracking_error(FakeEgo(0.1),FakeLane(0.4,0.0))
+        self.assertEqual(result["status"],"measured")
+        self.assertEqual(result["lane_id"],["road","section","lane"])
+        self.assertAlmostEqual(result["lateral_error_m"],0.4)
+        self.assertAlmostEqual(result["heading_error_rad"],0.1)
+    def test_heading_error_wraps_across_pi(self):
+        import math
+        result=lane_tracking_error(FakeEgo(-math.pi+0.02),FakeLane(0.0,math.pi-0.02))
+        self.assertAlmostEqual(result["heading_error_rad"],0.04,places=6)
+    def test_missing_target_lane_is_unavailable_not_zero_error(self):
+        result=lane_tracking_error(FakeEgo(),None)
+        self.assertEqual(result["status"],"unavailable")
+        self.assertNotIn("lateral_error_m",result)
 
 class LC3AdapterTests(unittest.TestCase):
     def test_adapter_requires_measured_native_tracking(self):
