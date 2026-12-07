@@ -21,6 +21,18 @@ class LC3AdapterTests(unittest.TestCase):
         out=adapt_v5_for_lc3(v5,decision,{"status":"unavailable"})
         self.assertEqual(out["target_lane"]["availability"],"unavailable")
         self.assertIsNone(out["target_lateral_error_m"])
+    def test_adapter_returns_stable_unavailable_envelope_on_lane_id_mismatch(self):
+        v5={"schema":"r1_lane_change_observation_v5","status":"measured",
+            "ego":{"lane_id":["A","B","0"]},
+            "left":{"availability":"candidate","lane_id":["A","B","1"],"route_compatible":True,
+                    "front_gap_m":30.,"rear_gap_m":25.,"front_ttc_s":8.,"rear_ttc_s":7.}}
+        decision={"schema":"r1_lane_change_decision_lc2_v1","action":"change_left"}
+        tracking={"status":"measured","lane_id":["A","B","2"],"lateral_error_m":0.1,"heading_error_rad":0.0}
+        out=adapt_v5_for_lc3(v5,decision,tracking)
+        self.assertEqual(out["status"],"unavailable")
+        self.assertEqual(out["target_lane"]["availability"],"unavailable")
+        self.assertFalse(out["target_lane"]["gap_acceptable"])
+        self.assertIsNone(out["target_lateral_error_m"])
     def test_adapter_preserves_measured_tracking_and_screening(self):
         v5={"schema":"r1_lane_change_observation_v5","status":"measured",
             "ego":{"lane_id":["A","B","0"]},
