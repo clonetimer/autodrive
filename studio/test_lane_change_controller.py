@@ -175,6 +175,13 @@ class LC3Tests(unittest.TestCase):
         r=c.update(obs(lane="L0",lat=0.0),.1)
         self.assertEqual(r["state"],"keep")
         self.assertEqual(r["reason"],"returned_to_origin_lane")
+    def test_completion_transition_preserves_target_lane_id(self):
+        c=LC3Maneuver(LC3Config(completion_stable_frames=1))
+        c.update(obs("change_left"))
+        r=c.update(obs(lane="L1"))
+        self.assertEqual(r["state"],"keep")
+        self.assertEqual(r["transitions"][0]["reason"],"target_lane_stable_completion")
+        self.assertEqual(r["transitions"][0]["target_lane_id"],"L1")
     def test_stable_target_lane_completes(self):
         c=LC3Maneuver(LC3Config(completion_stable_frames=2));c.update(obs("change_left"));c.update(obs(lane="L1"));r=c.update(obs(lane="L1"));self.assertEqual(r["state"],"keep");self.assertEqual(r["reason"],"target_lane_stable_completion")
     def test_bad_dt_rejected(self):
