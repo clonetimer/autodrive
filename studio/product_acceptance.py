@@ -93,7 +93,7 @@ def main():
             expect(page.locator("#lineage option")).to_have_count(3)
             page.locator("#lineage").select_option("202");page.locator("#scene").select_option("intersection_stress")
             page.locator("#compare").click()
-            expect(page.locator("#resultContext")).to_contain_text("四种算法对比",timeout=30000)
+            expect(page.locator("#resultContext")).to_contain_text("四种算法基准对比",timeout=30000)
             expect(page.locator("#comparison")).to_be_visible(timeout=1200000)
             expect(page.locator("#compareTable tbody tr")).to_have_count(4)
             expect(page.locator("#compareSeeds tbody tr")).to_have_count(3)
