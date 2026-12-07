@@ -29,11 +29,14 @@ def adapt_metadrive_action(model_action,lc3_receipt,*,enabled=False,steering_sig
                 "longitudinal_source":"original_model_action"}
     if not enabled:
         return base,provenance
-    if steering_sign not in (-1,1):
+    if type(steering_sign) is not int or steering_sign not in (-1,1):
         provenance["reason"]="steering_sign_not_calibrated"
         return base,provenance
     if not isinstance(lc3_receipt,dict) or lc3_receipt.get("schema")!="r1_lane_change_lc3_candidate_v1":
         provenance["reason"]="lc3_receipt_unavailable"
+        return base,provenance
+    if lc3_receipt.get("actuator_execution")!="not_executed":
+        provenance["reason"]="receipt_is_not_offline_candidate"
         return base,provenance
     state=lc3_receipt.get("state")
     candidate=lc3_receipt.get("steering_candidate")
