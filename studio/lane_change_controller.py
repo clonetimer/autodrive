@@ -114,8 +114,9 @@ class LC3Maneuver:
         heading=observation.get("target_heading_error_rad")
         steer=None
         if self.state in ("change_left","change_right","return") and self._finite(lateral) and self._finite(heading):
-            sign=1.0 if self.state=="change_left" else -1.0 if self.state=="change_right" else 1.0
-            raw=sign*(self.config.lateral_kp*float(lateral)+self.config.heading_kp*float(heading))
+            # Errors are signed in the simulator world frame. Do not apply a
+            # second left/right multiplier: it would invert right-lane tracking.
+            raw=self.config.lateral_kp*float(lateral)+self.config.heading_kp*float(heading)
             steer=max(-self.config.max_steering_candidate,min(self.config.max_steering_candidate,raw))
         return self.receipt(steer,{"lateral_error_m":lateral,"heading_error_rad":heading},False)
 
