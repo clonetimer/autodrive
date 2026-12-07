@@ -141,7 +141,7 @@ class LC3Maneuver:
                                "no swept-path or lateral-acceleration safety proof"]}
 
 
-def adapt_v5_for_lc3(observation, decision, tracking):
+def adapt_v5_for_lc3(observation, decision, tracking, active_target_lane_id=None):
     """Join recorded v5 tactical data with measured native-lane tracking errors.
 
     tracking must be produced by the simulator adapter for the selected target
@@ -174,6 +174,9 @@ def adapt_v5_for_lc3(observation, decision, tracking):
     if side and candidate.get("availability")!="candidate":
         action="keep";side=None;candidate={}
     target_id=tracking.get("lane_id") if side else current_id
+    active_target_is_current=(side is None and active_target_lane_id is not None
+                              and active_target_lane_id==current_id
+                              and tracking.get("lane_id")==current_id)
     if side and target_id!=candidate.get("lane_id"):
         return {"schema":"r1_lane_change_observation_v5","status":"unavailable",
                 "current_lane":{"lane_id":current_id},
@@ -194,10 +197,11 @@ def adapt_v5_for_lc3(observation, decision, tracking):
     gap_limits={"front_gap_m":15.0,"rear_gap_m":15.0,"front_ttc_s":2.5,"rear_ttc_s":4.0}
     gap_measured=all(type(candidate.get(k)) in (int,float) and math.isfinite(candidate[k]) for k in gap_fields)
     gap_ok=gap_measured and all(candidate[k]>=gap_limits[k] for k in gap_fields)
-    target={"availability":"candidate" if side and measured else "none",
+    target={"availability":"candidate" if (side and measured) or (active_target_is_current and measured) else "none",
             "lane_id":target_id,
-            "route_compatible":candidate.get("route_compatible") is True,
-            "gap_acceptable":gap_ok,"gap_measurements_complete":gap_measured}
+            "route_compatible":True if active_target_is_current else candidate.get("route_compatible") is True,
+            "gap_acceptable":True if active_target_is_current and measured else gap_ok,
+            "gap_measurements_complete":True if active_target_is_current and measured else gap_measured}
     if not measured:
         target["availability"]="unavailable"
     return {"schema":"r1_lane_change_observation_v5","status":"measured",
@@ -215,16 +219,22 @@ def adapt_v5_for_lc3(observation, decision, tracking):
 
 
 def select_lc3_tracking_reference(state, target_lane_id, origin_lane_id, current_lane_id, tracking_records):
-    """Select the lane frame that matches the active LC-3 maneuver, never LC-2's
-    latest independent suggestion. Returns (tracking_key, reference_decision).
+    """Select the active LC-3 target reference, including when it becomes ego's
+    current lane. Never replace an active maneuver with fresh LC-2 advice.
     """
     if state=="keep":
         return "current", {"schema":"r1_lane_change_decision_lc2_v1","action":"keep",
                            "execution":"not_executed","reason_codes":["lc3_keep_current_lane"]}
     desired=origin_lane_id if state=="return" else target_lane_id
+    if desired is None:
+        return None, {"schema":"r1_lane_change_decision_lc2_v1","action":"keep",
+                      "execution":"not_executed","reason_codes":["lc3_target_lane_tracking_unavailable"]}
+    if desired==current_lane_id and (tracking_records.get("current") or {}).get("lane_id")==desired:
+        return "current", {"schema":"r1_lane_change_decision_lc2_v1","action":"keep",
+                           "execution":"not_executed","reason_codes":["lc3_active_target_is_current_lane"]}
     matches=[side for side in ("left","right")
              if (tracking_records.get(side) or {}).get("lane_id")==desired]
-    if desired is None or len(matches)!=1:
+    if len(matches)!=1:
         return None, {"schema":"r1_lane_change_decision_lc2_v1","action":"keep",
                       "execution":"not_executed","reason_codes":["lc3_target_lane_tracking_unavailable"]}
     side=matches[0]
