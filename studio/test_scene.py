@@ -47,6 +47,26 @@ class SceneTest(unittest.TestCase):
         r=validate_scene(d,req,ts)
         self.assertEqual(r["lane_diagnostics"][0]["lane_index_transitions"],1)
         self.assertIn("not certified",r["lane_diagnostics"][0]["interpretation"])
+    def test_lc3_event_summary_tracks_collision_gap_and_ttc_exposure(self):
+        frames=[
+            {"time":1.0,"collision":False,"out_of_road":False,
+             "lane_change_candidates":{"left":{"front":{"net_gap_m":24.0,"ttc_s":6.0},"rear":{"net_gap_m":18.0,"ttc_s":5.0}}},
+             "lane_change_lc3_candidate":{"state":"change_left","transitions":[{"from":"keep","to":"change_left","reason":"candidate","target_lane_id":"L1"}]}},
+            {"time":1.2,"collision":True,"out_of_road":False,
+             "lane_change_candidates":{"left":{"front":{"net_gap_m":12.0,"ttc_s":2.0},"rear":{"net_gap_m":15.0,"ttc_s":3.0}}},
+             "lane_change_lc3_candidate":{"state":"change_left","transitions":[]}},
+            {"time":1.4,"collision":False,"out_of_road":True,
+             "lane_change_candidates":{"left":{"front":{"net_gap_m":16.0,"ttc_s":4.0},"rear":{"net_gap_m":14.0,"ttc_s":2.5}}},
+             "lane_change_lc3_candidate":{"state":"keep","transitions":[{"from":"change_left","to":"keep","reason":"target_lane_stable_completion"}]}}
+        ]
+        event=summarize_lc3_maneuvers(frames)["events"][0]
+        self.assertEqual(event["outcome"],"completed")
+        self.assertTrue(event["collision_seen"])
+        self.assertTrue(event["out_of_road_seen"])
+        self.assertEqual(event["min_front_gap_m"],12.0)
+        self.assertEqual(event["min_rear_gap_m"],14.0)
+        self.assertEqual(event["min_front_ttc_s"],2.0)
+        self.assertEqual(event["min_rear_ttc_s"],2.5)
     def test_lc3_event_summary_counts_completion_and_return_once(self):
         frames=[
             {"time":1.0,"lane_change_lc3_candidate":{"transitions":[{"from":"keep","to":"change_left","reason":"candidate","target_lane_id":"L1"}]}},
