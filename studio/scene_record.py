@@ -354,8 +354,10 @@ class SceneRecorder:
         else:
             tracking=tracking_records.get(tracking_key,{})
             decision=tracking_decision
+        active_target=(self.lc3.origin_lane_id if self.lc3.state=="return" else
+                       self.lc3.target_lane_id if self.lc3.state in ("change_left","change_right") else None)
         if tactical.get("status")=="measured":
-            adapted=adapt_v5_for_lc3(tactical,decision,tracking)
+            adapted=adapt_v5_for_lc3(tactical,decision,tracking,active_target_lane_id=active_target)
         else:
             adapted={"schema":"r1_lane_change_observation_v5","status":"unavailable","reason":"tactical observation unavailable"}
         frame["lane_change_lc3_candidate"]=self.lc3.update(adapted,dt=float(self.req.get("simulation_dt_s",0.1)))
