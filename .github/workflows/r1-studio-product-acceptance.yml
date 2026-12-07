@@ -17,6 +17,8 @@ on:
       - 'studio/lane_change_diagnostics.py'
       - 'studio/lane_change_controller.py'
       - 'studio/test_lane_change_controller.py'
+      - 'studio/lane_change_action_adapter.py'
+      - 'studio/test_lane_change_action_adapter.py'
       - 'studio/lane_change_policy.py'
       - 'studio/test_lane_change_diagnostics.py'
       - 'studio/test_scene.py'
@@ -43,6 +45,7 @@ jobs:
       - run: python -m unittest discover -s studio -p 'test_scene.py' -v
       - run: python -m unittest discover -s studio -p 'test_lane_change_diagnostics.py' -v
       - run: python -m unittest discover -s studio -p 'test_lane_change_controller.py' -v
+      - run: python -m unittest discover -s studio -p 'test_lane_change_action_adapter.py' -v
       - run: python -m unittest discover -s studio -p 'test_comparison.py' -v
       - run: python -m compileall -q studio
   installed-product:
