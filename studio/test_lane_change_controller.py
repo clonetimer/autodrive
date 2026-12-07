@@ -8,7 +8,7 @@ def obs(action="keep",lane="L0",target=None,available=True,gap=True,lat=0.,hdg=0
             "left":{"availability":"candidate","route_compatible":available,"lane_id":"L1"},
             "right":{"availability":"candidate","route_compatible":available,"lane_id":"R1"},
             "target_lane":{"availability":"candidate" if available else "none",
-                           "route_compatible":available,"gap_acceptable":gap},
+                           "lane_id":lane,"route_compatible":available,"gap_acceptable":gap},
             "target_lateral_error_m":lat,"target_heading_error_rad":hdg}
 
 class LC3AdapterTests(unittest.TestCase):
