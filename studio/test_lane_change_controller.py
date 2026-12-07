@@ -16,6 +16,18 @@ class LC3Tests(unittest.TestCase):
         c=LC3Maneuver();r=c.update(obs());self.assertEqual(r["state"],"keep");self.assertEqual(r["actuator_execution"],"not_executed")
     def test_select_left_and_emit_bounded_candidate_only(self):
         c=LC3Maneuver();r=c.update(obs("change_left"));self.assertEqual(r["state"],"change_left");self.assertLessEqual(abs(r["steering_candidate"]),.35);self.assertEqual(r["actuator_execution"],"not_executed")
+    def test_right_lane_signed_error_keeps_right_correction_sign(self):
+        c=LC3Maneuver()
+        r=c.update(obs("change_right",lat=-0.5,hdg=0.0))
+        self.assertEqual(r["state"],"change_right")
+        self.assertLess(r["steering_candidate"],0)
+        self.assertEqual(r["actuator_execution"],"not_executed")
+    def test_left_lane_signed_error_keeps_left_correction_sign(self):
+        c=LC3Maneuver()
+        r=c.update(obs("change_left",lat=0.5,hdg=0.0))
+        self.assertEqual(r["state"],"change_left")
+        self.assertGreater(r["steering_candidate"],0)
+        self.assertEqual(r["actuator_execution"],"not_executed")
     def test_unavailable_target_aborts_to_keep(self):
         c=LC3Maneuver();c.update(obs("change_left"));r=c.update(obs(lane="L0",available=False));self.assertEqual(r["state"],"keep");self.assertEqual(r["reason"],"target_lane_no_longer_available")
     def test_gap_failure_aborts_to_keep(self):
