@@ -97,7 +97,7 @@ class LC3Maneuver:
                 self._transition("keep","target_lane_no_longer_available")
             elif target.get("gap_acceptable") is not True:
                 self._transition("keep","target_gap_screen_failed")
-            elif self.elapsed_s>self.config.max_duration_s:
+            elif self.state in ("change_left","change_right") and self.elapsed_s>self.config.max_duration_s:
                 self._transition("return","maneuver_timeout")
             elif self.state=="return" and current_id==self.origin_lane_id:
                 lat=observation.get("target_lateral_error_m")
