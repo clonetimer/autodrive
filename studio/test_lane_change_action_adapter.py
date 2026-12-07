@@ -1,0 +1,30 @@
+import unittest
+from lane_change_action_adapter import adapt_metadrive_action
+
+def receipt(state="change_left",steering=.2):
+    return {"schema":"r1_lane_change_lc3_candidate_v1","state":state,
+            "steering_candidate":steering,"actuator_execution":"not_executed"}
+
+class MetaDriveActionAdapterTests(unittest.TestCase):
+    def test_disabled_path_preserves_model_action(self):
+        action,meta=adapt_metadrive_action([.1,.4],receipt(),enabled=False,steering_sign=1)
+        self.assertEqual(action,[.1,.4]);self.assertFalse(meta["applied"])
+        self.assertEqual(meta["reason"],"lc3_disabled")
+    def test_enabled_path_replaces_steering_only_and_preserves_longitudinal(self):
+        action,meta=adapt_metadrive_action([.1,.4],receipt(),enabled=True,steering_sign=-1)
+        self.assertEqual(action,[-.2,.4]);self.assertTrue(meta["applied"])
+        self.assertEqual(meta["longitudinal_source"],"original_model_action")
+    def test_no_sign_calibration_falls_back_to_model(self):
+        action,meta=adapt_metadrive_action([.1,.4],receipt(),enabled=True)
+        self.assertEqual(action,[.1,.4]);self.assertEqual(meta["reason"],"steering_sign_not_calibrated")
+    def test_keep_state_does_not_override_model_steering(self):
+        action,meta=adapt_metadrive_action([.1,.4],receipt("keep",0),enabled=True,steering_sign=1)
+        self.assertEqual(action,[.1,.4]);self.assertFalse(meta["applied"])
+    def test_invalid_candidate_fails_closed(self):
+        action,meta=adapt_metadrive_action([.1,.4],receipt("change_left",.9),enabled=True,steering_sign=1)
+        self.assertEqual(action,[.1,.4]);self.assertEqual(meta["reason"],"lc3_candidate_invalid")
+    def test_invalid_model_action_rejected(self):
+        for action in ([0.1], [float("nan"),.2], [1.1,.2]):
+            with self.assertRaises(ValueError):
+                adapt_metadrive_action(action,receipt(),enabled=True,steering_sign=1)
+if __name__=="__main__":unittest.main()
