@@ -212,3 +212,21 @@ def adapt_v5_for_lc3(observation, decision, tracking):
             "limitations":["LC-3 output remains offline candidate only",
                            "gap thresholds are experiment screening values, not safety limits",
                            "tracking errors must come from the actual native target lane"]}
+
+
+def select_lc3_tracking_reference(state, target_lane_id, origin_lane_id, current_lane_id, tracking_records):
+    """Select the lane frame that matches the active LC-3 maneuver, never LC-2's
+    latest independent suggestion. Returns (tracking_key, reference_decision).
+    """
+    if state=="keep":
+        return "current", {"schema":"r1_lane_change_decision_lc2_v1","action":"keep",
+                           "execution":"not_executed","reason_codes":["lc3_keep_current_lane"]}
+    desired=origin_lane_id if state=="return" else target_lane_id
+    matches=[side for side in ("left","right")
+             if (tracking_records.get(side) or {}).get("lane_id")==desired]
+    if desired is None or len(matches)!=1:
+        return None, {"schema":"r1_lane_change_decision_lc2_v1","action":"keep",
+                      "execution":"not_executed","reason_codes":["lc3_target_lane_tracking_unavailable"]}
+    side=matches[0]
+    return side, {"schema":"r1_lane_change_decision_lc2_v1","action":"change_"+side,
+                  "execution":"not_executed","reason_codes":["lc3_active_maneuver_target_tracking"]}
