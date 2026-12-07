@@ -93,7 +93,9 @@ class LC3Maneuver:
                     self._transition(action,"lc2_candidate_selected",candidate.get("lane_id"))
         else:
             target=observation.get("target_lane") or {}
-            if target.get("availability")!="candidate" or target.get("route_compatible") is not True:
+            if self.state=="return" and target.get("lane_id")!=self.origin_lane_id:
+                self._transition("keep","origin_lane_tracking_unavailable")
+            elif target.get("availability")!="candidate" or target.get("route_compatible") is not True:
                 self._transition("keep","target_lane_no_longer_available")
             elif target.get("gap_acceptable") is not True:
                 self._transition("keep","target_gap_screen_failed")
