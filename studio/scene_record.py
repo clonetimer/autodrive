@@ -103,14 +103,24 @@ def capture_frame(world,info,action,terminated,truncated,target_speed_mps):
     # Snapshot Vehicle records are serialization DTOs and do not expose the
     # native MetaDrive lane/navigation API. Resolve live engine objects explicitly.
     engine=getattr(world.env,"engine",None)
-    native_ego=engine.get_object("agent0") if engine is not None and hasattr(engine,"get_object") else None
     native_objects=engine.get_objects() if engine is not None and hasattr(engine,"get_objects") else {}
-    if isinstance(native_objects,dict):
-        native_traffic=[v for key,v in native_objects.items()
-                        if str(key)!="agent0" and getattr(v,"active",False)
-                        and hasattr(v,"navigation") and hasattr(v,"position")]
-    else:
-        native_traffic=[]
+    native_values=list(native_objects.values()) if isinstance(native_objects,dict) else []
+    sx,sy=float(snapshot.ego.x),float(snapshot.ego.y)
+    native_candidates=[]
+    for obj in native_values:
+        if not (getattr(obj,"active",False) and hasattr(obj,"navigation") and hasattr(obj,"position")):
+            continue
+        try:
+            px,py=float(obj.position[0]),float(obj.position[1])
+        except (TypeError,ValueError,IndexError):
+            continue
+        distance=(px-sx)**2+(py-sy)**2
+        native_candidates.append((distance,obj))
+    native_candidates.sort(key=lambda item:item[0])
+    # Match the native BaseVehicle to the immutable post-step snapshot by world
+    # position. MetaDrive's spawned-object key is not the agent name "agent0".
+    native_ego=native_candidates[0][1] if native_candidates and native_candidates[0][0]<=1e-6 else None
+    native_traffic=[obj for _,obj in native_candidates[1:] if obj is not native_ego]
     if native_ego is not None and hasattr(native_ego,"lane"):
         result["lane_topology"]=diagnose_lane_topology(native_ego,native_traffic)
         result["lane_change_candidates"]=diagnose_lane_change_candidates(native_ego,native_traffic)
