@@ -23,6 +23,14 @@ class MetaDriveActionAdapterTests(unittest.TestCase):
     def test_invalid_candidate_fails_closed(self):
         action,meta=adapt_metadrive_action([.1,.4],receipt("change_left",.9),enabled=True,steering_sign=1)
         self.assertEqual(action,[.1,.4]);self.assertEqual(meta["reason"],"lc3_candidate_invalid")
+    def test_receipt_marked_executed_is_not_reapplied(self):
+        action,meta=adapt_metadrive_action([.1,.4],{**receipt(),"actuator_execution":"executed"},enabled=True,steering_sign=1)
+        self.assertEqual(action,[.1,.4])
+        self.assertEqual(meta["reason"],"receipt_is_not_offline_candidate")
+    def test_boolean_steering_sign_is_not_a_calibration(self):
+        action,meta=adapt_metadrive_action([.1,.4],receipt(),enabled=True,steering_sign=True)
+        self.assertEqual(action,[.1,.4])
+        self.assertEqual(meta["reason"],"steering_sign_not_calibrated")
     def test_invalid_model_action_rejected(self):
         for action in ([0.1], [float("nan"),.2], [1.1,.2]):
             with self.assertRaises(ValueError):
