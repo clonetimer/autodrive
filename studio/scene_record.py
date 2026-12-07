@@ -11,6 +11,7 @@ from contract import require,read,write,sha,verify_any_report,SOURCE_COMMIT,SOUR
 from live import LIVE_FILE,LIVE_SCHEMA,MAX_TRAIL,live_map_filename
 from lane_change_diagnostics import diagnose_neighbors,diagnose_lane_topology,diagnose_lane_change_candidates,build_lane_change_observation_v5,lane_tracking_error
 from lane_change_policy import decide_lane_change
+from lane_change_controller import LC3Maneuver,adapt_v5_for_lc3
 
 SCENE_FILE="scene_record.json"
 SCENE_MARKER="scene.complete.json"
@@ -293,7 +294,7 @@ class SceneRecorder:
     def __init__(self,world,folder,req):
         self.world=world;self.folder=Path(folder);self.req=req;self.episodes=[];self.current=None
         self.run_id=self.folder.name
-        self.live_map_file=None;self.live_map_sha256=None
+        self.live_map_file=None;self.live_map_sha256=None;self.lc3=LC3Maneuver()
     def __getattr__(self,name):return getattr(self.world,name)
     def publish_live(self,frame,final=False):
         trail=self.current["frames"][-MAX_TRAIL:]
@@ -313,10 +314,21 @@ class SceneRecorder:
         write(map_path,episode_map)
         self.live_map_sha256=sha(map_path)
         self.current={"seed":seed,"map":episode_map,"frames":[]};self.episodes.append(self.current)
+        self.lc3.reset()
         return result
     def step(self,actions):
         result=self.world.step(actions)
         frame=capture_frame(self.world,result[4]["agent0"],actions["agent0"],result[2]["agent0"],result[3]["agent0"],self.req["profile"]["speed"])
+        tactical=frame.get("lane_change_observation_v5",{})
+        decision=frame.get("lane_change_decision_lc2",{})
+        action=decision.get("action","keep")
+        tracking_key=action.removeprefix("change_") if action in ("change_left","change_right") else "current"
+        tracking=(frame.get("lane_tracking_errors") or {}).get(tracking_key,{})
+        if tactical.get("status")=="measured":
+            adapted=adapt_v5_for_lc3(tactical,decision,tracking)
+        else:
+            adapted={"schema":"r1_lane_change_observation_v5","status":"unavailable","reason":"tactical observation unavailable"}
+        frame["lane_change_lc3_candidate"]=self.lc3.update(adapted,dt=float(self.req.get("simulation_dt_s",0.1)))
         self.current["frames"].append(frame)
         if frame["step"]%3==0 or frame.get("terminated") or frame.get("truncated"):
             self.publish_live(frame,final=bool(frame.get("terminated") or frame.get("truncated")))
