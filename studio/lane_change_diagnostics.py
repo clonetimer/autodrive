@@ -1,0 +1,252 @@
+"""Conservative ego-relative traffic geometry for lane-change diagnosis.
+
+This module reports measured relative kinematics only. It does not decide that a
+lane is legally available or recommend a lane change; adjacent lateral bands are
+proxies until lane-connectivity and lane-boundary validation are added.
+"""
+from __future__ import annotations
+import math
+
+
+def diagnose_neighbors(ego: dict, traffic: list[dict], lane_width_m: float) -> dict:
+    if not isinstance(lane_width_m,(int,float)) or not math.isfinite(lane_width_m) or lane_width_m<2.5:
+        raise ValueError("lane width must be finite and >= 2.5 m")
+    yaw=float(ego["yaw"]);c=math.cos(yaw);s=math.sin(yaw)
+    ego_vx=float(ego["speed"])*c;ego_vy=float(ego["speed"])*s
+    ego_lane_center_y=-float(ego.get("lane_offset_m",0.0))
+    actors=[]
+    for v in traffic:
+        dx=float(v["x"])-float(ego["x"]);dy=float(v["y"])-float(ego["y"])
+        rx=dx*c+dy*s;ry=-dx*s+dy*c
+        ovx=float(v["speed"])*math.cos(float(v["yaw"]))
+        ovy=float(v["speed"])*math.sin(float(v["yaw"]))
+        rvx=(ovx-ego_vx)*c+(ovy-ego_vy)*s
+        actors.append({"id":v["id"],"longitudinal_m":rx,"lateral_m":ry,
+                       "relative_longitudinal_speed_mps":rvx,
+                       "length_m":float(v["length"]),"speed_mps":float(v["speed"])})
+    bands={}
+    for side,name in ((1,"left"),(-1,"right")):
+        center=ego_lane_center_y+side*lane_width_m
+        candidates=[a for a in actors if abs(a["lateral_m"]-center)<=lane_width_m*.5]
+        front=[a for a in candidates if a["longitudinal_m"]>0]
+        rear=[a for a in candidates if a["longitudinal_m"]<=0]
+        f=min(front,key=lambda a:a["longitudinal_m"],default=None)
+        r=max(rear,key=lambda a:a["longitudinal_m"],default=None)
+        def gap(a,front):
+            if a is None:return None
+            return max(0.0,abs(a["longitudinal_m"])-(float(ego["length"])+a["length_m"])*.5)
+        fg=gap(f,True);rg=gap(r,False)
+        # Use the already projected ego-frame relative velocity. Scalar speed
+        # subtraction is only correct for perfectly parallel vehicles and can
+        # hide closing motion on curves or during lane changes.
+        fc=(-f["relative_longitudinal_speed_mps"]) if f else 0.0
+        rc=(r["relative_longitudinal_speed_mps"]) if r else 0.0
+        bands[name]={"classification":"adjacent_lateral_band_proxy",
+            "observed_actor_count":len(candidates),
+            "front_vehicle_id":f["id"] if f else None,"rear_vehicle_id":r["id"] if r else None,
+            "front_gap_m":fg,"rear_gap_m":rg,
+            "front_closing_speed_mps":fc if f else None,
+            "rear_closing_speed_mps":rc if r else None,
+            "front_ttc_s":fg/fc if fg is not None and fc>1e-6 else None,
+            "rear_ttc_s":rg/rc if rg is not None and rc>1e-6 else None}
+    return {"schema":"r1_adjacent_gap_proxy_v1","lane_width_m":float(lane_width_m),
+            "ego_lane_center_lateral_m":ego_lane_center_y,"left":bands["left"],"right":bands["right"],
+            "actors_in_ego_frame":actors,
+            "limitations":["lateral bands are not proof of a connected/legal target lane",
+                           "TTC is constant-velocity longitudinal projection, not a collision guarantee",
+                           "no maneuver recommendation is produced"]}
+
+def _lane_id(lane):
+    value=getattr(lane,"index",None)
+    if value is None:return None
+    if isinstance(value,(tuple,list)):return [str(x) for x in value]
+    return [str(value)]
+
+
+def diagnose_lane_topology(ego, traffic):
+    """Read native MetaDrive reference-lane topology; never infer it from lateral bands."""
+    navigation=getattr(ego,"navigation",None)
+    if navigation is None or not hasattr(navigation,"current_ref_lanes"):
+        return {"schema":"r1_native_lane_topology_v1","status":"unavailable",
+                "reason":"MetaDrive navigation reference lanes are unavailable"}
+    lanes=list(navigation.current_ref_lanes or [])
+    ego_lane=getattr(ego,"lane",None)
+    if not lanes or ego_lane not in lanes:
+        return {"schema":"r1_native_lane_topology_v1","status":"unavailable",
+                "reason":"ego lane is not present in current reference-lane roster"}
+    current_index=lanes.index(ego_lane)
+    next_ref=navigation.next_ref_lanes
+    next_lanes=list(next_ref or [])
+    road_network=getattr(getattr(navigation,"map",None),"road_network",None)
+    def describe(lane,idx):
+        connected=[]
+        if next_ref is None:
+            connection_known=True
+            connected_to_next=None
+        else:
+            connection_known=road_network is not None and hasattr(road_network,"has_connection")
+            if connection_known:
+                for nxt in next_lanes:
+                    try:
+                        linked=bool(lane.is_previous_lane_of(nxt) or road_network.has_connection(lane.index,nxt.index))
+                    except (AttributeError,TypeError,ValueError):
+                        linked=False
+                    if linked:connected.append(_lane_id(nxt))
+                connected_to_next=bool(connected)
+            else:
+                connected_to_next=None
+        assigned=[v for v in traffic if getattr(v,"lane",None) is lane]
+        lane_id=_lane_id(lane)
+        return {"reference_order_index":idx,"lane_id":lane_id,
+                "lane_index":lane_id[-1] if lane_id else None,
+                "connected_next_lane_ids":connected,"connected_to_next_route":connected_to_next,
+                "connectivity_known":connection_known,
+                "assigned_vehicle_count":len(assigned),
+                "assigned_vehicle_ids":[str(getattr(v,"id","")) for v in assigned]}
+    left=describe(lanes[current_index-1],current_index-1) if current_index>0 else None
+    right=describe(lanes[current_index+1],current_index+1) if current_index+1<len(lanes) else None
+    current=describe(ego_lane,current_index)
+    return {"schema":"r1_native_lane_topology_v1","status":"available",
+            "ordering_source":"MetaDrive IDMPolicy: current_ref_lanes index-1 is left; index+1 is right",
+            "current_lane":current,"current_ref_lane_count":len(lanes),
+            "left":left,"right":right,"next_ref_lane_ids":[_lane_id(x) for x in next_lanes],
+            "route_end":next_ref is None,
+            "limitations":["topology describes simulator route lanes, not a legal road-traffic certification",
+                           "connectivity is unknown when MetaDrive road-network API is unavailable"]}
+
+
+def _lane_local_neighbor_state(ego, traffic, lane):
+    """Project same-lane actors into the candidate lane's native longitudinal axis."""
+    if lane is None:
+        return {"status":"no_candidate_lane","lane_id":None,"front":None,"rear":None}
+    try:
+        ego_s,_=lane.local_coordinates(ego.position)
+        lane_heading=float(lane.heading_theta_at(ego_s))
+        import math
+        ego_speed=float(ego.speed)*math.cos(float(ego.heading_theta)-lane_heading)
+        actors=[]
+        for actor in traffic:
+            if getattr(actor,"lane",None) is not lane:
+                continue
+            actor_s,_=lane.local_coordinates(actor.position)
+            actor_heading=float(actor.heading_theta)
+            actor_speed=float(actor.speed)*math.cos(actor_heading-lane_heading)
+            delta=float(actor_s)-float(ego_s)
+            actors.append({"id":str(actor.id),"delta_s_m":delta,
+                           "speed_along_lane_mps":actor_speed,
+                           "length_m":float(actor.LENGTH if hasattr(actor,"LENGTH") else actor.length)})
+        front=min((a for a in actors if a["delta_s_m"]>0),key=lambda a:a["delta_s_m"],default=None)
+        rear=max((a for a in actors if a["delta_s_m"]<=0),key=lambda a:a["delta_s_m"],default=None)
+        def pack(actor,front_side):
+            if actor is None:return None
+            gap=max(0.0,abs(actor["delta_s_m"])-(float(ego.LENGTH if hasattr(ego,"LENGTH") else ego.length)+actor["length_m"])*0.5)
+            closing=(ego_speed-actor["speed_along_lane_mps"]) if front_side else (actor["speed_along_lane_mps"]-ego_speed)
+            return {"vehicle_id":actor["id"],"net_gap_m":gap,
+                    "vehicle_speed_along_lane_mps":actor["speed_along_lane_mps"],
+                    "closing_speed_mps":closing,
+                    "ttc_s":gap/closing if closing>1e-6 else None}
+        return {"status":"measured","lane_id":_lane_id(lane),
+                "ego_speed_along_lane_mps":ego_speed,
+                "observed_same_lane_actor_count":len(actors),
+                "front":pack(front,True),"rear":pack(rear,False),
+                "limitations":["only actors assigned to this exact native lane are included",
+                               "lane-local constant-speed TTC is a diagnostic projection, not a safety guarantee"]}
+    except (AttributeError,TypeError,ValueError,ZeroDivisionError) as exc:
+        return {"status":"unavailable","lane_id":_lane_id(lane),"reason":str(exc)}
+
+
+def diagnose_lane_change_candidates(ego, traffic):
+    """Lane-local front/rear gap and TTC for actual MetaDrive left/right reference lanes."""
+    topology=diagnose_lane_topology(ego,traffic)
+    if topology.get("status")!="available":
+        return {"schema":"r1_lane_change_candidate_kinematics_v1","status":"unavailable",
+                "reason":topology.get("reason","native topology unavailable")}
+    lanes=list(ego.navigation.current_ref_lanes)
+    index=lanes.index(ego.lane)
+    left=lanes[index-1] if index>0 else None
+    right=lanes[index+1] if index+1<len(lanes) else None
+    return {"schema":"r1_lane_change_candidate_kinematics_v1","status":"measured",
+            "current":_lane_local_neighbor_state(ego,traffic,ego.lane),
+            "left":_lane_local_neighbor_state(ego,traffic,left),
+            "right":_lane_local_neighbor_state(ego,traffic,right),
+            "limitations":["lane topology and exact native lane assignment are required",
+                           "next-road lane connectivity is reported separately by r1_native_lane_topology_v1",
+                           "this diagnostic does not issue a maneuver recommendation"]}
+
+
+def build_lane_change_observation_v5(ego, traffic, target_speed_mps):
+    """Versioned, unit-explicit tactical observation; no action or safety verdict."""
+    import math
+    if not isinstance(target_speed_mps,(int,float)) or not math.isfinite(target_speed_mps) or target_speed_mps<=0:
+        raise ValueError("target speed must be finite and positive")
+    topology=diagnose_lane_topology(ego,traffic)
+    candidates=diagnose_lane_change_candidates(ego,traffic)
+    if topology.get("status")!="available" or candidates.get("status")!="measured":
+        return {"schema":"r1_lane_change_observation_v5","status":"unavailable",
+                "reason":"native lane topology or candidate-lane kinematics unavailable"}
+    current=candidates["current"]
+    def candidate(side):
+        lane=topology[side]
+        kinematics=candidates[side]
+        if lane is None:
+            return {"availability":"no_adjacent_reference_lane","lane_id":None}
+        connected=lane.get("connected_to_next_route")
+        route_compatible=(True if topology["route_end"] else connected is True)
+        front=kinematics.get("front")
+        rear=kinematics.get("rear")
+        current_front=current.get("front")
+        speed_gain=None
+        speed_gain_basis="unavailable"
+        if current_front is not None and front is not None:
+            speed_gain=front["vehicle_speed_along_lane_mps"]-current_front["vehicle_speed_along_lane_mps"]
+            speed_gain_basis="measured_front_vehicle_speed_difference"
+        elif current_front is not None and front is None:
+            speed_gain=float(target_speed_mps)-current_front["vehicle_speed_along_lane_mps"]
+            speed_gain_basis="target_speed_free_flow_assumption"
+        return {"availability":"candidate","lane_id":lane.get("lane_id"),
+                "route_connectivity_known":lane.get("connectivity_known"),
+                "connected_to_next_route":connected,"route_compatible":route_compatible,
+                "observed_same_lane_actor_count":kinematics.get("observed_same_lane_actor_count",0),
+                "front_gap_m":front["net_gap_m"] if front else None,
+                "front_ttc_s":front["ttc_s"] if front else None,
+                "front_speed_mps":front["vehicle_speed_along_lane_mps"] if front else None,
+                "rear_gap_m":rear["net_gap_m"] if rear else None,
+                "rear_ttc_s":rear["ttc_s"] if rear else None,
+                "rear_closing_speed_mps":rear["closing_speed_mps"] if rear else None,
+                "front_speed_gain_vs_current_mps":speed_gain,"front_speed_gain_basis":speed_gain_basis,
+                "field_validity":{"front":front is not None,"rear":rear is not None,
+                                  "route_connectivity":lane.get("connectivity_known",False)}}
+    return {"schema":"r1_lane_change_observation_v5","status":"measured",
+            "units":{"speed":"m/s","gap":"m","ttc":"s"},
+            "ego":{"speed_mps":float(ego.speed),"target_speed_mps":float(target_speed_mps),
+                   "lane_id":_lane_id(ego.lane)},
+            "current_lane":{"front_gap_m":current["front"]["net_gap_m"] if current.get("front") else None,
+                            "front_ttc_s":current["front"]["ttc_s"] if current.get("front") else None,
+                            "front_speed_mps":current["front"]["vehicle_speed_along_lane_mps"] if current.get("front") else None,
+                            "observed_same_lane_actor_count":current.get("observed_same_lane_actor_count",0)},
+            "left":candidate("left"),"right":candidate("right"),
+            "route_end":topology["route_end"],
+            "limitations":["raw unit-explicit observation; normalization belongs to the model input adapter",
+                           "same-lane actor assignment may omit vehicles on connected predecessor/successor lanes",
+                           "not a maneuver decision, collision guarantee, or legal/safety certification"]}
+
+
+def lane_tracking_error(ego, target_lane):
+    """Measure ego lateral/heading error in a specific native MetaDrive lane frame."""
+    import math
+    if target_lane is None:
+        return {"status":"unavailable","reason":"target reference lane is absent"}
+    try:
+        longitudinal,lateral=target_lane.local_coordinates(ego.position)
+        lane_heading=float(target_lane.heading_theta_at(float(longitudinal)))
+        ego_heading=float(ego.heading_theta)
+        heading_error=(ego_heading-lane_heading+math.pi)%(2*math.pi)-math.pi
+        lateral=float(lateral)
+        if not math.isfinite(lateral) or not math.isfinite(heading_error):
+            raise ValueError("non-finite lane tracking geometry")
+        return {"status":"measured","lane_id":_lane_id(target_lane),
+                "lateral_error_m":lateral,"heading_error_rad":heading_error,
+                "source":"native_meta_drive_lane_local_coordinates",
+                "limitations":["geometric tracking error only; not a safety or completion certificate"]}
+    except (AttributeError,TypeError,ValueError,ZeroDivisionError) as exc:
+        return {"status":"unavailable","lane_id":_lane_id(target_lane),"reason":str(exc)}

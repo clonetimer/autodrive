@@ -1,0 +1,245 @@
+"""LC-3 isolated lane-change maneuver state machine and lateral-control candidate.
+
+This module is deliberately not wired to the production R1 v4.2 agent or live
+vehicle actuator. It consumes measured simulator observations and emits a
+bounded *candidate* steering request for offline evaluation only. Screening
+thresholds are experiment parameters, not safety limits.
+"""
+from __future__ import annotations
+from dataclasses import dataclass, asdict
+import math
+
+STATES={"keep","change_left","change_right","return"}
+
+@dataclass(frozen=True)
+class LC3Config:
+    max_duration_s: float = 5.0
+    completion_lateral_error_m: float = 0.35
+    completion_heading_error_rad: float = 0.12
+    completion_stable_frames: int = 8
+    lateral_kp: float = 0.12
+    heading_kp: float = 0.65
+    max_steering_candidate: float = 0.35
+
+    def validate(self):
+        values=asdict(self)
+        if any(not math.isfinite(v) for v in values.values()):
+            raise ValueError("LC-3 config values must be finite")
+        if self.max_duration_s<=0 or self.completion_lateral_error_m<=0 or self.completion_heading_error_rad<=0:
+            raise ValueError("LC-3 timing and completion tolerances must be positive")
+        if type(self.completion_stable_frames) is not int or self.completion_stable_frames<1:
+            raise ValueError("completion_stable_frames must be a positive integer")
+        if self.lateral_kp<0 or self.heading_kp<0 or not 0<self.max_steering_candidate<=1:
+            raise ValueError("invalid LC-3 controller gains or steering bound")
+
+class LC3Maneuver:
+    """One maneuver at a time; no actuator calls and no route/safety-assist use."""
+    def __init__(self,config:LC3Config|None=None):
+        self.config=config or LC3Config()
+        self.config.validate()
+        self.state="keep"
+        self.elapsed_s=0.0
+        self.stable_frames=0
+        self.target_lane_id=None
+        self.origin_lane_id=None
+        self.reason="initial_keep"
+        self.transitions=[]
+
+    @staticmethod
+    def _finite(value):
+        return type(value) in (int,float) and math.isfinite(value)
+
+    def reset(self,lane_id=None):
+        self.state="keep";self.elapsed_s=0.;self.stable_frames=0
+        self.target_lane_id=None;self.origin_lane_id=lane_id
+        self.reason="reset";self.transitions=[]
+
+    def _transition(self,state,reason,lane_id=None):
+        if state not in STATES:raise ValueError("unknown LC-3 state")
+        previous=self.state
+        previous_target=self.target_lane_id
+        transition_target=lane_id if lane_id is not None else previous_target
+        self.state=state;self.reason=reason;self.stable_frames=0;self.elapsed_s=0.
+        if state in ("change_left","change_right"):
+            self.target_lane_id=lane_id
+        elif state=="return":
+            self.target_lane_id=self.origin_lane_id
+        elif state=="keep":
+            self.target_lane_id=None
+        self.transitions.append({"from":previous,"to":state,"reason":reason,
+                                 "target_lane_id":transition_target})
+
+    def update(self,observation,dt=0.1):
+        if not isinstance(observation,dict) or observation.get("schema")!="r1_lane_change_observation_v5":
+            raise ValueError("expected r1_lane_change_observation_v5")
+        if not self._finite(dt) or dt<=0 or dt>1:
+            raise ValueError("dt must be finite and in (0,1]")
+        transition_start=len(self.transitions)
+        status=observation.get("status")
+        current=observation.get("current_lane") or {}
+        current_id=current.get("lane_id")
+        if self.state=="keep" and current_id is not None and self.origin_lane_id is None:
+            self.origin_lane_id=current_id
+        if status!="measured":
+            if self.state!="keep":self._transition("keep","observation_unavailable")
+            return self.receipt(None,None,False,self.transitions[transition_start:])
+        self.elapsed_s+=dt
+        decision=observation.get("lc2_reference") or {}
+        action=decision.get("action","keep")
+        if self.state=="keep":
+            if action in ("change_left","change_right"):
+                side=action.removeprefix("change_")
+                candidate=observation.get(side) or {}
+                if candidate.get("availability")=="candidate" and candidate.get("route_compatible") is True:
+                    self.origin_lane_id=current_id
+                    self._transition(action,"lc2_candidate_selected",candidate.get("lane_id"))
+        else:
+            target=observation.get("target_lane") or {}
+            if self.state=="return" and target.get("lane_id")!=self.origin_lane_id:
+                self._transition("keep","origin_lane_tracking_unavailable")
+            elif target.get("availability")!="candidate" or target.get("route_compatible") is not True:
+                self._transition("keep","target_lane_no_longer_available")
+            elif target.get("gap_acceptable") is not True:
+                self._transition("keep","target_gap_screen_failed")
+            elif self.state in ("change_left","change_right") and self.elapsed_s>self.config.max_duration_s:
+                self._transition("return","maneuver_timeout")
+            elif self.state=="return" and current_id==self.origin_lane_id:
+                lat=observation.get("target_lateral_error_m")
+                hdg=observation.get("target_heading_error_rad")
+                if self._finite(lat) and self._finite(hdg) and abs(lat)<=self.config.completion_lateral_error_m and abs(hdg)<=self.config.completion_heading_error_rad:
+                    self.stable_frames+=1
+                else:self.stable_frames=0
+                if self.stable_frames>=self.config.completion_stable_frames:
+                    self._transition("keep","returned_to_origin_lane")
+            elif current_id==self.target_lane_id:
+                lat=observation.get("target_lateral_error_m")
+                hdg=observation.get("target_heading_error_rad")
+                if self._finite(lat) and self._finite(hdg) and abs(lat)<=self.config.completion_lateral_error_m and abs(hdg)<=self.config.completion_heading_error_rad:
+                    self.stable_frames+=1
+                else:self.stable_frames=0
+                if self.stable_frames>=self.config.completion_stable_frames:
+                    self._transition("keep","target_lane_stable_completion")
+                    self.origin_lane_id=current_id
+        lateral=observation.get("target_lateral_error_m")
+        heading=observation.get("target_heading_error_rad")
+        steer=None
+        if self.state in ("change_left","change_right","return") and self._finite(lateral) and self._finite(heading):
+            # Errors are signed in the simulator world frame. Do not apply a
+            # second left/right multiplier: it would invert right-lane tracking.
+            raw=self.config.lateral_kp*float(lateral)+self.config.heading_kp*float(heading)
+            steer=max(-self.config.max_steering_candidate,min(self.config.max_steering_candidate,raw))
+        return self.receipt(steer,{"lateral_error_m":lateral,"heading_error_rad":heading},False,
+                            self.transitions[transition_start:])
+
+    def receipt(self,steering,errors,executed,transitions=None):
+        return {"schema":"r1_lane_change_lc3_candidate_v1","state":self.state,
+                "origin_lane_id":self.origin_lane_id,"target_lane_id":self.target_lane_id,
+                "elapsed_s":self.elapsed_s,"stable_frames":self.stable_frames,
+                "reason":self.reason,"transitions":list(self.transitions if transitions is None else transitions),
+                "steering_candidate":steering,"tracking_errors":errors,
+                "actuator_execution":"not_executed" if not executed else "executed",
+                "limitations":["offline candidate only; no vehicle actuator is called",
+                               "steering sign and gains require simulator-specific calibration",
+                               "gap/TTC screening is not a safety guarantee",
+                               "no swept-path or lateral-acceleration safety proof"]}
+
+
+def adapt_v5_for_lc3(observation, decision, tracking, active_target_lane_id=None):
+    """Join recorded v5 tactical data with measured native-lane tracking errors.
+
+    tracking must be produced by the simulator adapter for the selected target
+    lane; this function never guesses lateral/heading errors from lane indices.
+    """
+    if not isinstance(observation,dict) or observation.get("schema")!="r1_lane_change_observation_v5":
+        raise ValueError("expected r1_lane_change_observation_v5")
+    if not isinstance(decision,dict) or decision.get("schema")!="r1_lane_change_decision_lc2_v1":
+        raise ValueError("expected r1_lane_change_decision_lc2_v1")
+    if not isinstance(tracking,dict):
+        raise ValueError("measured target-lane tracking is required")
+    ego=observation.get("ego") or {}
+    current_id=ego.get("lane_id")
+    action=decision.get("action","keep")
+    if action not in ("keep","change_left","change_right"):
+        action="keep"
+    side=action.removeprefix("change_") if action!="keep" else None
+    candidate=(observation.get(side) or {}) if side else {}
+    if observation.get("status")!="measured":
+        return {"schema":"r1_lane_change_observation_v5","status":"unavailable",
+                "current_lane":{"lane_id":current_id},
+                "lc2_reference":{"action":"keep"},
+                "left":observation.get("left") or {},
+                "right":observation.get("right") or {},
+                "target_lane":{"availability":"unavailable","lane_id":None,
+                               "route_compatible":False,"gap_acceptable":False,
+                               "gap_measurements_complete":False},
+                "target_lateral_error_m":None,"target_heading_error_rad":None,
+                "reason":"base lane-change observation unavailable"}
+    if side and candidate.get("availability")!="candidate":
+        action="keep";side=None;candidate={}
+    target_id=tracking.get("lane_id") if side else current_id
+    active_target_is_current=(side is None and active_target_lane_id is not None
+                              and active_target_lane_id==current_id
+                              and tracking.get("lane_id")==current_id)
+    if side and target_id!=candidate.get("lane_id"):
+        return {"schema":"r1_lane_change_observation_v5","status":"unavailable",
+                "current_lane":{"lane_id":current_id},
+                "lc2_reference":{"action":"keep"},
+                "left":observation.get("left") or {},
+                "right":observation.get("right") or {},
+                "target_lane":{"availability":"unavailable","lane_id":target_id,
+                               "route_compatible":False,"gap_acceptable":False,
+                               "gap_measurements_complete":False},
+                "target_lateral_error_m":None,"target_heading_error_rad":None,
+                "reason":"measured tracking lane id does not match selected adjacent candidate"}
+    lat=tracking.get("lateral_error_m")
+    hdg=tracking.get("heading_error_rad")
+    measured=(tracking.get("status")=="measured" and
+              type(lat) in (int,float) and math.isfinite(lat) and
+              type(hdg) in (int,float) and math.isfinite(hdg))
+    gap_fields=("front_gap_m","rear_gap_m","front_ttc_s","rear_ttc_s")
+    gap_limits={"front_gap_m":15.0,"rear_gap_m":15.0,"front_ttc_s":2.5,"rear_ttc_s":4.0}
+    gap_measured=all(type(candidate.get(k)) in (int,float) and math.isfinite(candidate[k]) for k in gap_fields)
+    gap_ok=gap_measured and all(candidate[k]>=gap_limits[k] for k in gap_fields)
+    target={"availability":"candidate" if (side and measured) or (active_target_is_current and measured) else "none",
+            "lane_id":target_id,
+            "route_compatible":True if active_target_is_current else candidate.get("route_compatible") is True,
+            "gap_acceptable":True if active_target_is_current and measured else gap_ok,
+            "gap_measurements_complete":True if active_target_is_current and measured else gap_measured}
+    if not measured:
+        target["availability"]="unavailable"
+    return {"schema":"r1_lane_change_observation_v5","status":"measured",
+            "current_lane":{"lane_id":current_id},
+            "lc2_reference":{"action":action},
+            "left":observation.get("left") or {},
+            "right":observation.get("right") or {},
+            "target_lane":target,
+            "target_lateral_error_m":float(lat) if measured else None,
+            "target_heading_error_rad":float(hdg) if measured else None,
+            "tracking_source":tracking.get("source","native_meta_drive_lane_local_coordinates"),
+            "limitations":["LC-3 output remains offline candidate only",
+                           "gap thresholds are experiment screening values, not safety limits",
+                           "tracking errors must come from the actual native target lane"]}
+
+
+def select_lc3_tracking_reference(state, target_lane_id, origin_lane_id, current_lane_id, tracking_records):
+    """Select the active LC-3 target reference, including when it becomes ego's
+    current lane. Never replace an active maneuver with fresh LC-2 advice.
+    """
+    if state=="keep":
+        return "current", {"schema":"r1_lane_change_decision_lc2_v1","action":"keep",
+                           "execution":"not_executed","reason_codes":["lc3_keep_current_lane"]}
+    desired=origin_lane_id if state=="return" else target_lane_id
+    if desired is None:
+        return None, {"schema":"r1_lane_change_decision_lc2_v1","action":"keep",
+                      "execution":"not_executed","reason_codes":["lc3_target_lane_tracking_unavailable"]}
+    if desired==current_lane_id and (tracking_records.get("current") or {}).get("lane_id")==desired:
+        return "current", {"schema":"r1_lane_change_decision_lc2_v1","action":"keep",
+                           "execution":"not_executed","reason_codes":["lc3_active_target_is_current_lane"]}
+    matches=[side for side in ("left","right")
+             if (tracking_records.get(side) or {}).get("lane_id")==desired]
+    if len(matches)!=1:
+        return None, {"schema":"r1_lane_change_decision_lc2_v1","action":"keep",
+                      "execution":"not_executed","reason_codes":["lc3_target_lane_tracking_unavailable"]}
+    side=matches[0]
+    return side, {"schema":"r1_lane_change_decision_lc2_v1","action":"change_"+side,
+                  "execution":"not_executed","reason_codes":["lc3_active_maneuver_target_tracking"]}

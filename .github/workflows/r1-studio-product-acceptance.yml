@@ -2,25 +2,34 @@ name: AutoDrive R1 Studio comparison and installed product acceptance
 on:
   pull_request:
     paths:
+      - 'studio/contract.py'
+      - 'studio/studio.py'
+      - 'studio/worker.py'
+      - 'studio/scene_record.py'
+      - 'studio/web/app.js'
+      - 'studio/web/index.html'
+      - 'studio/web/style.css'
       - 'studio/comparison.py'
       - 'studio/compare_runner.py'
       - 'studio/fetch_comparison_models.py'
       - 'studio/product_acceptance.py'
+      - 'studio/replay.py'
+      - 'studio/lane_change_diagnostics.py'
+      - 'studio/lane_change_controller.py'
+      - 'studio/test_lane_change_controller.py'
+      - 'studio/lane_change_policy.py'
+      - 'studio/test_lane_change_diagnostics.py'
+      - 'studio/test_scene.py'
+      - 'studio/test_scene_browser.py'
       - 'studio/test_comparison.py'
       - 'studio/package_studio.py'
-      - 'studio/studio.py'
-      - 'studio/web/**'
       - '.github/workflows/r1-studio-product-acceptance.yml'
 permissions:
   contents: read
   actions: read
 jobs:
   contract:
-    if: >-
-      github.head_ref == 'feat/r1-studio-comparison-acceptance' ||
-      github.head_ref == 'feat/r1-studio-ui-polish' ||
-      (github.event.pull_request.head.repo.full_name == github.repository &&
-       github.head_ref == 'codex/autodrive-cockpit-presentation')
+    if: github.head_ref == 'feat/r1-studio-comparison-acceptance' || github.head_ref == 'feat/r1-studio-ui-polish' || github.head_ref == 'feat/studio-config-lane-change' || github.head_ref == 'integration/studio-r1.4-mainline'
     strategy:
       matrix:
         os: [ubuntu-latest, windows-latest]
@@ -32,6 +41,8 @@ jobs:
           python-version: '3.11'
       - run: python -m unittest discover -s studio -p 'test_contract.py' -v
       - run: python -m unittest discover -s studio -p 'test_scene.py' -v
+      - run: python -m unittest discover -s studio -p 'test_lane_change_diagnostics.py' -v
+      - run: python -m unittest discover -s studio -p 'test_lane_change_controller.py' -v
       - run: python -m unittest discover -s studio -p 'test_comparison.py' -v
       - run: python -m compileall -q studio
   installed-product:

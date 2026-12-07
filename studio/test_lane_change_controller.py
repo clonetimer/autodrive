@@ -1,0 +1,189 @@
+import unittest
+from lane_change_controller import LC3Maneuver,LC3Config,adapt_v5_for_lc3,select_lc3_tracking_reference
+from lane_change_diagnostics import lane_tracking_error
+
+def obs(action="keep",lane="L0",target=None,available=True,gap=True,lat=0.,hdg=0.):
+    return {"schema":"r1_lane_change_observation_v5","status":"measured",
+            "current_lane":{"lane_id":lane},
+            "lc2_reference":{"action":action},
+            "left":{"availability":"candidate","route_compatible":available,"lane_id":"L1"},
+            "right":{"availability":"candidate","route_compatible":available,"lane_id":"R1"},
+            "target_lane":{"availability":"candidate" if available else "none",
+                           "lane_id":lane,"route_compatible":available,"gap_acceptable":gap},
+            "target_lateral_error_m":lat,"target_heading_error_rad":hdg}
+
+class FakeLane:
+    index=("road","section","lane")
+    def __init__(self,lateral=0.4,heading=0.0):self.lateral=lateral;self.heading=heading
+    def local_coordinates(self,position):return (12.0,self.lateral)
+    def heading_theta_at(self,longitudinal):return self.heading
+
+class FakeEgo:
+    position=(1.0,2.0)
+    def __init__(self,heading=0.1):self.heading_theta=heading
+
+class NativeLaneTrackingTests(unittest.TestCase):
+    def test_signed_lateral_and_heading_errors_use_target_lane_frame(self):
+        result=lane_tracking_error(FakeEgo(0.1),FakeLane(0.4,0.0))
+        self.assertEqual(result["status"],"measured")
+        self.assertEqual(result["lane_id"],["road","section","lane"])
+        self.assertAlmostEqual(result["lateral_error_m"],0.4)
+        self.assertAlmostEqual(result["heading_error_rad"],0.1)
+    def test_heading_error_wraps_across_pi(self):
+        import math
+        result=lane_tracking_error(FakeEgo(-math.pi+0.02),FakeLane(0.0,math.pi-0.02))
+        self.assertAlmostEqual(result["heading_error_rad"],0.04,places=6)
+    def test_missing_target_lane_is_unavailable_not_zero_error(self):
+        result=lane_tracking_error(FakeEgo(),None)
+        self.assertEqual(result["status"],"unavailable")
+        self.assertNotIn("lateral_error_m",result)
+
+class LC3AdapterTests(unittest.TestCase):
+    def test_adapter_requires_measured_native_tracking(self):
+        v5={"schema":"r1_lane_change_observation_v5","status":"measured",
+            "ego":{"lane_id":["A","B","0"]},
+            "left":{"availability":"candidate","lane_id":["A","B","1"],"route_compatible":True,
+                    "front_gap_m":30.,"rear_gap_m":25.,"front_ttc_s":8.,"rear_ttc_s":7.}}
+        decision={"schema":"r1_lane_change_decision_lc2_v1","action":"change_left"}
+        out=adapt_v5_for_lc3(v5,decision,{"status":"unavailable"})
+        self.assertEqual(out["target_lane"]["availability"],"unavailable")
+        self.assertIsNone(out["target_lateral_error_m"])
+    def test_adapter_returns_stable_unavailable_envelope_on_lane_id_mismatch(self):
+        v5={"schema":"r1_lane_change_observation_v5","status":"measured",
+            "ego":{"lane_id":["A","B","0"]},
+            "left":{"availability":"candidate","lane_id":["A","B","1"],"route_compatible":True,
+                    "front_gap_m":30.,"rear_gap_m":25.,"front_ttc_s":8.,"rear_ttc_s":7.}}
+        decision={"schema":"r1_lane_change_decision_lc2_v1","action":"change_left"}
+        tracking={"status":"measured","lane_id":["A","B","2"],"lateral_error_m":0.1,"heading_error_rad":0.0}
+        out=adapt_v5_for_lc3(v5,decision,tracking)
+        self.assertEqual(out["status"],"unavailable")
+        self.assertEqual(out["target_lane"]["availability"],"unavailable")
+        self.assertFalse(out["target_lane"]["gap_acceptable"])
+        self.assertIsNone(out["target_lateral_error_m"])
+    def test_adapter_preserves_measured_tracking_and_screening(self):
+        v5={"schema":"r1_lane_change_observation_v5","status":"measured",
+            "ego":{"lane_id":["A","B","0"]},
+            "left":{"availability":"candidate","lane_id":["A","B","1"],"route_compatible":True,
+                    "front_gap_m":30.,"rear_gap_m":25.,"front_ttc_s":8.,"rear_ttc_s":7.}}
+        decision={"schema":"r1_lane_change_decision_lc2_v1","action":"change_left"}
+        tracking={"status":"measured","lane_id":["A","B","1"],"lateral_error_m":-0.4,
+                  "heading_error_rad":0.03,"source":"native_meta_drive_lane_local_coordinates"}
+        out=adapt_v5_for_lc3(v5,decision,tracking)
+        self.assertEqual(out["target_lane"]["lane_id"],["A","B","1"])
+        self.assertTrue(out["target_lane"]["gap_acceptable"])
+        self.assertEqual(out["target_lateral_error_m"],-0.4)
+        self.assertEqual(out["tracking_source"],tracking["source"])
+    def test_adapter_fails_closed_when_any_gap_ttc_missing(self):
+        v5={"schema":"r1_lane_change_observation_v5","status":"measured",
+            "ego":{"lane_id":["A","B","0"]},
+            "left":{"availability":"candidate","lane_id":["A","B","1"],"route_compatible":True,
+                    "front_gap_m":30.,"rear_gap_m":25.,"front_ttc_s":8.}}
+        decision={"schema":"r1_lane_change_decision_lc2_v1","action":"change_left"}
+        tracking={"status":"measured","lane_id":["A","B","1"],"lateral_error_m":0.1,"heading_error_rad":0.0}
+        out=adapt_v5_for_lc3(v5,decision,tracking)
+        self.assertFalse(out["target_lane"]["gap_acceptable"])
+        self.assertFalse(out["target_lane"]["gap_measurements_complete"])
+    def test_adapter_does_not_infer_missing_gap_as_safe(self):
+        v5={"schema":"r1_lane_change_observation_v5","status":"measured",
+            "ego":{"lane_id":["A","B","0"]},
+            "right":{"availability":"candidate","lane_id":["A","B","2"],"route_compatible":True}}
+        decision={"schema":"r1_lane_change_decision_lc2_v1","action":"change_right"}
+        tracking={"status":"measured","lane_id":["A","B","2"],"lateral_error_m":0.2,"heading_error_rad":0.0}
+        out=adapt_v5_for_lc3(v5,decision,tracking)
+        self.assertFalse(out["target_lane"]["gap_acceptable"])
+
+class LC3TrackingReferenceTests(unittest.TestCase):
+    def test_active_change_tracks_target_even_when_lc2_recommends_keep(self):
+        records={"current":{"lane_id":"L0"},"left":{"lane_id":"L1"},"right":{"lane_id":"R1"}}
+        key,decision=select_lc3_tracking_reference("change_left","L1","L0","L0",records)
+        self.assertEqual(key,"left")
+        self.assertEqual(decision["action"],"change_left")
+    def test_active_target_is_tracked_as_current_after_lane_transition(self):
+        records={"current":{"lane_id":"L1"},"left":{"lane_id":"L0"},"right":{"lane_id":"R1"}}
+        key,decision=select_lc3_tracking_reference("change_left","L1","L0","L1",records)
+        self.assertEqual(key,"current")
+        self.assertEqual(decision["action"],"keep")
+    def test_current_lane_tracking_can_complete_active_target(self):
+        v5={"schema":"r1_lane_change_observation_v5","status":"measured",
+            "ego":{"lane_id":"L1"},"left":{"availability":"candidate","lane_id":"L0"},
+            "right":{"availability":"candidate","lane_id":"R1"}}
+        decision={"schema":"r1_lane_change_decision_lc2_v1","action":"keep"}
+        tracking={"status":"measured","lane_id":"L1","lateral_error_m":0.05,"heading_error_rad":0.01}
+        out=adapt_v5_for_lc3(v5,decision,tracking,active_target_lane_id="L1")
+        self.assertEqual(out["target_lane"]["availability"],"candidate")
+        self.assertTrue(out["target_lane"]["gap_acceptable"])
+    def test_return_tracks_recorded_origin_lane(self):
+        records={"current":{"lane_id":"L1"},"left":{"lane_id":"L0"},"right":{"lane_id":"R1"}}
+        key,decision=select_lc3_tracking_reference("return","L1","L0","L1",records)
+        self.assertEqual(key,"left")
+        self.assertEqual(decision["action"],"change_left")
+    def test_missing_target_reference_fails_closed(self):
+        key,decision=select_lc3_tracking_reference("change_right","R1","L0","L0",{"current":{"lane_id":"L0"}})
+        self.assertIsNone(key)
+        self.assertEqual(decision["action"],"keep")
+
+class LC3Tests(unittest.TestCase):
+    def test_transition_receipt_is_emitted_once_not_repeated_each_frame(self):
+        c=LC3Maneuver()
+        first=c.update(obs("change_left"))
+        second=c.update(obs("keep"))
+        self.assertEqual(len(first["transitions"]),1)
+        self.assertEqual(first["transitions"][0]["to"],"change_left")
+        self.assertEqual(second["transitions"],[])
+    def test_keep_when_no_reference_change(self):
+        c=LC3Maneuver();r=c.update(obs());self.assertEqual(r["state"],"keep");self.assertEqual(r["actuator_execution"],"not_executed")
+    def test_select_left_and_emit_bounded_candidate_only(self):
+        c=LC3Maneuver();r=c.update(obs("change_left"));self.assertEqual(r["state"],"change_left");self.assertLessEqual(abs(r["steering_candidate"]),.35);self.assertEqual(r["actuator_execution"],"not_executed")
+    def test_right_lane_signed_error_keeps_right_correction_sign(self):
+        c=LC3Maneuver()
+        r=c.update(obs("change_right",lat=-0.5,hdg=0.0))
+        self.assertEqual(r["state"],"change_right")
+        self.assertLess(r["steering_candidate"],0)
+        self.assertEqual(r["actuator_execution"],"not_executed")
+    def test_left_lane_signed_error_keeps_left_correction_sign(self):
+        c=LC3Maneuver()
+        r=c.update(obs("change_left",lat=0.5,hdg=0.0))
+        self.assertEqual(r["state"],"change_left")
+        self.assertGreater(r["steering_candidate"],0)
+        self.assertEqual(r["actuator_execution"],"not_executed")
+    def test_unavailable_target_aborts_to_keep(self):
+        c=LC3Maneuver();c.update(obs("change_left"));r=c.update(obs(lane="L0",available=False));self.assertEqual(r["state"],"keep");self.assertEqual(r["reason"],"target_lane_no_longer_available")
+    def test_gap_failure_aborts_to_keep(self):
+        c=LC3Maneuver();c.update(obs("change_left"));r=c.update(obs(gap=False));self.assertEqual(r["state"],"keep");self.assertEqual(r["reason"],"target_gap_screen_failed")
+    def test_timeout_enters_return(self):
+        c=LC3Maneuver(LC3Config(max_duration_s=.15));c.update(obs("change_left"));r=c.update(obs(),.1);r=c.update(obs(),.1);self.assertEqual(r["state"],"return");self.assertEqual(r["reason"],"maneuver_timeout")
+    def test_return_rejects_tracking_for_non_origin_lane(self):
+        c=LC3Maneuver(LC3Config(max_duration_s=.15,completion_stable_frames=2))
+        c.update(obs("change_left"))
+        c.update(obs(),.1)
+        c.update(obs(),.1)
+        wrong=obs(lane="L1")
+        wrong["target_lane"]["lane_id"]="R1"
+        r=c.update(wrong,.1)
+        self.assertEqual(r["state"],"keep")
+        self.assertEqual(r["reason"],"origin_lane_tracking_unavailable")
+    def test_return_requires_stable_origin_lane(self):
+        c=LC3Maneuver(LC3Config(max_duration_s=.15,completion_stable_frames=2))
+        c.update(obs("change_left"))
+        c.update(obs(),.1)
+        r=c.update(obs(),.1)
+        self.assertEqual(r["state"],"return")
+        r=c.update(obs(lane="L0",lat=.8),.1)
+        self.assertEqual(r["state"],"return")
+        r=c.update(obs(lane="L0",lat=0.0),.1)
+        self.assertEqual(r["state"],"return")
+        r=c.update(obs(lane="L0",lat=0.0),.1)
+        self.assertEqual(r["state"],"keep")
+        self.assertEqual(r["reason"],"returned_to_origin_lane")
+    def test_completion_transition_preserves_target_lane_id(self):
+        c=LC3Maneuver(LC3Config(completion_stable_frames=1))
+        c.update(obs("change_left"))
+        r=c.update(obs(lane="L1"))
+        self.assertEqual(r["state"],"keep")
+        self.assertEqual(r["transitions"][0]["reason"],"target_lane_stable_completion")
+        self.assertEqual(r["transitions"][0]["target_lane_id"],"L1")
+    def test_stable_target_lane_completes(self):
+        c=LC3Maneuver(LC3Config(completion_stable_frames=2));c.update(obs("change_left"));c.update(obs(lane="L1"));r=c.update(obs(lane="L1"));self.assertEqual(r["state"],"keep");self.assertEqual(r["reason"],"target_lane_stable_completion")
+    def test_bad_dt_rejected(self):
+        with self.assertRaises(ValueError):LC3Maneuver().update(obs(),2)
+if __name__=="__main__":unittest.main()

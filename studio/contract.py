@@ -72,6 +72,50 @@ def request(lineage,scene):
             "component_sha256":ANCHORS[lineage],"source_commit":SOURCE_COMMIT,"source_tree":SOURCE_TREE,
             "backend":"metadrive","model":"mixed300 v4.2","split":"r1_rebuild_dev_consumed",
             "route_assist":False,"safety_supervisor":False,"training":False,"reserved_access":False}
+def custom_request(lineage,scene,*,traffic_density,target_speed,max_steps,seed_start,episode_count):
+    require(isinstance(lineage,str) and lineage in ANCHORS,"无效模型谱系。")
+    require(isinstance(scene,str) and scene in PROFILES,"无效场景。")
+    require(type(traffic_density) in (int,float) and 0.0<=traffic_density<=0.45,"交通密度必须在 0–0.45 之间。")
+    require(type(target_speed) in (int,float) and 3.0<=target_speed<=20.0,"目标速度必须在 3–20 m/s 之间。")
+    require(type(max_steps) is int and 100<=max_steps<=1500,"最大仿真步数必须在 100–1500 之间。")
+    require(type(seed_start) is int and 58000<=seed_start<=99995,"探索实验 seed 起点必须在 58000–99995 之间。")
+    require(type(episode_count) is int and 1<=episode_count<=5 and seed_start+episode_count-1<=99999,"探索实验回合数必须在 1–5 之间。")
+    base=PROFILES[scene]
+    profile={**base,"density":float(traffic_density),"speed":float(target_speed),
+             "steps":max_steps,"seeds":list(range(seed_start,seed_start+episode_count))}
+    return {"schema":"r1_studio_custom_request_v1","lineage":lineage,"scene":scene,"profile":profile,
+            "parameters":{"traffic_density":float(traffic_density),"target_speed":float(target_speed),
+                          "max_steps":max_steps,"seed_start":seed_start,"episode_count":episode_count},
+            "component_sha256":ANCHORS[lineage],"source_commit":SOURCE_COMMIT,"source_tree":SOURCE_TREE,
+            "backend":"metadrive","model":"mixed300 v4.2","split":"exploratory_custom_not_benchmark",
+            "route_assist":False,"safety_supervisor":False,"training":False,"reserved_access":False,
+            "evaluation_class":"exploratory_noncanonical"}
+def verify_custom_report(folder,req):
+    folder=Path(folder)
+    require(req==custom_request(req["lineage"],req["scene"],**req["parameters"]),"探索实验请求被修改。")
+    marker=read(folder/"evaluation.complete.json");r=read(folder/"evaluation.json")
+    p=req["profile"];e=r["env_config"];episodes=r["episodes"]
+    require(marker["status"]=="complete" and marker["episodes"]==len(p["seeds"])==len(episodes)
+            and marker["world_steps"]==r["world_steps"]>0,"探索实验结果未完整提交。")
+    require(r["backend"]=="metadrive" and r["observation"]=="state" and e["backend"]=="metadrive"
+            and e["observation"]=="state" and e["num_agents"]==1 and e["neighbors"]==6 and e["state_schema_version"]==4
+            and e["safety_supervisor"] is False and e["route_assist"] is False and e["dataset"] is None
+            and e["metadrive_map"]==p["map"] and e["metadrive_traffic_density"]==p["density"]
+            and e["target_speed"]==p["speed"] and e["max_steps"]==p["steps"],"探索实验仿真配置不一致。")
+    require(r["seeds"]==p["seeds"] and sorted(x["seed"] for x in episodes)==p["seeds"],"探索实验种子不完整。")
+    require(r["metrics"]["safety_interventions_total"]==r["metrics"]["route_assist_interventions_total"]==0,
+            "探索实验出现运行时辅助。")
+    require(r["world_steps"]<=len(episodes)*p["steps"],"超过探索实验仿真预算。")
+    for name in ("episodes.csv","evaluation.md","trajectories.json","failure_traces.json"):
+        require((folder/name).is_file(),f"缺少探索实验结果 {name}")
+    require(len(read(folder/"trajectories.json"))==r["world_steps"],"探索实验轨迹不完整。")
+    require(len(read(folder/"failure_traces.json"))==sum(not x["success"] for x in episodes),"探索实验失败记录不完整。")
+    return {"metrics":r["metrics"],"episodes":[{k:x[k] for k in ("seed","success","collision","out_of_road","truncated","route_completion","avg_speed_mps")} for x in episodes],
+            "world_steps":r["world_steps"],"failure_count":r["failure_count"],
+            "evaluation_class":"exploratory_noncanonical","parameters":req["parameters"]}
+def verify_any_report(folder,req):
+    if req.get("schema")=="r1_studio_custom_request_v1":return verify_custom_report(folder,req)
+    return verify_report(folder,req)
 def verify_report(folder,req):
     folder=Path(folder);require(req==request(req["lineage"],req["scene"]),"运行请求不符。")
     marker=read(folder/"evaluation.complete.json");r=read(folder/"evaluation.json")

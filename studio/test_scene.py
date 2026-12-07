@@ -8,7 +8,12 @@ def fixtures():
     m={"source":"MetaDrive.current_map.get_map_features","interval_m":2.,"raw_feature_count":2,"omitted_types":{},"features":[
        {"id":"lane","kind":"lane","type":"LANE","polygon":[[0.,0.],[10.,0.],[10.,4.],[0.,4.]],"polyline":[[0.,2.],[10.,2.]]},
        {"id":"line","kind":"marking","type":"LINE","polyline":[[0.,0.],[10.,0.]],"broken":False,"yellow":False}]}
-    f={"step":1,"time":.1,"ego":v,"traffic":[dict(v,id="other",x=5.)],"route":[[1.,2.],[10.,2.]]}
+    f={"step":1,"time":.1,"ego":v,"traffic":[dict(v,id="other",x=5.)],"route":[[1.,2.],[10.,2.]],
+       "lane_index":0,"lane_count":2,"lane_width_m":3.6,"lane_offset_m":.1,"road_offset_m":-.2,
+       "neighbor_geometry":{"schema":"r1_adjacent_gap_proxy_v1","lane_width_m":3.6,"ego_lane_center_lateral_m":-.1,
+         "left":{"classification":"adjacent_lateral_band_proxy","observed_actor_count":1,"front_vehicle_id":"other","rear_vehicle_id":None,"front_gap_m":13.5,"rear_gap_m":None,"front_closing_speed_mps":5.0,"rear_closing_speed_mps":None,"front_ttc_s":2.7,"rear_ttc_s":None},
+         "right":{"classification":"adjacent_lateral_band_proxy","observed_actor_count":0,"front_vehicle_id":None,"rear_vehicle_id":None,"front_gap_m":None,"rear_gap_m":None,"front_closing_speed_mps":None,"rear_closing_speed_mps":None,"front_ttc_s":None,"rear_ttc_s":None},
+         "actors_in_ego_frame":[],"limitations":["not a connected lane","constant velocity projection","no recommendation"]}}
     ts=[{"seed":s,"agent":"agent0","step":1,"time":.1,**{k:v[k] for k in ("x","y","yaw","speed")}} for s in req["profile"]["seeds"]]
     d={"schema":SCHEMA,"source_commit":SOURCE_COMMIT,"request":req,"backend":"metadrive","training":False,"reserved_access":False,
        "vehicle_source":"post_step_snapshot_active_BaseVehicle","episodes":[{"seed":s,"map":copy.deepcopy(m),"frames":[copy.deepcopy(f)]} for s in req["profile"]["seeds"]]}
@@ -17,6 +22,9 @@ class SceneTest(unittest.TestCase):
     def test_alignment(self):
         req,d,ts=fixtures();r=validate_scene(d,req,ts)
         self.assertEqual(r["frames"],3);self.assertEqual(r["traffic_actor_frames"],3)
+        self.assertEqual(r["lane_diagnostics"][0]["lane_index_transitions"],0)
+        self.assertEqual(r["adjacent_gap_diagnostics"][0]["sides"]["left"]["min_front_gap_m"],13.5)
+        self.assertEqual(r["adjacent_gap_diagnostics"][0]["sides"]["left"]["min_front_ttc_s"],2.7)
     def test_ego_and_time_mismatch(self):
         for field,value in (("x",3.),("speed",2.)):
             req,d,ts=fixtures();d["episodes"][0]["frames"][0]["ego"][field]=value
@@ -27,6 +35,76 @@ class SceneTest(unittest.TestCase):
         req,d,ts=fixtures();d["episodes"][0]["frames"][0]["traffic"][0]["id"]="agent0"
         with self.assertRaises(Blocked):validate_scene(d,req,ts)
         req,d,ts=fixtures();d["episodes"][0]["map"]["features"][0]["polygon"]=[]
+        with self.assertRaises(Blocked):validate_scene(d,req,ts)
+    def test_lane_index_transition_is_diagnostic_not_claimed_maneuver(self):
+        req,d,ts=fixtures()
+        frames=d["episodes"][0]["frames"]
+        second=copy.deepcopy(frames[0]);second["step"]=2;second["time"]=.2;second["lane_index"]=1
+        frames.append(second)
+        ts[0]["step"]=1
+        ts.append({"seed":req["profile"]["seeds"][0],"agent":"agent0","step":2,"time":.2,
+                   "x":1.,"y":2.,"yaw":.1,"speed":3.})
+        r=validate_scene(d,req,ts)
+        self.assertEqual(r["lane_diagnostics"][0]["lane_index_transitions"],1)
+        self.assertIn("not certified",r["lane_diagnostics"][0]["interpretation"])
+    def test_lc3_event_summary_tracks_collision_gap_and_ttc_exposure(self):
+        frames=[
+            {"time":1.0,"collision":False,"out_of_road":False,
+             "lane_change_candidates":{"left":{"front":{"net_gap_m":24.0,"ttc_s":6.0},"rear":{"net_gap_m":18.0,"ttc_s":5.0}}},
+             "lane_change_lc3_candidate":{"state":"change_left","transitions":[{"from":"keep","to":"change_left","reason":"candidate","target_lane_id":"L1"}]}},
+            {"time":1.2,"collision":True,"out_of_road":False,
+             "lane_change_candidates":{"left":{"front":{"net_gap_m":12.0,"ttc_s":2.0},"rear":{"net_gap_m":15.0,"ttc_s":3.0}}},
+             "lane_change_lc3_candidate":{"state":"change_left","transitions":[]}},
+            {"time":1.4,"collision":False,"out_of_road":True,
+             "lane_change_candidates":{"left":{"front":{"net_gap_m":16.0,"ttc_s":4.0},"rear":{"net_gap_m":14.0,"ttc_s":2.5}}},
+             "lane_change_lc3_candidate":{"state":"keep","transitions":[{"from":"change_left","to":"keep","reason":"target_lane_stable_completion"}]}}
+        ]
+        event=summarize_lc3_maneuvers(frames)["events"][0]
+        self.assertEqual(event["outcome"],"completed")
+        self.assertTrue(event["collision_seen"])
+        self.assertTrue(event["out_of_road_seen"])
+        self.assertEqual(event["min_front_gap_m"],12.0)
+        self.assertEqual(event["min_rear_gap_m"],14.0)
+        self.assertEqual(event["min_front_ttc_s"],2.0)
+        self.assertEqual(event["min_rear_ttc_s"],2.5)
+    def test_lc3_event_summary_counts_completion_and_return_once(self):
+        frames=[
+            {"time":1.0,"lane_change_lc3_candidate":{"transitions":[{"from":"keep","to":"change_left","reason":"candidate","target_lane_id":"L1"}]}},
+            {"time":2.0,"lane_change_lc3_candidate":{"transitions":[]}},
+            {"time":3.0,"lane_change_lc3_candidate":{"transitions":[{"from":"change_left","to":"keep","reason":"target_lane_stable_completion"}]}},
+            {"time":4.0,"lane_change_lc3_candidate":{"transitions":[{"from":"keep","to":"change_right","reason":"candidate","target_lane_id":"R1"}]}},
+            {"time":5.0,"lane_change_lc3_candidate":{"transitions":[{"from":"change_right","to":"return","reason":"maneuver_timeout"}]}},
+            {"time":7.0,"lane_change_lc3_candidate":{"transitions":[{"from":"return","to":"keep","reason":"returned_to_origin_lane"}]}}
+        ]
+        summary=summarize_lc3_maneuvers(frames)
+        self.assertEqual(summary["counts"]["completed"],1)
+        self.assertEqual(summary["counts"]["returned"],1)
+        self.assertEqual(summary["events"][0]["duration_s"],2.0)
+        self.assertEqual(summary["events"][1]["duration_s"],3.0)
+    def test_lc3_offline_receipts_are_summarized_and_bounded(self):
+        req,d,ts=fixtures()
+        receipt={"schema":"r1_lane_change_lc3_candidate_v1","state":"change_left",
+                 "steering_candidate":0.2,"actuator_execution":"not_executed",
+                 "transitions":[{"from":"keep","to":"change_left","reason":"candidate"}],
+                 "limitations":["offline candidate"]}
+        for episode in d["episodes"]:
+            episode["frames"][0]["lane_change_lc3_candidate"]=copy.deepcopy(receipt)
+        summary=validate_scene(d,req,ts)
+        item=summary["lane_change_lc3_candidate_diagnostics"][0]
+        self.assertEqual(item["state_counts"]["change_left"],1)
+        self.assertEqual(item["actuator_execution"],"not_executed")
+    def test_lc3_receipt_rejects_actuator_execution_or_unbounded_steering(self):
+        for field,value in (("actuator_execution","executed"),("steering_candidate",0.9)):
+            req,d,ts=fixtures()
+            receipt={"schema":"r1_lane_change_lc3_candidate_v1","state":"change_left",
+                     "steering_candidate":0.2,"actuator_execution":"not_executed",
+                     "transitions":[],"limitations":["offline candidate"]}
+            receipt[field]=value
+            for episode in d["episodes"]:
+                episode["frames"][0]["lane_change_lc3_candidate"]=copy.deepcopy(receipt)
+            with self.assertRaises(Blocked):validate_scene(d,req,ts)
+    def test_invalid_lane_diagnostics_rejected(self):
+        req,d,ts=fixtures();d["episodes"][0]["frames"][0]["lane_index"]=9
         with self.assertRaises(Blocked):validate_scene(d,req,ts)
     def test_archive_hash(self):
         req,d,ts=fixtures()
