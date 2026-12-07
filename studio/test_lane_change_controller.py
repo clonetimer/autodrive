@@ -34,6 +34,19 @@ class LC3Tests(unittest.TestCase):
         c=LC3Maneuver();c.update(obs("change_left"));r=c.update(obs(gap=False));self.assertEqual(r["state"],"keep");self.assertEqual(r["reason"],"target_gap_screen_failed")
     def test_timeout_enters_return(self):
         c=LC3Maneuver(LC3Config(max_duration_s=.15));c.update(obs("change_left"));r=c.update(obs(),.1);r=c.update(obs(),.1);self.assertEqual(r["state"],"return");self.assertEqual(r["reason"],"maneuver_timeout")
+    def test_return_requires_stable_origin_lane(self):
+        c=LC3Maneuver(LC3Config(max_duration_s=.15,completion_stable_frames=2))
+        c.update(obs("change_left"))
+        c.update(obs(),.1)
+        r=c.update(obs(),.1)
+        self.assertEqual(r["state"],"return")
+        r=c.update(obs(lane="L0",lat=.8),.1)
+        self.assertEqual(r["state"],"return")
+        r=c.update(obs(lane="L0",lat=0.0),.1)
+        self.assertEqual(r["state"],"return")
+        r=c.update(obs(lane="L0",lat=0.0),.1)
+        self.assertEqual(r["state"],"keep")
+        self.assertEqual(r["reason"],"returned_to_origin_lane")
     def test_stable_target_lane_completes(self):
         c=LC3Maneuver(LC3Config(completion_stable_frames=2));c.update(obs("change_left"));c.update(obs(lane="L1"));r=c.update(obs(lane="L1"));self.assertEqual(r["state"],"keep");self.assertEqual(r["reason"],"target_lane_stable_completion")
     def test_bad_dt_rejected(self):
