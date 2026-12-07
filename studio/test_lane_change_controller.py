@@ -1,5 +1,5 @@
 import unittest
-from lane_change_controller import LC3Maneuver,LC3Config,adapt_v5_for_lc3
+from lane_change_controller import LC3Maneuver,LC3Config,adapt_v5_for_lc3,select_lc3_tracking_reference
 
 def obs(action="keep",lane="L0",target=None,available=True,gap=True,lat=0.,hdg=0.):
     return {"schema":"r1_lane_change_observation_v5","status":"measured",
@@ -64,6 +64,22 @@ class LC3AdapterTests(unittest.TestCase):
         tracking={"status":"measured","lane_id":["A","B","2"],"lateral_error_m":0.2,"heading_error_rad":0.0}
         out=adapt_v5_for_lc3(v5,decision,tracking)
         self.assertFalse(out["target_lane"]["gap_acceptable"])
+
+class LC3TrackingReferenceTests(unittest.TestCase):
+    def test_active_change_tracks_target_even_when_lc2_recommends_keep(self):
+        records={"current":{"lane_id":"L0"},"left":{"lane_id":"L1"},"right":{"lane_id":"R1"}}
+        key,decision=select_lc3_tracking_reference("change_left","L1","L0","L0",records)
+        self.assertEqual(key,"left")
+        self.assertEqual(decision["action"],"change_left")
+    def test_return_tracks_recorded_origin_lane(self):
+        records={"current":{"lane_id":"L1"},"left":{"lane_id":"L0"},"right":{"lane_id":"R1"}}
+        key,decision=select_lc3_tracking_reference("return","L1","L0","L1",records)
+        self.assertEqual(key,"left")
+        self.assertEqual(decision["action"],"change_left")
+    def test_missing_target_reference_fails_closed(self):
+        key,decision=select_lc3_tracking_reference("change_right","R1","L0","L0",{"current":{"lane_id":"L0"}})
+        self.assertIsNone(key)
+        self.assertEqual(decision["action"],"keep")
 
 class LC3Tests(unittest.TestCase):
     def test_keep_when_no_reference_change(self):
