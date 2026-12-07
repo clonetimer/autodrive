@@ -47,6 +47,28 @@ class SceneTest(unittest.TestCase):
         r=validate_scene(d,req,ts)
         self.assertEqual(r["lane_diagnostics"][0]["lane_index_transitions"],1)
         self.assertIn("not certified",r["lane_diagnostics"][0]["interpretation"])
+    def test_lc3_offline_receipts_are_summarized_and_bounded(self):
+        req,d,ts=fixtures()
+        receipt={"schema":"r1_lane_change_lc3_candidate_v1","state":"change_left",
+                 "steering_candidate":0.2,"actuator_execution":"not_executed",
+                 "transitions":[{"from":"keep","to":"change_left","reason":"candidate"}],
+                 "limitations":["offline candidate"]}
+        for episode in d["episodes"]:
+            episode["frames"][0]["lane_change_lc3_candidate"]=copy.deepcopy(receipt)
+        summary=validate_scene(d,req,ts)
+        item=summary["lane_change_lc3_candidate_diagnostics"][0]
+        self.assertEqual(item["state_counts"]["change_left"],1)
+        self.assertEqual(item["actuator_execution"],"not_executed")
+    def test_lc3_receipt_rejects_actuator_execution_or_unbounded_steering(self):
+        for field,value in (("actuator_execution","executed"),("steering_candidate",0.9)):
+            req,d,ts=fixtures()
+            receipt={"schema":"r1_lane_change_lc3_candidate_v1","state":"change_left",
+                     "steering_candidate":0.2,"actuator_execution":"not_executed",
+                     "transitions":[],"limitations":["offline candidate"]}
+            receipt[field]=value
+            for episode in d["episodes"]:
+                episode["frames"][0]["lane_change_lc3_candidate"]=copy.deepcopy(receipt)
+            with self.assertRaises(Blocked):validate_scene(d,req,ts)
     def test_invalid_lane_diagnostics_rejected(self):
         req,d,ts=fixtures();d["episodes"][0]["frames"][0]["lane_index"]=9
         with self.assertRaises(Blocked):validate_scene(d,req,ts)
