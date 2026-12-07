@@ -1,0 +1,25 @@
+name: AutoDrive R1.5 isolated LC-3 action adapter
+on:
+  pull_request:
+    paths:
+      - 'studio/lane_change_action_adapter.py'
+      - 'studio/test_lane_change_action_adapter.py'
+      - '.github/workflows/r1-studio-r1-5-action-adapter.yml'
+  push:
+    branches:
+      - main
+      - 'feat/studio-r1.5-lc3-execution'
+    paths:
+      - 'studio/lane_change_action_adapter.py'
+      - 'studio/test_lane_change_action_adapter.py'
+      - '.github/workflows/r1-studio-r1-5-action-adapter.yml'
+jobs:
+  adapter-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Run isolated action adapter contract tests
+        run: python -m unittest discover -s studio -p 'test_lane_change_action_adapter.py' -v
