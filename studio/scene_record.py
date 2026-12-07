@@ -323,7 +323,19 @@ class SceneRecorder:
         decision=frame.get("lane_change_decision_lc2",{})
         action=decision.get("action","keep")
         tracking_key=action.removeprefix("change_") if action in ("change_left","change_right") else "current"
-        tracking=(frame.get("lane_tracking_errors") or {}).get(tracking_key,{})
+        tracking_records=frame.get("lane_tracking_errors") or {}
+        # During RETURN, track the recorded origin lane rather than the current
+        # lane. The origin must still be one of the measured adjacent references.
+        if self.lc3.state=="return" and self.lc3.origin_lane_id is not None:
+            origin=self.lc3.origin_lane_id
+            matching=[side for side in ("left","right")
+                      if (tracking_records.get(side) or {}).get("lane_id")==origin]
+            if len(matching)==1:
+                tracking_key=matching[0]
+                decision={"schema":"r1_lane_change_decision_lc2_v1",
+                          "action":"change_"+tracking_key,"execution":"not_executed",
+                          "reason_codes":["lc3_return_to_recorded_origin_lane"]}
+        tracking=tracking_records.get(tracking_key,{})
         if tactical.get("status")=="measured":
             adapted=adapt_v5_for_lc3(tactical,decision,tracking)
         else:
