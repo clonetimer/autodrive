@@ -73,6 +73,7 @@ class LC3Maneuver:
             raise ValueError("expected r1_lane_change_observation_v5")
         if not self._finite(dt) or dt<=0 or dt>1:
             raise ValueError("dt must be finite and in (0,1]")
+        transition_start=len(self.transitions)
         status=observation.get("status")
         current=observation.get("current_lane") or {}
         current_id=current.get("lane_id")
@@ -80,7 +81,7 @@ class LC3Maneuver:
             self.origin_lane_id=current_id
         if status!="measured":
             if self.state!="keep":self._transition("keep","observation_unavailable")
-            return self.receipt(None,None,False)
+            return self.receipt(None,None,False,self.transitions[transition_start:])
         self.elapsed_s+=dt
         decision=observation.get("lc2_reference") or {}
         action=decision.get("action","keep")
@@ -126,13 +127,14 @@ class LC3Maneuver:
             # second left/right multiplier: it would invert right-lane tracking.
             raw=self.config.lateral_kp*float(lateral)+self.config.heading_kp*float(heading)
             steer=max(-self.config.max_steering_candidate,min(self.config.max_steering_candidate,raw))
-        return self.receipt(steer,{"lateral_error_m":lateral,"heading_error_rad":heading},False)
+        return self.receipt(steer,{"lateral_error_m":lateral,"heading_error_rad":heading},False,
+                            self.transitions[transition_start:])
 
-    def receipt(self,steering,errors,executed):
+    def receipt(self,steering,errors,executed,transitions=None):
         return {"schema":"r1_lane_change_lc3_candidate_v1","state":self.state,
                 "origin_lane_id":self.origin_lane_id,"target_lane_id":self.target_lane_id,
                 "elapsed_s":self.elapsed_s,"stable_frames":self.stable_frames,
-                "reason":self.reason,"transitions":list(self.transitions),
+                "reason":self.reason,"transitions":list(self.transitions if transitions is None else transitions),
                 "steering_candidate":steering,"tracking_errors":errors,
                 "actuator_execution":"not_executed" if not executed else "executed",
                 "limitations":["offline candidate only; no vehicle actuator is called",
