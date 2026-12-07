@@ -160,6 +160,14 @@ def adapt_v5_for_lc3(observation, decision, tracking):
     candidate=(observation.get(side) or {}) if side else {}
     if observation.get("status")!="measured":
         return {"schema":"r1_lane_change_observation_v5","status":"unavailable",
+                "current_lane":{"lane_id":current_id},
+                "lc2_reference":{"action":"keep"},
+                "left":observation.get("left") or {},
+                "right":observation.get("right") or {},
+                "target_lane":{"availability":"unavailable","lane_id":None,
+                               "route_compatible":False,"gap_acceptable":False,
+                               "gap_measurements_complete":False},
+                "target_lateral_error_m":None,"target_heading_error_rad":None,
                 "reason":"base lane-change observation unavailable"}
     if side and candidate.get("availability")!="candidate":
         action="keep";side=None;candidate={}
