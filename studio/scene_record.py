@@ -203,21 +203,44 @@ def check_frame(f,t):
                 and isinstance(receipt.get("limitations"),list),
                 "invalid LC-3 offline candidate receipt")
 def summarize_lc3_maneuvers(frames):
-    """Build event-level offline maneuver summaries from one-shot frame transitions."""
+    """Build event-level offline maneuver summaries with observed exposure metrics."""
     events=[];active=None
+    def begin(direction,frame,transition):
+        return {"direction":direction,"start_time_s":frame.get("time"),"end_time_s":None,
+                "target_lane_id":transition.get("target_lane_id"),"outcome":"in_progress",
+                "completion_reason":None,"collision_seen":False,"out_of_road_seen":False,
+                "min_front_gap_m":None,"min_rear_gap_m":None,
+                "min_front_ttc_s":None,"min_rear_ttc_s":None}
+    def observe(event,frame):
+        event["collision_seen"]=event["collision_seen"] or bool(frame.get("collision",False))
+        event["out_of_road_seen"]=event["out_of_road_seen"] or bool(frame.get("out_of_road",False))
+        direction=event["direction"]
+        receipt=frame.get("lane_change_lc3_candidate") or {}
+        if receipt.get("state")=="return":
+            direction="right" if direction=="left" else "left"
+        candidates=(frame.get("lane_change_candidates") or {})
+        side=candidates.get(direction) or {}
+        for source,dest in (("front","min_front_gap_m"),("rear","min_rear_gap_m")):
+            item=side.get(source) or {}
+            value=item.get("net_gap_m")
+            if number(value):
+                old=event[dest];event[dest]=value if old is None else min(old,value)
+        for source,dest in (("front","min_front_ttc_s"),("rear","min_rear_ttc_s")):
+            item=side.get(source) or {}
+            value=item.get("ttc_s")
+            if number(value) and value>=0:
+                old=event[dest];event[dest]=value if old is None else min(old,value)
     for frame in frames:
+        if active is not None:observe(active,frame)
         receipt=frame.get("lane_change_lc3_candidate") or {}
         for transition in receipt.get("transitions",[]):
             target=transition.get("to");reason=transition.get("reason")
             if target in ("change_left","change_right"):
                 if active is not None:
                     active["outcome"]="superseded_or_interrupted"
-                    active["end_time_s"]=frame.get("time")
-                    events.append(active)
-                active={"direction":"left" if target=="change_left" else "right",
-                        "start_time_s":frame.get("time"),"end_time_s":None,
-                        "target_lane_id":transition.get("target_lane_id"),
-                        "outcome":"in_progress","completion_reason":None}
+                    active["end_time_s"]=frame.get("time");events.append(active)
+                active=begin("left" if target=="change_left" else "right",frame,transition)
+                observe(active,frame)
             elif target=="return" and active is not None:
                 active["return_started_time_s"]=frame.get("time")
                 active["completion_reason"]=reason
@@ -230,12 +253,11 @@ def summarize_lc3_maneuvers(frames):
                 if number(active["start_time_s"]) and number(active["end_time_s"]):
                     active["duration_s"]=max(0.0,active["end_time_s"]-active["start_time_s"])
                 events.append(active);active=None
-    if active is not None:
-        events.append(active)
+    if active is not None:events.append(active)
     counts={key:sum(e["outcome"]==key for e in events)
             for key in ("completed","returned","aborted","in_progress","superseded_or_interrupted")}
     return {"events":events,"counts":counts,
-            "interpretation":"event-level summaries of offline LC-3 candidate state transitions; not executed maneuvers or safety certification"}
+            "interpretation":"event-level summaries of offline LC-3 candidate-state exposure; collision/gap/TTC are observed diagnostics, not executed maneuvers or safety certification"}
 
 def validate_scene(data,req,telemetry):
     require(data["schema"]==SCHEMA and data["source_commit"]==SOURCE_COMMIT
