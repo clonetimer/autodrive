@@ -1,5 +1,5 @@
 import unittest
-from lane_change_controller import LC3Maneuver,LC3Config
+from lane_change_controller import LC3Maneuver,LC3Config,adapt_v5_for_lc3
 
 def obs(action="keep",lane="L0",target=None,available=True,gap=True,lat=0.,hdg=0.):
     return {"schema":"r1_lane_change_observation_v5","status":"measured",
@@ -10,6 +10,38 @@ def obs(action="keep",lane="L0",target=None,available=True,gap=True,lat=0.,hdg=0
             "target_lane":{"availability":"candidate" if available else "none",
                            "route_compatible":available,"gap_acceptable":gap},
             "target_lateral_error_m":lat,"target_heading_error_rad":hdg}
+
+class LC3AdapterTests(unittest.TestCase):
+    def test_adapter_requires_measured_native_tracking(self):
+        v5={"schema":"r1_lane_change_observation_v5","status":"measured",
+            "ego":{"lane_id":["A","B","0"]},
+            "left":{"availability":"candidate","lane_id":["A","B","1"],"route_compatible":True,
+                    "front_gap_m":30.,"rear_gap_m":25.,"front_ttc_s":8.,"rear_ttc_s":7.}}
+        decision={"schema":"r1_lane_change_decision_lc2_v1","action":"change_left"}
+        out=adapt_v5_for_lc3(v5,decision,{"status":"unavailable"})
+        self.assertEqual(out["target_lane"]["availability"],"unavailable")
+        self.assertIsNone(out["target_lateral_error_m"])
+    def test_adapter_preserves_measured_tracking_and_screening(self):
+        v5={"schema":"r1_lane_change_observation_v5","status":"measured",
+            "ego":{"lane_id":["A","B","0"]},
+            "left":{"availability":"candidate","lane_id":["A","B","1"],"route_compatible":True,
+                    "front_gap_m":30.,"rear_gap_m":25.,"front_ttc_s":8.,"rear_ttc_s":7.}}
+        decision={"schema":"r1_lane_change_decision_lc2_v1","action":"change_left"}
+        tracking={"status":"measured","lane_id":["A","B","1"],"lateral_error_m":-0.4,
+                  "heading_error_rad":0.03,"source":"native_meta_drive_lane_local_coordinates"}
+        out=adapt_v5_for_lc3(v5,decision,tracking)
+        self.assertEqual(out["target_lane"]["lane_id"],["A","B","1"])
+        self.assertTrue(out["target_lane"]["gap_acceptable"])
+        self.assertEqual(out["target_lateral_error_m"],-0.4)
+        self.assertEqual(out["tracking_source"],tracking["source"])
+    def test_adapter_does_not_infer_missing_gap_as_safe(self):
+        v5={"schema":"r1_lane_change_observation_v5","status":"measured",
+            "ego":{"lane_id":["A","B","0"]},
+            "right":{"availability":"candidate","lane_id":["A","B","2"],"route_compatible":True}}
+        decision={"schema":"r1_lane_change_decision_lc2_v1","action":"change_right"}
+        tracking={"status":"measured","lane_id":["A","B","2"],"lateral_error_m":0.2,"heading_error_rad":0.0}
+        out=adapt_v5_for_lc3(v5,decision,tracking)
+        self.assertFalse(out["target_lane"]["gap_acceptable"])
 
 class LC3Tests(unittest.TestCase):
     def test_keep_when_no_reference_change(self):
