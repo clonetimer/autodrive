@@ -3,6 +3,8 @@ on:
   pull_request:
     paths:
       - 'studio/scene_record.py'
+      - 'studio/lane_change_controller.py'
+      - 'studio/test_lane_change_controller.py'
       - 'studio/test_scene.py'
       - 'studio/smoke_scene_http.py'
       - 'studio/test_scene_browser.py'
@@ -25,6 +27,7 @@ jobs:
       - run: python -m unittest discover -s studio -p 'test_contract.py' -v
       - run: python -m unittest discover -s studio -p 'test_scene.py' -v
       - run: python -m unittest discover -s studio -p 'test_lane_change_diagnostics.py' -v
+      - run: python -m unittest discover -s studio -p 'test_lane_change_controller.py' -v
       - run: python -m compileall -q studio
   real-http:
     needs: contract
