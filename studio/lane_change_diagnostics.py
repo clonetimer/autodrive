@@ -229,3 +229,24 @@ def build_lane_change_observation_v5(ego, traffic, target_speed_mps):
             "limitations":["raw unit-explicit observation; normalization belongs to the model input adapter",
                            "same-lane actor assignment may omit vehicles on connected predecessor/successor lanes",
                            "not a maneuver decision, collision guarantee, or legal/safety certification"]}
+
+
+def lane_tracking_error(ego, target_lane):
+    """Measure ego lateral/heading error in a specific native MetaDrive lane frame."""
+    import math
+    if target_lane is None:
+        return {"status":"unavailable","reason":"target reference lane is absent"}
+    try:
+        longitudinal,lateral=target_lane.local_coordinates(ego.position)
+        lane_heading=float(target_lane.heading_theta_at(float(longitudinal)))
+        ego_heading=float(ego.heading_theta)
+        heading_error=(ego_heading-lane_heading+math.pi)%(2*math.pi)-math.pi
+        lateral=float(lateral)
+        if not math.isfinite(lateral) or not math.isfinite(heading_error):
+            raise ValueError("non-finite lane tracking geometry")
+        return {"status":"measured","lane_id":_lane_id(target_lane),
+                "lateral_error_m":lateral,"heading_error_rad":heading_error,
+                "source":"native_meta_drive_lane_local_coordinates",
+                "limitations":["geometric tracking error only; not a safety or completion certificate"]}
+    except (AttributeError,TypeError,ValueError,ZeroDivisionError) as exc:
+        return {"status":"unavailable","lane_id":_lane_id(target_lane),"reason":str(exc)}
