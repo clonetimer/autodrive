@@ -47,6 +47,20 @@ class SceneTest(unittest.TestCase):
         r=validate_scene(d,req,ts)
         self.assertEqual(r["lane_diagnostics"][0]["lane_index_transitions"],1)
         self.assertIn("not certified",r["lane_diagnostics"][0]["interpretation"])
+    def test_lc3_event_summary_counts_completion_and_return_once(self):
+        frames=[
+            {"time":1.0,"lane_change_lc3_candidate":{"transitions":[{"from":"keep","to":"change_left","reason":"candidate","target_lane_id":"L1"}]}},
+            {"time":2.0,"lane_change_lc3_candidate":{"transitions":[]}},
+            {"time":3.0,"lane_change_lc3_candidate":{"transitions":[{"from":"change_left","to":"keep","reason":"target_lane_stable_completion"}]}},
+            {"time":4.0,"lane_change_lc3_candidate":{"transitions":[{"from":"keep","to":"change_right","reason":"candidate","target_lane_id":"R1"}]}},
+            {"time":5.0,"lane_change_lc3_candidate":{"transitions":[{"from":"change_right","to":"return","reason":"maneuver_timeout"}]}},
+            {"time":7.0,"lane_change_lc3_candidate":{"transitions":[{"from":"return","to":"keep","reason":"returned_to_origin_lane"}]}}
+        ]
+        summary=summarize_lc3_maneuvers(frames)
+        self.assertEqual(summary["counts"]["completed"],1)
+        self.assertEqual(summary["counts"]["returned"],1)
+        self.assertEqual(summary["events"][0]["duration_s"],2.0)
+        self.assertEqual(summary["events"][1]["duration_s"],3.0)
     def test_lc3_offline_receipts_are_summarized_and_bounded(self):
         req,d,ts=fixtures()
         receipt={"schema":"r1_lane_change_lc3_candidate_v1","state":"change_left",
