@@ -99,6 +99,14 @@ class LC3Maneuver:
                 self._transition("keep","target_gap_screen_failed")
             elif self.elapsed_s>self.config.max_duration_s:
                 self._transition("return","maneuver_timeout")
+            elif self.state=="return" and current_id==self.origin_lane_id:
+                lat=observation.get("target_lateral_error_m")
+                hdg=observation.get("target_heading_error_rad")
+                if self._finite(lat) and self._finite(hdg) and abs(lat)<=self.config.completion_lateral_error_m and abs(hdg)<=self.config.completion_heading_error_rad:
+                    self.stable_frames+=1
+                else:self.stable_frames=0
+                if self.stable_frames>=self.config.completion_stable_frames:
+                    self._transition("keep","returned_to_origin_lane")
             elif current_id==self.target_lane_id:
                 lat=observation.get("target_lateral_error_m")
                 hdg=observation.get("target_heading_error_rad")
@@ -108,8 +116,6 @@ class LC3Maneuver:
                 if self.stable_frames>=self.config.completion_stable_frames:
                     self._transition("keep","target_lane_stable_completion")
                     self.origin_lane_id=current_id
-            elif self.state=="return" and current_id==self.origin_lane_id:
-                self._transition("keep","returned_to_origin_lane")
         lateral=observation.get("target_lateral_error_m")
         heading=observation.get("target_heading_error_rad")
         steer=None
