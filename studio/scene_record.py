@@ -114,6 +114,8 @@ def capture_frame(world,info,action,terminated,truncated,target_speed_mps):
         native_agents=list(env_agents.values()) if isinstance(env_agents,dict) else []
     native_objects=engine.get_objects() if engine is not None and hasattr(engine,"get_objects") else {}
     scene_objects=list(native_objects.values()) if isinstance(native_objects,dict) else []
+    traffic_manager=getattr(engine,"traffic_manager",None) if engine is not None else None
+    manager_traffic=list(getattr(traffic_manager,"traffic_vehicles",[]) or []) if traffic_manager is not None else []
     # Prefer the stable multi-agent identity, then verify it against the immutable
     # post-step snapshot. Do not assume the scene-object registry uses agent IDs.
     direct_agent=agent_registry.get("agent0") if isinstance(agent_registry,dict) else None
@@ -134,7 +136,7 @@ def capture_frame(world,info,action,terminated,truncated,target_speed_mps):
             native_ego=None
     roster=[]
     seen=set()
-    for obj in native_agents+scene_objects:
+    for obj in native_agents+manager_traffic+scene_objects:
         if id(obj) in seen or not valid_native(obj):
             continue
         seen.add(id(obj))
@@ -148,7 +150,15 @@ def capture_frame(world,info,action,terminated,truncated,target_speed_mps):
     if native_ego is None and roster and roster[0][0]<=1e-4:
         native_ego=roster[0][1]
     native_traffic=[obj for _,obj in roster if obj is not native_ego
-                    and getattr(obj,"active",False)]
+                    and getattr(obj,"active",True)]
+    result["native_traffic_diagnostic"]={
+        "manager_traffic_vehicle_count":len(manager_traffic),
+        "scene_object_count":len(scene_objects),
+        "native_roster_count":len(roster),
+        "native_traffic_count":len(native_traffic),
+        "snapshot_traffic_count":len(traffic),
+        "native_lane_ids":sorted(set(str(getattr(getattr(v,"lane",None),"index",None)) for v in native_traffic)),
+    }
     if native_ego is None:
         result["native_agent_lookup"]={
             "status":"unavailable",
