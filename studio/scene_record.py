@@ -153,6 +153,14 @@ def check_frame(f,t):
     ego=f["ego"];check_vehicle(ego)
     require(ego["id"]=="agent0" and all(same(ego[k],t[k]) for k in ("x","y","yaw","speed")),"scene ego differs from actual telemetry")
     require(isinstance(f["traffic"],list) and len(f["traffic"])<=512,"invalid actor roster")
+    if "lc3_pre_step" in f:
+        pre=f["lc3_pre_step"];prov=pre.get("provenance",{})
+        require(type(pre.get("enabled")) is bool and type(pre.get("applied_before_world_step")) is bool
+                and pre["applied_before_world_step"] is bool(prov.get("applied"))
+                and prov.get("schema")=="r1_studio_lc3_action_adapter_v1"
+                and prov.get("final_action")==f["action"]
+                and isinstance(f.get("model_action"),list) and len(f["model_action"])==2,
+                "invalid LC-3 pre-step action provenance")
     ids={ego["id"]}
     for v in f["traffic"]:
         check_vehicle(v);require(v["id"] not in ids,"duplicate active vehicle");ids.add(v["id"])
