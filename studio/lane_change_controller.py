@@ -69,6 +69,25 @@ class LC3Maneuver:
         self.transitions.append({"from":previous,"to":state,"reason":reason,
                                  "target_lane_id":transition_target})
 
+    def follow_connected_lane(self, current_lane_id):
+        """Continue tracking only across an explicit native road-segment link.
+
+        The old lane's downstream road node must equal the new lane's upstream
+        node, and the lane ordinal must be identical. No index-only remapping.
+        This operation is restricted to a physically occupied target lane.
+        """
+        old=self.target_lane_id
+        new=current_lane_id
+        if self.state not in ("change_left","change_right") or not (
+            isinstance(old,list) and isinstance(new,list) and len(old)==len(new)==3
+        ):
+            return False
+        if old==new or old[1]!=new[0] or old[2]!=new[2]:
+            return False
+        self.target_lane_id=list(new)
+        self.reason="connected_target_lane_segment_continuation"
+        return True
+
     def update(self,observation,dt=0.1):
         if not isinstance(observation,dict) or observation.get("schema")!="r1_lane_change_observation_v5":
             raise ValueError("expected r1_lane_change_observation_v5")
