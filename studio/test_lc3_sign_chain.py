@@ -33,15 +33,15 @@ class LC3SignChainTests(unittest.TestCase):
         self.assertEqual(final[1], 0.2)
         return receipt["steering_candidate"], final[0]
 
-    def test_positive_target_lane_lateral_offset_maps_to_negative_corrective_steering(self):
+    def test_positive_target_lane_lateral_offset_maps_to_positive_corrective_steering(self):
         candidate, action = self._candidate_and_action("change_left", +0.5, 0.0)
-        self.assertLess(candidate, 0.0)
-        self.assertLess(action, 0.0)
-
-    def test_negative_target_lane_lateral_offset_maps_to_positive_corrective_steering(self):
-        candidate, action = self._candidate_and_action("change_right", -0.5, 0.0)
         self.assertGreater(candidate, 0.0)
         self.assertGreater(action, 0.0)
+
+    def test_negative_target_lane_lateral_offset_maps_to_negative_corrective_steering(self):
+        candidate, action = self._candidate_and_action("change_right", -0.5, 0.0)
+        self.assertLess(candidate, 0.0)
+        self.assertLess(action, 0.0)
 
     def test_heading_error_contribution_is_explicit_and_signed(self):
         positive, _ = self._candidate_and_action("change_left", 0.0, +0.1)
