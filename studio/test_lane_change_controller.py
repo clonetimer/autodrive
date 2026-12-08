@@ -274,4 +274,36 @@ class LC3IdleDecisionHandoffTests(unittest.TestCase):
         self.assertEqual(selected["action"],"change_left")
 
 
+class LC3TargetGapSemanticsTests(unittest.TestCase):
+    def _observation(self):
+        return {
+            "schema":"r1_lane_change_observation_v5","status":"measured",
+            "ego":{"lane_id":["road","section",1]},
+            "left":{"availability":"candidate","lane_id":["road","section",0],
+                    "route_compatible":True,"front_gap_m":22.0,"front_ttc_s":None,
+                    "rear_gap_m":None,"rear_ttc_s":None,
+                    "field_validity":{"front":True,"rear":False}},
+            "right":{"availability":"no_adjacent_reference_lane","lane_id":None},
+        }
+
+    def test_non_closing_ttc_and_absent_rear_actor_are_non_applicable(self):
+        decision={"schema":"r1_lane_change_decision_lc2_v1","action":"change_left",
+                  "selected_lane_id":["road","section",0],
+                  "candidates":{"left":{"eligible":True}}}
+        tracking={"status":"measured","lane_id":["road","section",0],
+                  "lateral_error_m":0.2,"heading_error_rad":0.01}
+        result=adapt_v5_for_lc3(self._observation(),decision,tracking)
+        self.assertEqual(result["target_lane"]["availability"],"candidate")
+        self.assertTrue(result["target_lane"]["gap_acceptable"])
+        self.assertTrue(result["target_lane"]["gap_measurements_complete"])
+
+    def test_present_actor_below_gap_gate_remains_rejected(self):
+        observation=self._observation()
+        observation["left"]["front_gap_m"]=14.9
+        decision={"schema":"r1_lane_change_decision_lc2_v1","action":"change_left"}
+        tracking={"status":"measured","lane_id":["road","section",0],
+                  "lateral_error_m":0.2,"heading_error_rad":0.01}
+        result=adapt_v5_for_lc3(observation,decision,tracking)
+        self.assertFalse(result["target_lane"]["gap_acceptable"])
+
 if __name__=="__main__":unittest.main()
