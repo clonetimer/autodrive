@@ -36,6 +36,11 @@ def run_probe(steering: float) -> dict:
         vehicle = env.vehicle
         reference_lane = vehicle.lane
         reference_lane_id = tuple(reference_lane.index)
+        reference_lanes = list(getattr(getattr(vehicle, "navigation", None), "current_ref_lanes", []) or [])
+        try:
+            initial_lane_index = reference_lanes.index(reference_lane)
+        except ValueError:
+            initial_lane_index = None
         initial_s, initial_l = reference_lane.local_coordinates(vehicle.position)
         initial_lane_heading = float(reference_lane.heading_theta_at(float(initial_s)))
         initial_vehicle_heading = float(vehicle.heading_theta)
@@ -86,6 +91,13 @@ def run_probe(steering: float) -> dict:
             "samples": trace,
             "sample_count": len(trace),
             "reference_lane_id": list(reference_lane_id),
+            "initial_lane_index_in_route": initial_lane_index,
+            "reference_lane_count_in_route": len(reference_lanes),
+            "adjacent_lane_indices": {
+                "left": initial_lane_index - 1 if initial_lane_index is not None and initial_lane_index > 0 else None,
+                "right": initial_lane_index + 1 if initial_lane_index is not None and initial_lane_index + 1 < len(reference_lanes) else None,
+            },
+            "initial_lateral_coordinate_m": float(initial_l),
             "initial_reference_lane_heading_theta_rad": initial_lane_heading,
             "initial_vehicle_heading_theta_rad": initial_vehicle_heading,
             "initial_heading_error_to_reference_lane_rad": initial_heading_error,
@@ -121,7 +133,7 @@ def main():
         probes.append(run_probe(+magnitude))
         probes.append(run_probe(-magnitude))
     report = {
-        "schema": "r1_studio_steering_response_straight_diagnostic_v1",
+        "schema": "r1_studio_steering_response_straight_diagnostic_v2",
         "classification": "exploratory_diagnostic_not_acceptance",
         "simulator": "MetaDrive 0.4.3",
         "map": "SSSSSSSS",
