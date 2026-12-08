@@ -1,11 +1,12 @@
-"""Paired real MetaDrive smoke for the isolated LC-3 pre-step worker.
+"""Paired real MetaDrive LC-3 pre-step smoke across a fixed exploratory scenario matrix.
 
-Runs the same exploratory request twice from identical seed/configuration:
-baseline (LC-3 disabled) and opt-in LC-3 enabled. This is an integration smoke,
-not a statistical performance or safety acceptance.
+Each scenario is run twice from the same initial state: baseline (disabled)
+and opt-in LC-3. The matrix is fixed before execution; no seed is selected
+based on observed performance. This is an integration smoke, not a benchmark.
 """
 from __future__ import annotations
 import argparse
+import collections
 import json
 import subprocess
 import sys
@@ -13,6 +14,13 @@ from pathlib import Path
 
 from contract import custom_request, write, read, verify_custom_report, check_source, check_models, require
 from scene_record import SCENE_FILE, SCENE_MARKER
+
+SCENARIOS = (
+    {"scene":"ramp_merge","seed":58000,"traffic_density":0.08,"target_speed":9.0},
+    {"scene":"dense_progress","seed":58001,"traffic_density":0.28,"target_speed":10.0},
+    {"scene":"intersection_yield","seed":58002,"traffic_density":0.08,"target_speed":8.5},
+)
+MAX_STEPS = 300
 
 
 def run_one(label, enabled, args, request):
@@ -38,69 +46,75 @@ def run_one(label, enabled, args, request):
     require(scene["lc3_execution"]["enabled"] is enabled, f"{label} LC-3 mode mismatch")
     frames = [f for e in scene["episodes"] for f in e["frames"]]
     require(bool(frames), f"{label} has no scene frames")
+    action_counts = collections.Counter()
+    reason_counts = collections.Counter()
+    candidate_availability = collections.Counter()
+    applied = 0
     for frame in frames:
         pre = frame.get("lc3_pre_step")
         require(isinstance(pre, dict) and pre["enabled"] is enabled, f"{label} missing per-frame mode provenance")
         require(pre["provenance"]["final_action"] == frame["action"], f"{label} final action provenance mismatch")
         require(pre["provenance"]["model_action"] == frame["model_action"], f"{label} model action provenance mismatch")
-    applied = sum(bool(f["lc3_pre_step"]["applied_before_world_step"]) for f in frames)
+        applied += int(bool(pre["applied_before_world_step"]))
+        decision = frame.get("lane_change_decision_lc2") or {}
+        action_counts[decision.get("action","missing")] += 1
+        reason_counts.update(decision.get("reason_codes",[]))
+        observation = frame.get("lane_change_observation_v5") or {}
+        for side in ("left","right"):
+            item = observation.get(side) or {}
+            candidate_availability[side+":"+str(item.get("availability","missing"))] += 1
     if not enabled:
         require(applied == 0, "baseline unexpectedly applied LC-3")
+    first = frames[0]["ego"]
     return {
-        "label": label,
-        "lc3_enabled": enabled,
-        "seed": request["profile"]["seeds"][0],
-        "world_steps": len(frames),
-        "applied_lc3_steps": applied,
-        "lc3_states": sorted({(f.get("lane_change_lc3_candidate") or {}).get("state", "missing") for f in frames}),
-        "collisions": sum(bool(f.get("collision")) for f in frames),
-        "out_of_road": sum(bool(f.get("out_of_road")) for f in frames),
-        "scene_sha256": marker["scene_sha256"],
-        "trajectory_sha256": marker["trajectory_sha256"],
-        "initial_ego": {k: frames[0]["ego"][k] for k in ("x", "y", "yaw", "speed")},
+        "label":label,"lc3_enabled":enabled,"seed":request["profile"]["seeds"][0],
+        "world_steps":len(frames),"applied_lc3_steps":applied,
+        "lc2_action_counts":dict(action_counts),"lc2_reason_counts":dict(reason_counts),
+        "candidate_availability_counts":dict(candidate_availability),
+        "lc3_states":dict(collections.Counter(
+            (f.get("lane_change_lc3_candidate") or {}).get("state","missing") for f in frames)),
+        "collisions":sum(bool(f.get("collision")) for f in frames),
+        "out_of_road":sum(bool(f.get("out_of_road")) for f in frames),
+        "scene_sha256":marker["scene_sha256"],"trajectory_sha256":marker["trajectory_sha256"],
+        "initial_ego":{k:first[k] for k in ("x","y","yaw","speed")},
     }
 
 
 def main():
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--engine", type=Path, required=True)
-    parser.add_argument("--models", type=Path, required=True)
-    parser.add_argument("--workspace", type=Path, required=True)
-    parser.add_argument("--receipt", type=Path, required=True)
-    args = parser.parse_args()
-    check_source(args.engine)
-    check_models(args.models)
-    request = custom_request(
-        "101", "ramp_merge", traffic_density=0.08, target_speed=9.0,
-        max_steps=300, seed_start=58000, episode_count=1,
-    )
-    baseline = run_one("lc3-disabled", False, args, request)
-    enabled = run_one("lc3-enabled", True, args, request)
-    for key in ("x", "y", "yaw", "speed"):
-        require(abs(baseline["initial_ego"][key] - enabled["initial_ego"][key]) <= 1e-7,
-                f"paired initial state mismatch: {key}")
-    receipt = {
-        "schema": "r1_studio_lc3_pre_step_paired_smoke_v1",
-        "classification": "exploratory_integration_smoke_not_performance_acceptance",
-        "source": check_source(args.engine),
-        "model_hashes": check_models(args.models),
-        "request": request,
-        "baseline": baseline,
-        "lc3_enabled": enabled,
-        "same_initial_state": True,
-        "interpretation": (
-            "applied_lc3_steps > 0 demonstrates the opt-in candidate reached world.step; "
-            "zero means the scene did not naturally produce an LC-3 active candidate and "
-            "must not be described as a closed-loop maneuver pass"
-        ),
-        "training": False,
-        "reserved_access": False,
+    parser=argparse.ArgumentParser()
+    parser.add_argument("--engine",type=Path,required=True)
+    parser.add_argument("--models",type=Path,required=True)
+    parser.add_argument("--workspace",type=Path,required=True)
+    parser.add_argument("--receipt",type=Path,required=True)
+    args=parser.parse_args()
+    check_source(args.engine);check_models(args.models)
+    pairs=[]
+    for spec in SCENARIOS:
+        req=custom_request("101",spec["scene"],traffic_density=spec["traffic_density"],
+            target_speed=spec["target_speed"],max_steps=MAX_STEPS,
+            seed_start=spec["seed"],episode_count=1)
+        baseline=run_one(spec["scene"]+"-"+str(spec["seed"])+"-disabled",False,args,req)
+        enabled=run_one(spec["scene"]+"-"+str(spec["seed"])+"-enabled",True,args,req)
+        for key in ("x","y","yaw","speed"):
+            require(abs(baseline["initial_ego"][key]-enabled["initial_ego"][key])<=1e-7,
+                    "paired initial state mismatch: "+key)
+        pairs.append({"request":req,"baseline":baseline,"lc3_enabled":enabled,
+                      "same_initial_state":True})
+    total_applied=sum(p["lc3_enabled"]["applied_lc3_steps"] for p in pairs)
+    receipt={
+        "schema":"r1_studio_lc3_pre_step_paired_smoke_v2",
+        "classification":"exploratory_integration_smoke_not_performance_acceptance",
+        "source":check_source(args.engine),"model_hashes":check_models(args.models),
+        "fixed_scenario_matrix":list(SCENARIOS),"pairs":pairs,
+        "total_lc3_applied_steps":total_applied,
+        "interpretation":"A positive applied-step count proves the opt-in LC-3 candidate reached world.step in at least one predeclared case. Zero means LC-2 did not naturally produce an eligible maneuver in this fixed matrix; inspect reason counts and do not claim closed-loop execution.",
+        "training":False,"reserved_access":False,
     }
-    write(args.receipt, receipt)
-    print(json.dumps(receipt, ensure_ascii=False, indent=2))
-    if enabled["applied_lc3_steps"] == 0:
-        raise SystemExit("pre-step path stayed fail-closed: no LC-3 candidate was naturally applied")
+    write(args.receipt,receipt)
+    print(json.dumps(receipt,ensure_ascii=False,indent=2))
+    if total_applied==0:
+        raise SystemExit("no LC-3 candidate naturally passed LC-2 screening in the fixed scenario matrix")
 
 
-if __name__ == "__main__":
+if __name__=="__main__":
     main()
