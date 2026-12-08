@@ -1,0 +1,75 @@
+"""Stage B LC-3 maneuver-completion gate over immutable paired smoke receipt.
+
+A green integration smoke proves actions were applied; this separate gate
+requires physically observed target-lane completion and an acceptable return.
+It never modifies gains, thresholds, seeds, or recorded trajectories.
+"""
+from __future__ import annotations
+import argparse
+import json
+from pathlib import Path
+
+
+def audit(receipt):
+    results=[]
+    for pair in receipt["pairs"]:
+        enabled=pair["lc3_enabled"]
+        baseline=pair["baseline"]
+        events=enabled.get("lc3_transitions") or []
+        reasons=[e["reason"] for e in events]
+        attempted=[e for e in events if e["to"] in ("change_left","change_right")]
+        completed=[e for e in events if e["reason"]=="target_lane_stable_completion"]
+        returned=[e for e in events if e["reason"]=="returned_to_origin_lane"]
+        dropped=[e for e in events if e["reason"] in (
+            "target_lane_no_longer_available","origin_lane_tracking_unavailable",
+            "observation_unavailable","target_gap_screen_failed")]
+        timeouts=[e for e in events if e["reason"]=="maneuver_timeout"]
+        safety_regression=(enabled["collisions"]>baseline["collisions"] or
+                           enabled["out_of_road"]>baseline["out_of_road"])
+        results.append({
+            "scene":pair["request"]["scene"],"seed":enabled["seed"],
+            "applied_steps":enabled["applied_lc3_steps"],
+            "attempted":len(attempted),"stable_completions":len(completed),
+            "safe_returns":len(returned),"timeouts":len(timeouts),
+            "tracking_drops":len(dropped),
+            "safety_regression":safety_regression,
+            "transitions":events,
+        })
+    attempted=sum(x["attempted"] for x in results)
+    completed=sum(x["stable_completions"] for x in results)
+    dropped=sum(x["tracking_drops"] for x in results)
+    safety=any(x["safety_regression"] for x in results)
+    # Release-stage gate: at least one genuine completed maneuver, and no
+    # target tracking drops or paired safety regression. This does not claim
+    # broad left/right coverage or production safety certification.
+    passed=attempted>0 and completed>0 and dropped==0 and not safety
+    return {
+        "schema":"r1_studio_lc3_stage_b_completion_audit_v1",
+        "classification":"exploratory_stage_b_gate_not_release_acceptance",
+        "passed":passed,"attempted":attempted,
+        "stable_completions":completed,"tracking_drops":dropped,
+        "safety_regression":safety,"scenes":results,
+        "limitations":["single fixed three-scene matrix",
+                       "right/left coverage and repeatability require separate acceptance",
+                       "LC-2 gap/TTC thresholds are research screens, not safety certification"],
+    }
+
+
+def main():
+    parser=argparse.ArgumentParser()
+    parser.add_argument("--receipt",type=Path,required=True)
+    parser.add_argument("--output",type=Path,required=True)
+    args=parser.parse_args()
+    data=json.loads(args.receipt.read_text(encoding="utf-8"))
+    if data.get("schema")!="r1_studio_lc3_pre_step_paired_smoke_v2":
+        raise SystemExit("unexpected paired smoke receipt schema")
+    report=audit(data)
+    args.output.parent.mkdir(parents=True,exist_ok=True)
+    args.output.write_text(json.dumps(report,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
+    print(json.dumps(report,ensure_ascii=False,indent=2))
+    if not report["passed"]:
+        raise SystemExit("Stage B maneuver completion gate failed; inspect transition evidence")
+
+
+if __name__=="__main__":
+    main()
