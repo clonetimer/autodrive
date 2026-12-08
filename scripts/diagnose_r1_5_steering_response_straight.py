@@ -25,9 +25,7 @@ LONGITUDINAL = 0.2
 
 def run_probe(steering: float) -> dict:
     env = MetaDriveEnv({
-        "use_render": False, "map": "SSSSSSSS",
-        "spawn_lane_index": 1,
-        "spawn_lane_contract": "central_of_three", "traffic_density": 0.0,
+        "use_render": False, "map": "SSSSSSSS", "traffic_density": 0.0,
         "start_seed": SEED, "num_scenarios": 1,
         "random_spawn_lane_index": False,
         "agent_configs": {"default_agent": {"spawn_lane_index": (FirstPGBlock.NODE_1, FirstPGBlock.NODE_2, 1)}},
