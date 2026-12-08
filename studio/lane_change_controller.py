@@ -224,11 +224,19 @@ def adapt_v5_for_lc3(observation, decision, tracking, active_target_lane_id=None
                            "tracking errors must come from the actual native target lane"]}
 
 
-def select_lc3_tracking_reference(state, target_lane_id, origin_lane_id, current_lane_id, tracking_records):
-    """Select the active LC-3 target reference, including when it becomes ego's
-    current lane. Never replace an active maneuver with fresh LC-2 advice.
+def select_lc3_tracking_reference(state, target_lane_id, origin_lane_id, current_lane_id,
+                                   tracking_records, lc2_decision=None):
+    """Select LC-2's fresh target while idle, then hold the active LC-3 target.
+
+    In keep state a newly screened LC-2 change decision must be allowed to
+    initialize LC-3. Once a maneuver is active, fresh LC-2 advice is ignored so
+    the controller does not oscillate between targets.
     """
     if state=="keep":
+        action=(lc2_decision or {}).get("action","keep")
+        if action in ("change_left","change_right"):
+            side=action.removeprefix("change_")
+            return side, lc2_decision
         return "current", {"schema":"r1_lane_change_decision_lc2_v1","action":"keep",
                            "execution":"not_executed","reason_codes":["lc3_keep_current_lane"]}
     desired=origin_lane_id if state=="return" else target_lane_id
