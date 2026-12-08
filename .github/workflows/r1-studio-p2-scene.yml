@@ -3,6 +3,8 @@ on:
   pull_request:
     paths:
       - 'studio/scene_record.py'
+      - 'studio/smoke_lc3_pre_step.py'
+      - 'studio/worker.py'
       - 'studio/lane_change_controller.py'
       - 'studio/test_lane_change_controller.py'
       - 'studio/lane_change_action_adapter.py'
@@ -16,7 +18,7 @@ permissions:
   actions: read
 jobs:
   contract:
-    if: github.head_ref == 'feat/r1-studio-p2-scene' || github.head_ref == 'feat/studio-config-lane-change' || github.head_ref == 'integration/studio-r1.4-mainline'
+    if: github.head_ref == 'feat/r1-studio-p2-scene' || github.head_ref == 'feat/studio-config-lane-change' || github.head_ref == 'integration/studio-r1.4-mainline' || github.head_ref == 'feat/studio-r1.5-lc3-execution'
     strategy:
       matrix:
         os: [ubuntu-latest, windows-latest]
@@ -34,7 +36,7 @@ jobs:
       - run: python -m compileall -q studio
   real-http:
     needs: contract
-    if: github.head_ref == 'feat/r1-studio-p2-scene' || github.head_ref == 'feat/studio-config-lane-change' || github.head_ref == 'integration/studio-r1.4-mainline'
+    if: github.head_ref == 'feat/r1-studio-p2-scene' || github.head_ref == 'feat/studio-config-lane-change' || github.head_ref == 'integration/studio-r1.4-mainline' || github.head_ref == 'feat/studio-r1.5-lc3-execution'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -78,6 +80,8 @@ jobs:
           PY
       - name: Actual scene capture on three consumed intersection scenarios
         run: python studio/smoke_scene_http.py --engine frozen_engine --models studio/models --workspace studio_runs --receipt studio/P2_SCENE_INTEGRATION.json
+      - name: Paired exploratory LC-3 pre-step smoke (same model, scene and seed)
+        run: python studio/smoke_lc3_pre_step.py --engine frozen_engine --models studio/models --workspace studio_runs/lc3-prestep --receipt studio/R1_5_PRESTEP_SMOKE.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -85,6 +89,7 @@ jobs:
           path: |
             studio/P2_SCENE_INTEGRATION.json
             studio_runs/
+            studio/R1_5_PRESTEP_SMOKE.json
           retention-days: 90
       - uses: actions/upload-artifact@v4
         with:
