@@ -98,6 +98,34 @@ def run_one(label, enabled, args, request):
                 "tracking_errors":(frame.get("lane_change_lc3_candidate") or {}).get("tracking_errors"),
                 "out_of_road":bool(frame.get("out_of_road")),
             })
+    safety_events=[]
+    for index,frame in enumerate(frames):
+        if not (frame.get("collision") or frame.get("out_of_road")):
+            continue
+        for neighbor_index in range(max(0,index-3),min(len(frames),index+4)):
+            sample=frames[neighbor_index]
+            pre=sample.get("lc3_pre_step") or {}
+            receipt=sample.get("lane_change_lc3_candidate") or {}
+            tactical=sample.get("lane_change_observation_v5") or {}
+            safety_events.append({
+                "event_step":frame.get("step"),"sample_step":sample.get("step"),
+                "collision":bool(sample.get("collision")),
+                "out_of_road":bool(sample.get("out_of_road")),
+                "ego":sample.get("ego"),"lane_index":sample.get("lane_index"),
+                "lane_offset_m":sample.get("lane_offset_m"),
+                "road_offset_m":sample.get("road_offset_m"),
+                "model_action":sample.get("model_action"),
+                "applied_action":sample.get("action"),
+                "lc3_applied":bool(pre.get("applied_before_world_step")),
+                "lc3_state":receipt.get("state"),
+                "lc3_reason":receipt.get("reason"),
+                "target_lane_id":receipt.get("target_lane_id"),
+                "tracking_errors":receipt.get("tracking_errors"),
+                "lc2_decision":sample.get("lane_change_decision_lc2"),
+                "current_lane":tactical.get("current_lane"),
+                "left":tactical.get("left"),"right":tactical.get("right"),
+                "traffic":sample.get("traffic"),
+            })
     terminal=frames[-1]
     terminal_trace={
         "step":terminal.get("step"),"time":terminal.get("time"),
@@ -143,6 +171,7 @@ def run_one(label, enabled, args, request):
             (f.get("lane_change_lc3_candidate") or {}).get("state","missing") for f in frames)),
         "applied_action_trace":applied_trace,"terminal_trace":terminal_trace,
         "lc3_transitions":transitions,"lc3_target_continuations":continuations,
+        "safety_event_trace":safety_events,
         "collisions":sum(bool(f.get("collision")) for f in frames),
         "out_of_road":sum(bool(f.get("out_of_road")) for f in frames),
         "scene_sha256":marker["scene_sha256"],"trajectory_sha256":marker["trajectory_sha256"],
