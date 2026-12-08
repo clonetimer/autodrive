@@ -49,6 +49,10 @@ def run_one(label, enabled, args, request):
     action_counts = collections.Counter()
     reason_counts = collections.Counter()
     candidate_availability = collections.Counter()
+    observed_lane_actors = collections.Counter()
+    current_front_presence = collections.Counter()
+    current_front_gaps = []
+    current_front_speeds = []
     applied = 0
     for frame in frames:
         pre = frame.get("lc3_pre_step")
@@ -62,6 +66,13 @@ def run_one(label, enabled, args, request):
         if decision.get("reason"):
             reason_counts.update(["decision:"+str(decision["reason"])])
         observation = frame.get("lane_change_observation_v5") or {}
+        if observation.get("status") == "measured":
+            current = observation.get("current_lane") or {}
+            observed_lane_actors.update([str(current.get("observed_same_lane_actor_count", 0))])
+            current_front_presence.update(["present" if current.get("front_gap_m") is not None else "absent"])
+            if current.get("front_gap_m") is not None:
+                current_front_gaps.append(float(current["front_gap_m"]))
+                current_front_speeds.append(float(current["front_speed_mps"]))
         if observation.get("reason"):
             reason_counts.update(["observation:"+str(observation["reason"])])
         lookup = frame.get("native_agent_lookup") or {}
@@ -78,6 +89,10 @@ def run_one(label, enabled, args, request):
         "world_steps":len(frames),"applied_lc3_steps":applied,
         "lc2_action_counts":dict(action_counts),"lc2_reason_counts":dict(reason_counts),
         "candidate_availability_counts":dict(candidate_availability),
+        "observed_current_lane_actor_count_distribution":dict(observed_lane_actors),
+        "current_lane_front_presence":dict(current_front_presence),
+        "current_lane_front_gap_range_m":[min(current_front_gaps),max(current_front_gaps)] if current_front_gaps else None,
+        "current_lane_front_speed_range_mps":[min(current_front_speeds),max(current_front_speeds)] if current_front_speeds else None,
         "lc3_states":dict(collections.Counter(
             (f.get("lane_change_lc3_candidate") or {}).get("state","missing") for f in frames)),
         "collisions":sum(bool(f.get("collision")) for f in frames),
