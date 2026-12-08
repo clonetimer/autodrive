@@ -38,6 +38,57 @@ class NativeLaneTrackingTests(unittest.TestCase):
         self.assertEqual(result["status"],"unavailable")
         self.assertNotIn("lateral_error_m",result)
 
+
+class MirroredLaneCoordinateContractTests(unittest.TestCase):
+    def test_lane_local_error_polarity_is_independent_of_world_heading(self):
+        import math
+
+        class MirroredLane:
+            index=("road","section","lane")
+            def __init__(self, heading, lateral):
+                self.heading=heading
+                self.lateral=lateral
+            def local_coordinates(self, position):
+                return (12.0,self.lateral)
+            def heading_theta_at(self, longitudinal):
+                return self.heading
+
+        class MirroredEgo:
+            position=(1.0,2.0)
+            def __init__(self, heading):
+                self.heading_theta=heading
+
+        for lane_heading in (0.0, math.pi, math.pi/2, -math.pi/2):
+            lane=MirroredLane(lane_heading,+0.4)
+            ego=MirroredEgo(lane_heading)
+            tracking=lane_tracking_error(ego,lane)
+            self.assertEqual(tracking["status"],"measured")
+            self.assertAlmostEqual(tracking["lateral_error_m"],+0.4)
+            self.assertAlmostEqual(tracking["heading_error_rad"],0.0)
+            candidate=LC3Maneuver().update(obs("change_left",lat=tracking["lateral_error_m"],
+                                                  hdg=tracking["heading_error_rad"]))
+            self.assertLess(candidate["steering_candidate"],0.0)
+
+    def test_mirrored_lane_negative_local_error_requires_positive_steering(self):
+        import math
+
+        class MirroredLane:
+            index=("road","section","lane")
+            def local_coordinates(self, position):
+                return (12.0,-0.4)
+            def heading_theta_at(self, longitudinal):
+                return math.pi
+
+        class MirroredEgo:
+            position=(1.0,2.0)
+            heading_theta=math.pi
+
+        tracking=lane_tracking_error(MirroredEgo(),MirroredLane())
+        self.assertAlmostEqual(tracking["lateral_error_m"],-0.4)
+        candidate=LC3Maneuver().update(obs("change_right",lat=tracking["lateral_error_m"],
+                                              hdg=tracking["heading_error_rad"]))
+        self.assertGreater(candidate["steering_candidate"],0.0)
+
 class LC3AdapterTests(unittest.TestCase):
     def test_adapter_requires_measured_native_tracking(self):
         v5={"schema":"r1_lane_change_observation_v5","status":"measured",
