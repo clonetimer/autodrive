@@ -25,3 +25,36 @@ This establishes the sign mapping for the tested build/configuration only.
 The matrix characterizes steering authority, sign symmetry, saturation/nonlinearity and gross vehicle response. It does not tune LC-3 gains, change thresholds, select a favorable seed, or demonstrate a completed lane change. Any gain tuning must be a separately versioned experiment with an explicit training/development split and paired baseline. All failures remain in the record.
 
 Next: inspect response traces; then test LC-3 candidate generation offline against measured target-lane tracking errors before wiring any candidate to the isolated worker. Keep R1 v4.2 and formal SOTA-R1 frozen.
+
+## Measured result — run 47997634934
+
+Artifact 16140545421, ZIP SHA-256 `74e983bdb59828575de20c6623a5053a34141941c0486889db489ec674d948fd`.
+
+| Steering | Outcome | Samples | Median lateral displacement (m) | Final displacement (m) | Median speed (m/s) | Final speed (m/s) | Lane-ID changes | Off-road |
+|---:|---|---:|---:|---:|---:|---:|---:|---|
+| +0.08 | early termination | 37 | -0.099467 | -0.540268 | 1.614671 | 2.690971 | 1 | yes |
+| -0.08 | complete | 48 | +0.180319 | +1.176300 | 1.943600 | 3.348281 | 1 | no |
+| +0.16 | early termination | 27 | -0.104800 | -0.456655 | 1.311345 | 2.086356 | 0 | yes |
+| -0.16 | complete | 48 | +0.358555 | +2.309300 | 1.937390 | 3.335096 | 2 | no |
+| +0.24 | early termination | 23 | -0.116475 | -0.456843 | 1.185107 | 1.837185 | 0 | yes |
+| -0.24 | complete | 48 | +0.532460 | +3.355685 | 1.925973 | 3.309964 | 2 | no |
+
+All raw per-step traces remain in the Actions artifact. The three positive-steering probes each left the road and terminated early; all three negative-steering probes completed 48 steps without collision/off-road. This is a marked directional asymmetry in this fixed exploratory map/seed/configuration. It is not a lane-change success result and must not be generalized to all routes or orientations.
+
+## CI validation correction
+
+The initial response-matrix validator incorrectly required all six probes to complete 48 steps. That contradicted the diagnostic's explicit design to preserve early physical termination. The validator now accepts either:
+- a complete 48-step trace; or
+- a shorter trace whose termination step is recorded and accompanied by collision/off-road evidence.
+
+It still rejects empty/incomplete traces and does not relabel early termination as a pass. The first run's validator failure remains in Actions history; artifact data is retained unchanged. A new run (47999410625) is re-executing the same fixed diagnostic under the corrected validator.
+
+## Diagnostic conclusion and next work
+
+The principal signal is not merely insufficient steering magnitude: positive and negative commands have sharply different outcomes. Before connecting LC-3 to the worker or changing gains, investigate the mapping between:
+1. MetaDrive world heading and lane-local lateral coordinate;
+2. target-lane tracking error sign produced by `lane_tracking_error`;
+3. LC-3 raw control expression `lateral_kp * lateral_error + heading_kp * heading_error`;
+4. adapter mapping `candidate * steering_sign`.
+
+The V2 calibration's `steering_sign=+1` only maps the paired calibration response under that exact measurement convention; it does not prove that the LC-3 candidate error convention is compatible. Add an explicit sign-convention contract test using measured synthetic left/right target offsets and an isolated vehicle response, then verify on a mirrored route orientation before worker integration. Keep the controller gains and acceptance thresholds unchanged until this sign audit is complete.
