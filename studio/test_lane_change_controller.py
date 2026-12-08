@@ -237,4 +237,41 @@ class LC3Tests(unittest.TestCase):
         c=LC3Maneuver(LC3Config(completion_stable_frames=2));c.update(obs("change_left"));c.update(obs(lane="L1"));r=c.update(obs(lane="L1"));self.assertEqual(r["state"],"keep");self.assertEqual(r["reason"],"target_lane_stable_completion")
     def test_bad_dt_rejected(self):
         with self.assertRaises(ValueError):LC3Maneuver().update(obs(),2)
+class LC3IdleDecisionHandoffTests(unittest.TestCase):
+    def test_fresh_lc2_left_decision_initializes_tracking_target(self):
+        decision={"schema":"r1_lane_change_decision_lc2_v1","action":"change_left",
+                  "execution":"not_executed","reason_codes":["left_candidate_passed_screening"]}
+        tracking={"left":{"lane_id":["road","section",0]},"current":{"lane_id":["road","section",1]}}
+        key,selected=select_lc3_tracking_reference(
+            "keep",None,["road","section",1],["road","section",1],tracking,
+            lc2_decision=decision)
+        self.assertEqual(key,"left")
+        self.assertEqual(selected["action"],"change_left")
+
+    def test_fresh_lc2_right_decision_initializes_tracking_target(self):
+        decision={"schema":"r1_lane_change_decision_lc2_v1","action":"change_right"}
+        tracking={"right":{"lane_id":["road","section",2]},"current":{"lane_id":["road","section",1]}}
+        key,selected=select_lc3_tracking_reference(
+            "keep",None,["road","section",1],["road","section",1],tracking,
+            lc2_decision=decision)
+        self.assertEqual(key,"right")
+        self.assertEqual(selected["action"],"change_right")
+
+    def test_idle_keep_does_not_start_maneuver(self):
+        decision={"schema":"r1_lane_change_decision_lc2_v1","action":"keep"}
+        key,selected=select_lc3_tracking_reference("keep",None,None,["road","section",1],
+            {"current":{"lane_id":["road","section",1]}},lc2_decision=decision)
+        self.assertEqual(key,"current")
+        self.assertEqual(selected["action"],"keep")
+
+    def test_active_maneuver_ignores_fresh_opposite_lc2_advice(self):
+        decision={"schema":"r1_lane_change_decision_lc2_v1","action":"change_right"}
+        tracking={"left":{"lane_id":["road","section",0]},"right":{"lane_id":["road","section",2]}}
+        key,selected=select_lc3_tracking_reference(
+            "change_left",["road","section",0],["road","section",1],
+            ["road","section",1],tracking,lc2_decision=decision)
+        self.assertEqual(key,"left")
+        self.assertEqual(selected["action"],"change_left")
+
+
 if __name__=="__main__":unittest.main()
