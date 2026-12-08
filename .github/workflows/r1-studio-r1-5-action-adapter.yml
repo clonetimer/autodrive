@@ -20,6 +20,8 @@ on:
       - 'studio/lane_change_calibration.py'
       - 'studio/test_lane_change_calibration.py'
       - 'scripts/calibrate_r1_5_steering.py'
+      - 'scripts/diagnose_r1_5_steering_response.py'
+      - 'studio/test_lc3_sign_chain.py'
       - '.github/workflows/r1-studio-r1-5-action-adapter.yml'
 permissions:
   contents: read
