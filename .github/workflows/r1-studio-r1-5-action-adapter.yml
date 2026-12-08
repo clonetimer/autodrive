@@ -68,21 +68,21 @@ jobs:
           assert version == "0.4.3", version
           print({"metadrive_assets_version": version, "package": str(package)})
           PY
-      - name: Run real paired low-speed steering probes (exploratory seed only)
-        run: python -m scripts.calibrate_r1_5_steering --execute --seed 59101 --output reports/r1_5_steering_calibration.json
+      - name: Run protocol-v2 extended-window diagnostic (same seed/input/threshold; v1 retained)
+        run: python -m scripts.calibrate_r1_5_steering --execute --seed 59101 --steps 48 --output reports/r1_5_steering_calibration_v2.json
       - name: Enforce measured calibration receipt
         run: |
           python - <<'PY'
           import json
           from pathlib import Path
-          p = json.loads(Path("reports/r1_5_steering_calibration.json").read_text(encoding="utf-8"))
-          assert p["schema"] == "r1_studio_steering_calibration_v1"
+          p = json.loads(Path("reports/r1_5_steering_calibration_v2.json").read_text(encoding="utf-8"))
+          assert p["schema"] == "r1_studio_steering_calibration_v2"
           assert p["simulator"] == "MetaDrive 0.4.3"
           assert p["seed"] == 59101
           assert p["positive_probe"]["status"] == "measured"
           assert p["negative_probe"]["status"] == "measured"
-          assert p["positive_probe"]["samples"] == 24
-          assert p["negative_probe"]["samples"] == 24
+          assert p["positive_probe"]["samples"] == 48
+          assert p["negative_probe"]["samples"] == 48
           assert p["calibration"]["status"] == "calibrated"
           assert p["calibration"]["steering_sign"] in (-1, 1)
           print(json.dumps(p, indent=2))
@@ -90,7 +90,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: r1-5-steering-calibration-${{ github.run_id }}
-          path: reports/r1_5_steering_calibration.json
+          name: r1-5-steering-calibration-v2-${{ github.run_id }}
+          path: reports/r1_5_steering_calibration_v2.json
           if-no-files-found: warn
           retention-days: 90
