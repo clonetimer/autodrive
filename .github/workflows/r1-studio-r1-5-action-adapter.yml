@@ -6,7 +6,9 @@ on:
       - 'studio/test_lane_change_action_adapter.py'
       - 'studio/lane_change_calibration.py'
       - 'studio/test_lane_change_calibration.py'
+      - 'studio/test_lc3_sign_chain.py'
       - 'scripts/calibrate_r1_5_steering.py'
+      - 'scripts/diagnose_r1_5_steering_response.py'
       - '.github/workflows/r1-studio-r1-5-action-adapter.yml'
   push:
     branches:
@@ -35,6 +37,8 @@ jobs:
         run: python -m unittest discover -s studio -p 'test_lane_change_action_adapter.py' -v
       - name: Run steering calibration logic tests (no simulator execution)
         run: python -m unittest discover -s studio -p 'test_lane_change_calibration.py' -v
+      - name: Run LC-3 steering sign-chain contract tests
+        run: python -m unittest discover -s studio -p 'test_lc3_sign_chain.py' -v
 
   real-steering-calibration:
     needs: adapter-contract
