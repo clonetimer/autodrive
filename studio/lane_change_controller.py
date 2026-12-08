@@ -207,10 +207,17 @@ def adapt_v5_for_lc3(observation, decision, tracking, active_target_lane_id=None
     gap_checks=(("front","front_gap_m","front_ttc_s",15.0,2.5),
                 ("rear","rear_gap_m","rear_ttc_s",15.0,4.0))
     # Unknown actor-presence metadata is not equivalent to a measured empty lane.
-    gap_measurements_complete=(
-        isinstance(validity,dict) and
-        all(type(validity.get(side)) is bool for side in ("front","rear"))
-    )
+    if isinstance(validity,dict) and all(type(validity.get(side)) is bool for side in ("front","rear")):
+        gap_measurements_complete=True
+    else:
+        # Legacy fully populated observations remain verifiable. Partial legacy
+        # records are ambiguous (absent actor vs missing measurement) and fail closed.
+        legacy_fields=("front_gap_m","rear_gap_m","front_ttc_s","rear_ttc_s")
+        gap_measurements_complete=all(
+            type(candidate.get(key)) in (int,float) and math.isfinite(candidate[key])
+            for key in legacy_fields
+        )
+        validity={"front":True,"rear":True} if gap_measurements_complete else {}
     gap_ok=gap_measurements_complete
     for actor_key,gap_key,ttc_key,min_gap,min_ttc in gap_checks:
         if not gap_measurements_complete:
