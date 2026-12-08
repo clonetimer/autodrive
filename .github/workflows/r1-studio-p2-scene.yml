@@ -6,6 +6,7 @@ on:
       - 'studio/lane_change_diagnostics.py'
       - 'studio/test_lane_change_diagnostics_identity.py'
       - 'studio/smoke_lc3_pre_step.py'
+      - 'studio/audit_lc3_completion.py'
       - 'studio/worker.py'
       - 'studio/lane_change_controller.py'
       - 'studio/test_lane_change_controller.py'
@@ -84,6 +85,8 @@ jobs:
         run: python studio/smoke_scene_http.py --engine frozen_engine --models studio/models --workspace studio_runs --receipt studio/P2_SCENE_INTEGRATION.json
       - name: Paired exploratory LC-3 pre-step smoke (same model, scene and seed)
         run: python studio/smoke_lc3_pre_step.py --engine frozen_engine --models studio/models --workspace studio_runs/lc3-prestep --receipt studio/R1_5_PRESTEP_SMOKE.json
+      - name: Stage B physical lane-change completion gate
+        run: python studio/audit_lc3_completion.py --receipt studio/R1_5_PRESTEP_SMOKE.json --output studio/R1_5_STAGE_B_COMPLETION_AUDIT.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -92,6 +95,7 @@ jobs:
             studio/P2_SCENE_INTEGRATION.json
             studio_runs/
             studio/R1_5_PRESTEP_SMOKE.json
+            studio/R1_5_STAGE_B_COMPLETION_AUDIT.json
           retention-days: 90
       - uses: actions/upload-artifact@v4
         with:
