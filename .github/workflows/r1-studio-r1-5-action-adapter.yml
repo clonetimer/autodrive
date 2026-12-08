@@ -69,7 +69,7 @@ jobs:
           print({"metadrive_assets_version": version, "package": str(package)})
           PY
       - name: Run real paired low-speed steering probes (exploratory seed only)
-        run: python scripts/calibrate_r1_5_steering.py --execute --seed 59101 --output reports/r1_5_steering_calibration.json
+        run: python -m scripts.calibrate_r1_5_steering --execute --seed 59101 --output reports/r1_5_steering_calibration.json
       - name: Enforce measured calibration receipt
         run: |
           python - <<'PY'
