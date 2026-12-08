@@ -134,13 +134,13 @@ class LC3Tests(unittest.TestCase):
         c=LC3Maneuver();r=c.update(obs());self.assertEqual(r["state"],"keep");self.assertEqual(r["actuator_execution"],"not_executed")
     def test_select_left_and_emit_bounded_candidate_only(self):
         c=LC3Maneuver();r=c.update(obs("change_left"));self.assertEqual(r["state"],"change_left");self.assertLessEqual(abs(r["steering_candidate"]),.35);self.assertEqual(r["actuator_execution"],"not_executed")
-    def test_right_lane_signed_error_keeps_right_correction_sign(self):
+    def test_right_lane_positive_local_error_commands_negative_steering(self):
         c=LC3Maneuver()
         r=c.update(obs("change_right",lat=-0.5,hdg=0.0))
         self.assertEqual(r["state"],"change_right")
         self.assertLess(r["steering_candidate"],0)
         self.assertEqual(r["actuator_execution"],"not_executed")
-    def test_left_lane_signed_error_keeps_left_correction_sign(self):
+    def test_left_lane_negative_local_error_commands_positive_steering(self):
         c=LC3Maneuver()
         r=c.update(obs("change_left",lat=0.5,hdg=0.0))
         self.assertEqual(r["state"],"change_left")
