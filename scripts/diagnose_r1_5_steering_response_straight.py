@@ -145,6 +145,8 @@ def main():
         "classification": "exploratory_diagnostic_not_acceptance",
         "simulator": "MetaDrive 0.4.3",
         "map": "SSSSSSSS",
+        "spawn_lane_index": 1,
+        "spawn_lane_contract": "central_of_three",
         "traffic_density": 0.0,
         "seed": SEED,
         "warmup_steps": WARMUP,
