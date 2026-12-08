@@ -7,6 +7,7 @@ on:
       - 'studio/test_lane_change_diagnostics_identity.py'
       - 'studio/smoke_lc3_pre_step.py'
       - 'studio/audit_lc3_completion.py'
+      - 'studio/test_lc3_completion_audit.py'
       - 'studio/worker.py'
       - 'studio/lane_change_controller.py'
       - 'studio/test_lane_change_controller.py'
@@ -35,6 +36,7 @@ jobs:
       - run: python -m unittest discover -s studio -p 'test_scene.py' -v
       - run: python -m unittest discover -s studio -p 'test_lane_change_diagnostics.py' -v
       - run: python -m unittest discover -s studio -p 'test_lane_change_controller.py' -v
+      - run: python -m unittest discover -s studio -p 'test_lc3_completion_audit.py' -v
       - run: python -m unittest discover -s studio -p 'test_lane_change_action_adapter.py' -v
       - run: python -m compileall -q studio
   real-http:
