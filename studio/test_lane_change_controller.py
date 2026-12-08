@@ -337,4 +337,41 @@ class LC3ConnectedSegmentContinuationTests(unittest.TestCase):
             self.assertFalse(controller.follow_connected_lane(["1S0_0_","2S0_0_","1"]))
 
 
+class LC3ConnectedSegmentCompletionTests(unittest.TestCase):
+    def test_connected_target_completes_after_eight_measured_stable_frames(self):
+        controller=LC3Maneuver()
+        old=[">>>","1S0_0_","1"]
+        new=["1S0_0_","2S0_0_","1"]
+        controller.state="change_left"
+        controller.target_lane_id=old
+        controller.origin_lane_id=[">>>","1S0_0_","2"]
+        self.assertTrue(controller.follow_connected_lane(new))
+        for step in range(8):
+            observation=obs("keep",lane=new,lat=0.2,hdg=0.02)
+            observation["target_lane"]["lane_id"]=new
+            receipt=controller.update(observation,dt=0.1)
+            if step<7:
+                self.assertEqual(receipt["state"],"change_left")
+                self.assertEqual(receipt["stable_frames"],step+1)
+            else:
+                self.assertEqual(receipt["state"],"keep")
+                self.assertTrue(any(x["reason"]=="target_lane_stable_completion"
+                                    for x in receipt["transitions"]))
+
+    def test_connected_target_outside_tolerance_does_not_complete(self):
+        controller=LC3Maneuver()
+        old=[">>>","1S0_0_","1"]
+        new=["1S0_0_","2S0_0_","1"]
+        controller.state="change_left"
+        controller.target_lane_id=old
+        controller.origin_lane_id=[">>>","1S0_0_","2"]
+        self.assertTrue(controller.follow_connected_lane(new))
+        for _ in range(12):
+            observation=obs("keep",lane=new,lat=0.38,hdg=0.02)
+            observation["target_lane"]["lane_id"]=new
+            receipt=controller.update(observation,dt=0.1)
+            self.assertEqual(receipt["state"],"change_left")
+            self.assertEqual(receipt["stable_frames"],0)
+
+
 if __name__=="__main__":unittest.main()
