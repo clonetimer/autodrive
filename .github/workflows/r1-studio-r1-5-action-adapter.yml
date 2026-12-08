@@ -11,6 +11,7 @@ on:
       - 'studio/test_lc3_sign_chain.py'
       - 'scripts/calibrate_r1_5_steering.py'
       - 'scripts/diagnose_r1_5_steering_response.py'
+      - 'scripts/diagnose_r1_5_steering_response_straight.py'
       - '.github/workflows/r1-studio-r1-5-action-adapter.yml'
   push:
     branches:
@@ -167,5 +168,61 @@ jobs:
         with:
           name: r1-5-steering-response-diagnostic-${{ github.run_id }}
           path: reports/r1_5_steering_response_diagnostic.json
+          if-no-files-found: warn
+          retention-days: 90
+
+  straight-road-response-diagnostic:
+    needs: real-steering-calibration
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      PYGAME_HIDE_SUPPORT_PROMPT: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install pinned MetaDrive 0.4.3 runtime
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install numpy==1.26.4 opencv-python==4.10.0.84 gymnasium==1.2.3 metadrive-simulator==0.4.3
+          python -m pip check
+      - name: Download and verify matching MetaDrive 0.4.3 assets
+        run: |
+          mkdir -p external/r1-5
+          curl --fail --location --retry 3 --output external/r1-5/assets.zip https://github.com/metadriverse/metadrive/releases/download/MetaDrive-0.4.3/assets.zip
+          echo '4f0da9f5143a1258131c5b55f77bdf170c0f9bce8a9f18dd41b3678df779eac9  external/r1-5/assets.zip' | sha256sum -c -
+          python - <<'PY'
+          import importlib.util
+          from pathlib import Path
+          from src.datasets.download import safe_extract_zip
+          archive = Path("external/r1-5/assets.zip")
+          package = Path(importlib.util.find_spec("metadrive").origin).parent
+          safe_extract_zip(archive, package)
+          version = (package / "assets/version.txt").read_text(encoding="utf-8").strip()
+          assert version == "0.4.3", version
+          PY
+      - name: Run straight-road steering response matrix
+        run: python -m scripts.diagnose_r1_5_steering_response_straight --execute --output reports/r1_5_steering_response_straight.json
+      - name: Verify six fixed probes and retain physical outcomes
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          p = json.loads(Path("reports/r1_5_steering_response_straight.json").read_text(encoding="utf-8"))
+          assert p["schema"] == "r1_studio_steering_response_straight_diagnostic_v1"
+          assert p["classification"] == "exploratory_diagnostic_not_acceptance"
+          assert p["seed"] == 59103 and p["map"] == "SSSSSSSS"
+          assert p["steps_per_probe"] == 48 and len(p["probes"]) == 6
+          assert all(0 < x["sample_count"] <= 48 for x in p["probes"])
+          assert all(len(x["samples"]) == x["sample_count"] for x in p["probes"])
+          assert all(x["status"] == "measured" or x["terminated_at_step"] == x["sample_count"] for x in p["probes"])
+          print(json.dumps(p, indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r1-5-steering-response-straight-${{ github.run_id }}
+          path: reports/r1_5_steering_response_straight.json
           if-no-files-found: warn
           retention-days: 90
