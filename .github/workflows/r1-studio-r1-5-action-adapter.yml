@@ -2,6 +2,8 @@ name: AutoDrive R1.5 isolated LC-3 action adapter
 on:
   pull_request:
     paths:
+      - 'studio/lane_change_controller.py'
+      - 'studio/test_lane_change_controller.py'
       - 'studio/lane_change_action_adapter.py'
       - 'studio/test_lane_change_action_adapter.py'
       - 'studio/lane_change_calibration.py'
@@ -41,6 +43,8 @@ jobs:
         run: python -m unittest discover -s studio -p 'test_lane_change_calibration.py' -v
       - name: Run LC-3 steering sign-chain contract tests
         run: python -m unittest discover -s studio -p 'test_lc3_sign_chain.py' -v
+      - name: Run LC-3 controller tests
+        run: python -m unittest discover -s studio -p 'test_lane_change_controller.py' -v
 
   real-steering-calibration:
     needs: adapter-contract
