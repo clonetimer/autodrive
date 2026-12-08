@@ -203,13 +203,19 @@ def adapt_v5_for_lc3(observation, decision, tracking, active_target_lane_id=None
     # are non-applicable, not missing-data failures. If an actor is reported
     # present, its net gap must be finite and meet the unchanged gap threshold;
     # a finite TTC must meet the unchanged TTC threshold.
-    validity=candidate.get("field_validity") or {}
+    validity=candidate.get("field_validity")
     gap_checks=(("front","front_gap_m","front_ttc_s",15.0,2.5),
                 ("rear","rear_gap_m","rear_ttc_s",15.0,4.0))
-    gap_measurements_complete=True
-    gap_ok=True
+    # Unknown actor-presence metadata is not equivalent to a measured empty lane.
+    gap_measurements_complete=(
+        isinstance(validity,dict) and
+        all(type(validity.get(side)) is bool for side in ("front","rear"))
+    )
+    gap_ok=gap_measurements_complete
     for actor_key,gap_key,ttc_key,min_gap,min_ttc in gap_checks:
-        actor_present=validity.get(actor_key) is True
+        if not gap_measurements_complete:
+            break
+        actor_present=validity[actor_key]
         if not actor_present:
             continue
         gap_value=candidate.get(gap_key)
