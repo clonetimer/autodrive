@@ -211,10 +211,14 @@ jobs:
           import json
           from pathlib import Path
           p = json.loads(Path("reports/r1_5_steering_response_straight.json").read_text(encoding="utf-8"))
-          assert p["schema"] == "r1_studio_steering_response_straight_diagnostic_v2"
+          assert p["schema"] == "r1_studio_steering_response_central_lane_diagnostic_v1"
           assert p["classification"] == "exploratory_diagnostic_not_acceptance"
           assert p["seed"] == 59103 and p["map"] == "SSSSSSSS"
+          assert p["spawn_lane_index"] == 1 and p["spawn_lane_contract"] == "central_of_three"
           assert p["steps_per_probe"] == 48 and len(p["probes"]) == 6
+          assert all(x["initial_lane_index_in_route"] == 1 and x["reference_lane_count_in_route"] == 3
+                     and x["adjacent_lane_indices"] == {"left": 0, "right": 2}
+                     for x in p["probes"])
           assert all(0 < x["sample_count"] <= 48 for x in p["probes"])
           assert all(len(x["samples"]) == x["sample_count"] for x in p["probes"])
           assert all(x["status"] == "measured" or x["terminated_at_step"] == x["sample_count"] for x in p["probes"])
