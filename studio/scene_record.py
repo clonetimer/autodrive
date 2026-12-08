@@ -105,24 +105,61 @@ def capture_frame(world,info,action,terminated,truncated,target_speed_mps):
     # Snapshot Vehicle records are serialization DTOs and do not expose the
     # native MetaDrive lane/navigation API. Resolve live engine objects explicitly.
     engine=getattr(world.env,"engine",None)
+    # MetaDrive multi-agent vehicles are registered in engine.agents; get_objects()
+    # is a scene-object registry and may omit agent vehicles on some releases.
+    agent_registry=getattr(engine,"agents",{}) if engine is not None else {}
+    native_agents=list(agent_registry.values()) if isinstance(agent_registry,dict) else []
+    if not native_agents:
+        env_agents=getattr(world.env,"agents",{})
+        native_agents=list(env_agents.values()) if isinstance(env_agents,dict) else []
     native_objects=engine.get_objects() if engine is not None and hasattr(engine,"get_objects") else {}
-    native_values=list(native_objects.values()) if isinstance(native_objects,dict) else []
+    scene_objects=list(native_objects.values()) if isinstance(native_objects,dict) else []
+    # Prefer the stable multi-agent identity, then verify it against the immutable
+    # post-step snapshot. Do not assume the scene-object registry uses agent IDs.
+    direct_agent=agent_registry.get("agent0") if isinstance(agent_registry,dict) else None
+    if direct_agent is None and isinstance(getattr(world.env,"agents",None),dict):
+        direct_agent=world.env.agents.get("agent0")
     sx,sy=float(snapshot.ego.x),float(snapshot.ego.y)
-    native_candidates=[]
-    for obj in native_values:
-        if not (getattr(obj,"active",False) and hasattr(obj,"navigation") and hasattr(obj,"position")):
+    def valid_native(obj):
+        return (obj is not None and hasattr(obj,"navigation") and hasattr(obj,"position")
+                and hasattr(obj,"lane") and hasattr(obj,"heading_theta"))
+    native_ego=None
+    if valid_native(direct_agent):
+        try:
+            dx=float(direct_agent.position[0])-sx
+            dy=float(direct_agent.position[1])-sy
+            if dx*dx+dy*dy<=1e-4:
+                native_ego=direct_agent
+        except (TypeError,ValueError,IndexError):
+            native_ego=None
+    roster=[]
+    seen=set()
+    for obj in native_agents+scene_objects:
+        if id(obj) in seen or not valid_native(obj):
             continue
+        seen.add(id(obj))
         try:
             px,py=float(obj.position[0]),float(obj.position[1])
         except (TypeError,ValueError,IndexError):
             continue
         distance=(px-sx)**2+(py-sy)**2
-        native_candidates.append((distance,obj))
-    native_candidates.sort(key=lambda item:item[0])
-    # Match the native BaseVehicle to the immutable post-step snapshot by world
-    # position. MetaDrive's spawned-object key is not the agent name "agent0".
-    native_ego=native_candidates[0][1] if native_candidates and native_candidates[0][0]<=1e-6 else None
-    native_traffic=[obj for _,obj in native_candidates[1:] if obj is not native_ego]
+        roster.append((distance,obj))
+    roster.sort(key=lambda item:item[0])
+    if native_ego is None and roster and roster[0][0]<=1e-4:
+        native_ego=roster[0][1]
+    native_traffic=[obj for _,obj in roster if obj is not native_ego
+                    and getattr(obj,"active",False)]
+    if native_ego is None:
+        result["native_agent_lookup"]={
+            "status":"unavailable",
+            "agent_registry_keys":sorted(str(k) for k in agent_registry) if isinstance(agent_registry,dict) else [],
+            "candidate_vehicle_count":len(roster),
+            "nearest_snapshot_distance_squared":roster[0][0] if roster else None,
+        }
+    else:
+        result["native_agent_lookup"]={"status":"matched","agent_id":"agent0",
+            "candidate_vehicle_count":len(roster),"snapshot_match_distance_squared":
+            (float(native_ego.position[0])-sx)**2+(float(native_ego.position[1])-sy)**2}
     if native_ego is not None and hasattr(native_ego,"lane"):
         result["lane_topology"]=diagnose_lane_topology(native_ego,native_traffic)
         result["lane_change_candidates"]=diagnose_lane_change_candidates(native_ego,native_traffic)
