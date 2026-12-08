@@ -3,6 +3,8 @@ on:
   pull_request:
     paths:
       - 'studio/scene_record.py'
+      - 'studio/lane_change_diagnostics.py'
+      - 'studio/test_lane_change_diagnostics_identity.py'
       - 'studio/smoke_lc3_pre_step.py'
       - 'studio/worker.py'
       - 'studio/lane_change_controller.py'
