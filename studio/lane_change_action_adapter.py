@@ -49,7 +49,11 @@ def adapt_metadrive_action(model_action,lc3_receipt,*,enabled=False,steering_sig
     steering=max(-1.0,min(1.0,float(candidate)*steering_sign))
     final=[steering,base[1]]
     provenance.update(applied=True,reason="lc3_candidate_applied",
-                      candidate_steering=float(candidate),final_action=final.copy())
+                      candidate_steering=float(candidate),
+                      receipt_state=state,
+                      receipt_target_lane_id=lc3_receipt.get("target_lane_id"),
+                      receipt_origin_lane_id=lc3_receipt.get("origin_lane_id"),
+                      final_action=final.copy())
     return final,provenance
 
 
