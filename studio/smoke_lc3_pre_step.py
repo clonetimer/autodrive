@@ -59,7 +59,14 @@ def run_one(label, enabled, args, request):
         decision = frame.get("lane_change_decision_lc2") or {}
         action_counts[decision.get("action","missing")] += 1
         reason_counts.update(decision.get("reason_codes",[]))
+        if decision.get("reason"):
+            reason_counts.update(["decision:"+str(decision["reason"])])
         observation = frame.get("lane_change_observation_v5") or {}
+        if observation.get("reason"):
+            reason_counts.update(["observation:"+str(observation["reason"])])
+        lookup = frame.get("native_agent_lookup") or {}
+        if lookup.get("status"):
+            reason_counts.update(["native_agent_lookup:"+str(lookup["status"])])
         for side in ("left","right"):
             item = observation.get(side) or {}
             candidate_availability[side+":"+str(item.get("availability","missing"))] += 1
