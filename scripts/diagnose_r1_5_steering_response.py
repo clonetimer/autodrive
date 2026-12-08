@@ -37,6 +37,9 @@ def run_probe(steering: float) -> dict:
         reference_lane = vehicle.lane
         reference_lane_id = tuple(reference_lane.index)
         initial_s, initial_l = reference_lane.local_coordinates(vehicle.position)
+        initial_lane_heading = float(reference_lane.heading_theta_at(float(initial_s)))
+        initial_vehicle_heading = float(vehicle.heading_theta)
+        initial_heading_error = (initial_vehicle_heading - initial_lane_heading + math.pi) % (2 * math.pi) - math.pi
         for _ in range(WARMUP):
             _, _, terminated, truncated, _ = env.step(
                 np.asarray([0.0, LONGITUDINAL], dtype=np.float32)
@@ -56,12 +59,16 @@ def run_probe(steering: float) -> dict:
             longitudinal_s, lateral = reference_lane.local_coordinates(vehicle.position)
             speed = float(vehicle.speed)
             heading = float(vehicle.heading_theta)
+            lane_heading = float(reference_lane.heading_theta_at(float(longitudinal_s)))
+            heading_error = (heading - lane_heading + math.pi) % (2 * math.pi) - math.pi
             trace.append({
                 "step": step,
                 "lateral_delta_from_reference_lane_m": float(lateral - baseline_l),
                 "longitudinal_progress_from_reference_lane_m": float(longitudinal_s - initial_s),
                 "speed_mps": speed,
                 "heading_theta_rad": heading,
+                "reference_lane_heading_theta_rad": lane_heading,
+                "heading_error_to_reference_lane_rad": heading_error,
                 "lane_id": list(lane_id),
                 "terminated": bool(terminated),
                 "truncated": bool(truncated),
@@ -79,6 +86,12 @@ def run_probe(steering: float) -> dict:
             "samples": trace,
             "sample_count": len(trace),
             "reference_lane_id": list(reference_lane_id),
+            "initial_reference_lane_heading_theta_rad": initial_lane_heading,
+            "initial_vehicle_heading_theta_rad": initial_vehicle_heading,
+            "initial_heading_error_to_reference_lane_rad": initial_heading_error,
+            "heading_error_final_rad": trace[-1]["heading_error_to_reference_lane_rad"] if trace else None,
+            "heading_error_min_rad": min(x["heading_error_to_reference_lane_rad"] for x in trace) if trace else None,
+            "heading_error_max_rad": max(x["heading_error_to_reference_lane_rad"] for x in trace) if trace else None,
             "observed_lane_ids": [list(x) for x in lane_ids],
             "lane_identity_change_count": sum(a != b for a, b in zip(lane_ids, lane_ids[1:])),
             "terminated_at_step": terminated_at,
@@ -108,7 +121,7 @@ def main():
         probes.append(run_probe(+magnitude))
         probes.append(run_probe(-magnitude))
     report = {
-        "schema": "r1_studio_steering_response_diagnostic_v1",
+        "schema": "r1_studio_steering_response_diagnostic_v2",
         "classification": "exploratory_diagnostic_not_acceptance",
         "simulator": "MetaDrive 0.4.3",
         "map": "S",
