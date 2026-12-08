@@ -1,8 +1,8 @@
 """Deterministic sign-chain contract tests; not a simulator performance test."""
 import unittest
 
-from studio.lane_change_controller import LC3Maneuver
-from studio.lane_change_action_adapter import adapt_metadrive_action
+from lane_change_controller import LC3Maneuver
+from lane_change_action_adapter import adapt_metadrive_action
 
 
 def observation(action, lateral, heading):
