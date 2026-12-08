@@ -1,0 +1,47 @@
+"""Stage B audit distinguishes lane entry from stable completion."""
+import unittest
+from audit_lc3_completion import audit
+
+
+def pair(events, applied=5, out=0):
+    return {"request":{"scene":"dense_progress"},
+            "baseline":{"collisions":0,"out_of_road":0},
+            "lc3_enabled":{"seed":58001,"applied_lc3_steps":applied,
+                           "collisions":0,"out_of_road":out,
+                           "lc3_transitions":events}}
+
+
+def event(to, reason):
+    return {"to":to,"reason":reason,"from":"keep","step":10}
+
+
+class CompletionAuditTests(unittest.TestCase):
+    def test_lane_entry_without_stable_completion_fails(self):
+        report=audit({"pairs":[pair([event("change_left","lc2_candidate_selected"),
+                                      event("keep","target_lane_no_longer_available")])]})
+        self.assertFalse(report["passed"])
+        self.assertEqual(report["stable_completions"],0)
+        self.assertEqual(report["tracking_drops"],1)
+
+    def test_stable_completion_passes_when_no_safety_regression(self):
+        report=audit({"pairs":[pair([event("change_left","lc2_candidate_selected"),
+                                      event("keep","target_lane_stable_completion")])]})
+        self.assertTrue(report["passed"])
+        self.assertEqual(report["stable_completions"],1)
+
+    def test_safe_return_does_not_count_as_target_completion(self):
+        report=audit({"pairs":[pair([event("change_right","lc2_candidate_selected"),
+                                      event("return","maneuver_timeout"),
+                                      event("keep","returned_to_origin_lane")])]})
+        self.assertFalse(report["passed"])
+        self.assertEqual(report["scenes"][0]["safe_returns"],1)
+
+    def test_offroad_regression_fails_despite_completion(self):
+        report=audit({"pairs":[pair([event("change_left","lc2_candidate_selected"),
+                                      event("keep","target_lane_stable_completion")],out=1)]})
+        self.assertFalse(report["passed"])
+        self.assertTrue(report["safety_regression"])
+
+
+if __name__=="__main__":
+    unittest.main()
