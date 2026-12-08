@@ -24,6 +24,7 @@ on:
       - 'studio/test_lane_change_calibration.py'
       - 'scripts/calibrate_r1_5_steering.py'
       - 'scripts/diagnose_r1_5_steering_response.py'
+      - 'scripts/diagnose_r1_5_steering_response_straight.py'
       - 'studio/test_lc3_sign_chain.py'
       - '.github/workflows/r1-studio-r1-5-action-adapter.yml'
 permissions:
@@ -210,7 +211,7 @@ jobs:
           import json
           from pathlib import Path
           p = json.loads(Path("reports/r1_5_steering_response_straight.json").read_text(encoding="utf-8"))
-          assert p["schema"] == "r1_studio_steering_response_straight_diagnostic_v1"
+          assert p["schema"] == "r1_studio_steering_response_straight_diagnostic_v2"
           assert p["classification"] == "exploratory_diagnostic_not_acceptance"
           assert p["seed"] == 59103 and p["map"] == "SSSSSSSS"
           assert p["steps_per_probe"] == 48 and len(p["probes"]) == 6
