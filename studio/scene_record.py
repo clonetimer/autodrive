@@ -279,6 +279,11 @@ def validate_scene(data,req,telemetry):
         and data["reserved_access"] is False and data["vehicle_source"]=="post_step_snapshot_active_BaseVehicle",
         "scene provenance mismatch")
     episodes=data["episodes"];seeds=req["profile"]["seeds"]
+    lc3_mode=data.get("lc3_execution")
+    if lc3_mode is not None:
+        require(isinstance(lc3_mode,dict) and type(lc3_mode.get("enabled")) is bool
+                and lc3_mode.get("timing")=="previous_post_step_observation_applied_before_next_world_step",
+                "LC-3 execution archive metadata invalid")
     require([e["seed"] for e in episodes]==seeds,"scene episode roster mismatch")
     grouped={s:[] for s in seeds}
     for t in telemetry:
@@ -360,7 +365,11 @@ def validate_scene(data,req,telemetry):
                                     "interpretation":"constant-velocity gap proxy; not a target-lane availability or safety decision"})
         for i,(f,t) in enumerate(zip(g,ts),1):
             require(f["step"]==i,"scene steps out of sequence")
-            check_frame(f,t);frames+=1;actor_frames+=len(f["traffic"]);max_actors=max(max_actors,len(f["traffic"]))
+            check_frame(f,t)
+            if lc3_mode is not None:
+                require(f.get("lc3_pre_step",{}).get("enabled") is lc3_mode["enabled"],
+                        "per-frame LC-3 mode differs from scene archive metadata")
+            frames+=1;actor_frames+=len(f["traffic"]);max_actors=max(max_actors,len(f["traffic"]))
         maps.append({"seed":s,**m,"frames":len(g)})
     require(frames==len(telemetry),"scene frame count mismatch")
     summary={"frames":frames,"episodes":len(episodes),"traffic_actor_frames":actor_frames,
