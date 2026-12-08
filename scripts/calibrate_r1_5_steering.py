@@ -24,6 +24,7 @@ def probe(seed: int, steering: float, steps: int):
         "out_of_road_done": True,
     })
     samples = []
+    observed_lane_ids = []
     try:
         env.reset(seed=seed)
         vehicle = env.vehicle
@@ -42,8 +43,12 @@ def probe(seed: int, steering: float, steps: int):
                 np.asarray([steering, 0.2], dtype=np.float32)
             )
             vehicle = env.vehicle
-            if tuple(vehicle.lane.index) != lane_id:
-                raise RuntimeError("lane identity changed during steering probe")
+            current_lane_id = tuple(vehicle.lane.index)
+            observed_lane_ids.append(current_lane_id)
+            # Measure every sample in the original lane-local reference frame.
+            # MetaDrive may update vehicle.lane while the vehicle progresses;
+            # switching coordinate frames mid-probe would corrupt the displacement
+            # trace or prematurely abort the longer observation window.
             _, lateral = lane.local_coordinates(vehicle.position)
             samples.append(float(lateral - baseline))
             if terminated or truncated:
@@ -52,6 +57,11 @@ def probe(seed: int, steering: float, steps: int):
             "status": "measured", "seed": seed, "steering": steering,
             "lateral_delta_m": statistics.median(samples),
             "lateral_trace_m": samples,
+            "reference_lane_id": lane_id,
+            "observed_lane_ids": observed_lane_ids,
+            "lane_identity_changes": sum(
+                1 for a, b in zip(observed_lane_ids, observed_lane_ids[1:]) if a != b
+            ),
             "samples": len(samples),
             "initial_longitudinal_m": float(initial_s),
             "initial_lateral_m": float(initial_l),
