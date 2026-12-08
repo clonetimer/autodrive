@@ -124,9 +124,12 @@ class LC3Maneuver:
         heading=observation.get("target_heading_error_rad")
         steer=None
         if self.state in ("change_left","change_right","return") and self._finite(lateral) and self._finite(heading):
-            # Errors are signed in the simulator world frame. Do not apply a
-            # second left/right multiplier: it would invert right-lane tracking.
-            raw=self.config.lateral_kp*float(lateral)+self.config.heading_kp*float(heading)
+            # MetaDrive lane-local lateral error is positive opposite to the
+            # measured positive-steering lateral displacement. Heading error
+            # (ego minus target-lane heading) has the same corrective polarity:
+            # positive error requires negative steering. Keep this sign
+            # conversion explicit; the calibrated adapter sign is +1.
+            raw=-(self.config.lateral_kp*float(lateral)+self.config.heading_kp*float(heading))
             steer=max(-self.config.max_steering_candidate,min(self.config.max_steering_candidate,raw))
         return self.receipt(steer,{"lateral_error_m":lateral,"heading_error_rad":heading},False,
                             self.transitions[transition_start:])
