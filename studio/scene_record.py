@@ -505,6 +505,12 @@ class SceneRecorder:
         tactical=frame.get("lane_change_observation_v5",{})
         decision=frame.get("lane_change_decision_lc2",{})
         tracking_records=frame.get("lane_tracking_errors") or {}
+        current_native_lane=(tactical.get("ego") or {}).get("lane_id")
+        frame["lc3_target_continuation"]={
+            "applied":self.lc3.follow_connected_lane(current_native_lane),
+            "current_native_lane_id":current_native_lane,
+            "active_target_lane_id":self.lc3.target_lane_id,
+        }
         tracking_key,tracking_decision=select_lc3_tracking_reference(
             self.lc3.state,self.lc3.target_lane_id,self.lc3.origin_lane_id,
             (tactical.get("ego") or {}).get("lane_id"),tracking_records,
