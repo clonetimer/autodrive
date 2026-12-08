@@ -63,6 +63,17 @@ def _lane_id(lane):
     return [str(value)]
 
 
+def _same_lane(left, right):
+    """Compare native lane identity by stable road-network index, not Python object identity.
+
+    MetaDrive may expose equivalent lane wrappers through a vehicle and the
+    navigation reference-lane roster. Those wrappers need not be object-identical.
+    """
+    left_id=_lane_id(left)
+    right_id=_lane_id(right)
+    return left_id is not None and left_id==right_id
+
+
 def diagnose_lane_topology(ego, traffic):
     """Read native MetaDrive reference-lane topology; never infer it from lateral bands."""
     navigation=getattr(ego,"navigation",None)
@@ -95,7 +106,7 @@ def diagnose_lane_topology(ego, traffic):
                 connected_to_next=bool(connected)
             else:
                 connected_to_next=None
-        assigned=[v for v in traffic if getattr(v,"lane",None) is lane]
+        assigned=[v for v in traffic if _same_lane(getattr(v,"lane",None),lane)]
         lane_id=_lane_id(lane)
         return {"reference_order_index":idx,"lane_id":lane_id,
                 "lane_index":lane_id[-1] if lane_id else None,
@@ -126,7 +137,7 @@ def _lane_local_neighbor_state(ego, traffic, lane):
         ego_speed=float(ego.speed)*math.cos(float(ego.heading_theta)-lane_heading)
         actors=[]
         for actor in traffic:
-            if getattr(actor,"lane",None) is not lane:
+            if not _same_lane(getattr(actor,"lane",None),lane):
                 continue
             actor_s,_=lane.local_coordinates(actor.position)
             actor_heading=float(actor.heading_theta)
