@@ -7,6 +7,7 @@ on:
       - 'studio/lane_change_action_adapter.py'
       - 'studio/worker.py'
       - 'studio/scene_record.py'
+      - 'studio/smoke_lc3_pre_step.py'
       - 'studio/test_lane_change_action_adapter.py'
       - 'studio/lane_change_calibration.py'
       - 'studio/test_lane_change_calibration.py'
@@ -23,6 +24,7 @@ on:
       - 'studio/lane_change_action_adapter.py'
       - 'studio/worker.py'
       - 'studio/scene_record.py'
+      - 'studio/smoke_lc3_pre_step.py'
       - 'studio/test_lane_change_action_adapter.py'
       - 'studio/lane_change_calibration.py'
       - 'studio/test_lane_change_calibration.py'
@@ -52,7 +54,7 @@ jobs:
       - name: Run LC-3 controller tests
         run: python -m unittest discover -s studio -p 'test_lane_change_controller.py' -v
       - name: Compile worker and scene recorder
-        run: python -m py_compile studio/worker.py studio/scene_record.py studio/lane_change_action_adapter.py
+        run: python -m py_compile studio/worker.py studio/scene_record.py studio/lane_change_action_adapter.py studio/smoke_lc3_pre_step.py
 
   real-steering-calibration:
     needs: adapter-contract
