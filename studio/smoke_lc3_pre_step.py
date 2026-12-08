@@ -111,6 +111,20 @@ def run_one(label, enabled, args, request):
     }
     if not enabled:
         require(applied == 0, "baseline unexpectedly applied LC-3")
+    transitions=[]
+    for frame in frames:
+        receipt=frame.get("lane_change_lc3_candidate") or {}
+        for event in receipt.get("transitions") or []:
+            transitions.append({
+                "step":frame["step"],"time":frame["time"],
+                "from":event.get("from"),"to":event.get("to"),
+                "reason":event.get("reason"),
+                "target_lane_id":event.get("target_lane_id"),
+                "observed_lane_id":(frame.get("lane_change_observation_v5") or {}).get("ego",{}).get("lane_id"),
+                "lane_index":frame.get("lane_index"),
+                "tracking_errors":receipt.get("tracking_errors"),
+                "stable_frames":receipt.get("stable_frames"),
+            })
     first = frames[0]["ego"]
     return {
         "label":label,"lc3_enabled":enabled,"seed":request["profile"]["seeds"][0],
@@ -124,6 +138,7 @@ def run_one(label, enabled, args, request):
         "lc3_states":dict(collections.Counter(
             (f.get("lane_change_lc3_candidate") or {}).get("state","missing") for f in frames)),
         "applied_action_trace":applied_trace,"terminal_trace":terminal_trace,
+        "lc3_transitions":transitions,
         "collisions":sum(bool(f.get("collision")) for f in frames),
         "out_of_road":sum(bool(f.get("out_of_road")) for f in frames),
         "scene_sha256":marker["scene_sha256"],"trajectory_sha256":marker["trajectory_sha256"],
