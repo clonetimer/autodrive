@@ -81,6 +81,34 @@ def run_one(label, enabled, args, request):
         for side in ("left","right"):
             item = observation.get(side) or {}
             candidate_availability[side+":"+str(item.get("availability","missing"))] += 1
+    applied_trace=[]
+    for frame in frames:
+        pre=frame.get("lc3_pre_step") or {}
+        if pre.get("applied_before_world_step"):
+            provenance=pre.get("provenance") or {}
+            applied_trace.append({
+                "step":frame.get("step"),"time":frame.get("time"),
+                "model_action":frame.get("model_action"),"applied_action":frame.get("action"),
+                "lc3_state":provenance.get("receipt_state"),
+                "origin_lane_id":provenance.get("receipt_origin_lane_id"),
+                "target_lane_id":provenance.get("receipt_target_lane_id"),
+                "ego":frame.get("ego"),"lane_index":frame.get("lane_index"),
+                "lane_offset_m":frame.get("lane_offset_m"),
+                "road_offset_m":frame.get("road_offset_m"),
+                "tracking_errors":(frame.get("lane_change_lc3_candidate") or {}).get("tracking_errors"),
+                "out_of_road":bool(frame.get("out_of_road")),
+            })
+    terminal=frames[-1]
+    terminal_trace={
+        "step":terminal.get("step"),"time":terminal.get("time"),
+        "ego":terminal.get("ego"),"lane_index":terminal.get("lane_index"),
+        "lane_offset_m":terminal.get("lane_offset_m"),
+        "road_offset_m":terminal.get("road_offset_m"),
+        "action":terminal.get("action"),"model_action":terminal.get("model_action"),
+        "lc3_state":(terminal.get("lane_change_lc3_candidate") or {}).get("state"),
+        "out_of_road":bool(terminal.get("out_of_road")),
+        "collision":bool(terminal.get("collision")),
+    }
     if not enabled:
         require(applied == 0, "baseline unexpectedly applied LC-3")
     first = frames[0]["ego"]
@@ -95,6 +123,7 @@ def run_one(label, enabled, args, request):
         "current_lane_front_speed_range_mps":[min(current_front_speeds),max(current_front_speeds)] if current_front_speeds else None,
         "lc3_states":dict(collections.Counter(
             (f.get("lane_change_lc3_candidate") or {}).get("state","missing") for f in frames)),
+        "applied_action_trace":applied_trace,"terminal_trace":terminal_trace,
         "collisions":sum(bool(f.get("collision")) for f in frames),
         "out_of_road":sum(bool(f.get("out_of_road")) for f in frames),
         "scene_sha256":marker["scene_sha256"],"trajectory_sha256":marker["trajectory_sha256"],
@@ -136,6 +165,10 @@ def main():
     print(json.dumps(receipt,ensure_ascii=False,indent=2))
     if total_applied==0:
         raise SystemExit("no LC-3 candidate naturally passed LC-2 screening in the fixed scenario matrix")
+    unsafe_pairs=[p for p in pairs if p["lc3_enabled"]["collisions"]>p["baseline"]["collisions"]
+                  or p["lc3_enabled"]["out_of_road"]>p["baseline"]["out_of_road"]]
+    if unsafe_pairs:
+        raise SystemExit("LC-3 exploratory smoke detected safety regression; inspect paired receipt and per-frame action traces")
 
 
 if __name__=="__main__":
