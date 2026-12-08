@@ -190,6 +190,14 @@ def check_frame(f,t):
     ego=f["ego"];check_vehicle(ego)
     require(ego["id"]=="agent0" and all(same(ego[k],t[k]) for k in ("x","y","yaw","speed")),"scene ego differs from actual telemetry")
     require(isinstance(f["traffic"],list) and len(f["traffic"])<=512,"invalid actor roster")
+    if "native_agent_lookup" in f:
+        lookup=f["native_agent_lookup"]
+        require(isinstance(lookup,dict) and lookup.get("status") in ("matched","unavailable"),
+                "invalid native agent lookup diagnostic")
+        if lookup["status"]=="matched":
+            require(lookup.get("agent_id")=="agent0" and number(lookup.get("snapshot_match_distance_squared"))
+                    and lookup["snapshot_match_distance_squared"]<=1e-4,
+                    "native agent snapshot identity mismatch")
     if "lc3_pre_step" in f:
         pre=f["lc3_pre_step"];prov=pre.get("provenance",{})
         require(type(pre.get("enabled")) is bool and type(pre.get("applied_before_world_step")) is bool
