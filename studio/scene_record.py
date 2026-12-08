@@ -507,7 +507,8 @@ class SceneRecorder:
         tracking_records=frame.get("lane_tracking_errors") or {}
         tracking_key,tracking_decision=select_lc3_tracking_reference(
             self.lc3.state,self.lc3.target_lane_id,self.lc3.origin_lane_id,
-            (tactical.get("ego") or {}).get("lane_id"),tracking_records)
+            (tactical.get("ego") or {}).get("lane_id"),tracking_records,
+            lc2_decision=decision)
         if tracking_key is None:
             tracking={}
             decision=tracking_decision
