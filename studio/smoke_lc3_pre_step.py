@@ -112,8 +112,12 @@ def run_one(label, enabled, args, request):
     if not enabled:
         require(applied == 0, "baseline unexpectedly applied LC-3")
     transitions=[]
+    continuations=[]
     for frame in frames:
         receipt=frame.get("lane_change_lc3_candidate") or {}
+        continuation=frame.get("lc3_target_continuation") or {}
+        if continuation.get("applied"):
+            continuations.append({"step":frame["step"],"time":frame["time"],**continuation})
         for event in receipt.get("transitions") or []:
             transitions.append({
                 "step":frame["step"],"time":frame["time"],
@@ -138,7 +142,7 @@ def run_one(label, enabled, args, request):
         "lc3_states":dict(collections.Counter(
             (f.get("lane_change_lc3_candidate") or {}).get("state","missing") for f in frames)),
         "applied_action_trace":applied_trace,"terminal_trace":terminal_trace,
-        "lc3_transitions":transitions,
+        "lc3_transitions":transitions,"lc3_target_continuations":continuations,
         "collisions":sum(bool(f.get("collision")) for f in frames),
         "out_of_road":sum(bool(f.get("out_of_road")) for f in frames),
         "scene_sha256":marker["scene_sha256"],"trajectory_sha256":marker["trajectory_sha256"],
