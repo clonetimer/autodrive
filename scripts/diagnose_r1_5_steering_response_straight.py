@@ -14,6 +14,7 @@ from pathlib import Path
 
 import numpy as np
 from metadrive import MetaDriveEnv
+from metadrive.component.pgblock.first_block import FirstPGBlock
 
 AMPLITUDES = (0.08, 0.16, 0.24)
 SEED = 59103
@@ -24,8 +25,12 @@ LONGITUDINAL = 0.2
 
 def run_probe(steering: float) -> dict:
     env = MetaDriveEnv({
-        "use_render": False, "map": "SSSSSSSS", "traffic_density": 0.0,
+        "use_render": False, "map": "SSSSSSSS",
+        "spawn_lane_index": 1,
+        "spawn_lane_contract": "central_of_three", "traffic_density": 0.0,
         "start_seed": SEED, "num_scenarios": 1,
+        "random_spawn_lane_index": False,
+        "agent_configs": {"default_agent": {"spawn_lane_index": (FirstPGBlock.NODE_1, FirstPGBlock.NODE_2, 1)}},
         "horizon": STEPS + WARMUP + 20, "out_of_road_done": True,
     })
     trace = []
@@ -41,6 +46,11 @@ def run_probe(steering: float) -> dict:
             initial_lane_index = reference_lanes.index(reference_lane)
         except ValueError:
             initial_lane_index = None
+        if initial_lane_index != 1 or len(reference_lanes) != 3:
+            raise RuntimeError(
+                f"central-lane spawn contract failed: index={initial_lane_index}, "
+                f"reference_lane_count={len(reference_lanes)}, lane_id={reference_lane_id}"
+            )
         initial_s, initial_l = reference_lane.local_coordinates(vehicle.position)
         initial_lane_heading = float(reference_lane.heading_theta_at(float(initial_s)))
         initial_vehicle_heading = float(vehicle.heading_theta)
@@ -133,7 +143,7 @@ def main():
         probes.append(run_probe(+magnitude))
         probes.append(run_probe(-magnitude))
     report = {
-        "schema": "r1_studio_steering_response_straight_diagnostic_v2",
+        "schema": "r1_studio_steering_response_central_lane_diagnostic_v1",
         "classification": "exploratory_diagnostic_not_acceptance",
         "simulator": "MetaDrive 0.4.3",
         "map": "SSSSSSSS",
