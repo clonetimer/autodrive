@@ -452,7 +452,7 @@ class SceneRecorder:
             if (self.folder/"evaluation.complete.json").is_file():
                 verify_any_report(self.folder,self.req)
                 d={"schema":SCHEMA,"source_commit":SOURCE_COMMIT,"request":self.req,"backend":"metadrive",
-                   "training":False,"reserved_access":False,"vehicle_source":"post_step_snapshot_active_BaseVehicle","episodes":self.episodes}
+                   "training":False,"reserved_access":False,"vehicle_source":"post_step_snapshot_active_BaseVehicle","lc3_execution":{"enabled":self.lc3_execution_enabled,"steering_sign":self.lc3_gate.steering_sign,"timing":"previous_post_step_observation_applied_before_next_world_step"},"episodes":self.episodes}
                 summary=validate_scene(d,self.req,read(self.folder/"trajectories.json"))
                 blob=json.dumps(d,ensure_ascii=False,separators=(",",":"),allow_nan=False).encode("utf-8")
                 require(len(blob)<=MAX_BYTES,"scene archive too large")
