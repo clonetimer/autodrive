@@ -1,0 +1,144 @@
+"""Exploratory MetaDrive steering-response characterization for R1.5.
+
+This diagnostic is deliberately separate from the steering-sign gate and from
+formal SOTA-R1. It measures the response to a fixed, symmetric set of steering
+inputs on one fixed exploratory seed. It does not tune controller gains or
+change any acceptance threshold.
+"""
+from __future__ import annotations
+import argparse
+import json
+import math
+import statistics
+from pathlib import Path
+
+import numpy as np
+from metadrive import MetaDriveEnv
+
+AMPLITUDES = (0.08, 0.16, 0.24)
+SEED = 59102
+STEPS = 48
+WARMUP = 8
+LONGITUDINAL = 0.2
+
+
+def run_probe(steering: float) -> dict:
+    env = MetaDriveEnv({
+        "use_render": False, "map": "S", "traffic_density": 0.0,
+        "start_seed": SEED, "num_scenarios": 1,
+        "horizon": STEPS + WARMUP + 20, "out_of_road_done": True,
+    })
+    trace = []
+    lane_ids = []
+    terminated_at = None
+    try:
+        env.reset(seed=SEED)
+        vehicle = env.vehicle
+        reference_lane = vehicle.lane
+        reference_lane_id = tuple(reference_lane.index)
+        initial_s, initial_l = reference_lane.local_coordinates(vehicle.position)
+        for _ in range(WARMUP):
+            _, _, terminated, truncated, _ = env.step(
+                np.asarray([0.0, LONGITUDINAL], dtype=np.float32)
+            )
+            if terminated or truncated:
+                return {"status": "terminated_during_warmup", "steering": steering,
+                        "samples": trace, "reference_lane_id": reference_lane_id}
+        vehicle = env.vehicle
+        _, baseline_l = reference_lane.local_coordinates(vehicle.position)
+        for step in range(1, STEPS + 1):
+            _, _, terminated, truncated, info = env.step(
+                np.asarray([steering, LONGITUDINAL], dtype=np.float32)
+            )
+            vehicle = env.vehicle
+            lane_id = tuple(vehicle.lane.index)
+            lane_ids.append(lane_id)
+            longitudinal_s, lateral = reference_lane.local_coordinates(vehicle.position)
+            speed = float(vehicle.speed)
+            heading = float(vehicle.heading_theta)
+            trace.append({
+                "step": step,
+                "lateral_delta_from_reference_lane_m": float(lateral - baseline_l),
+                "longitudinal_progress_from_reference_lane_m": float(longitudinal_s - initial_s),
+                "speed_mps": speed,
+                "heading_theta_rad": heading,
+                "lane_id": list(lane_id),
+                "terminated": bool(terminated),
+                "truncated": bool(truncated),
+                "out_of_road": bool(info.get("out_of_road", False)),
+                "crash": bool(info.get("crash", False)),
+            })
+            if terminated or truncated:
+                terminated_at = step
+                break
+        deltas = [x["lateral_delta_from_reference_lane_m"] for x in trace]
+        speeds = [x["speed_mps"] for x in trace]
+        return {
+            "status": "measured" if len(trace) == STEPS else "episode_ended_early",
+            "steering": steering,
+            "samples": trace,
+            "sample_count": len(trace),
+            "reference_lane_id": list(reference_lane_id),
+            "observed_lane_ids": [list(x) for x in lane_ids],
+            "lane_identity_change_count": sum(a != b for a, b in zip(lane_ids, lane_ids[1:])),
+            "terminated_at_step": terminated_at,
+            "lateral_delta_median": statistics.median(deltas) if deltas else None,
+            "lateral_delta_min": min(deltas) if deltas else None,
+            "lateral_delta_max": max(deltas) if deltas else None,
+            "lateral_delta_final": deltas[-1] if deltas else None,
+            "speed_median_mps": statistics.median(speeds) if speeds else None,
+            "speed_final_mps": speeds[-1] if speeds else None,
+            "collision_any": any(x["crash"] for x in trace),
+            "out_of_road_any": any(x["out_of_road"] for x in trace),
+        }
+    finally:
+        env.close()
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--execute", action="store_true")
+    parser.add_argument("--output", type=Path,
+                        default=Path("reports/r1_5_steering_response_diagnostic.json"))
+    args = parser.parse_args()
+    if not args.execute:
+        parser.error("refusing to run without explicit --execute")
+    probes = []
+    for magnitude in AMPLITUDES:
+        probes.append(run_probe(+magnitude))
+        probes.append(run_probe(-magnitude))
+    report = {
+        "schema": "r1_studio_steering_response_diagnostic_v1",
+        "classification": "exploratory_diagnostic_not_acceptance",
+        "simulator": "MetaDrive 0.4.3",
+        "map": "S",
+        "traffic_density": 0.0,
+        "seed": SEED,
+        "warmup_steps": WARMUP,
+        "steps_per_probe": STEPS,
+        "longitudinal_input": LONGITUDINAL,
+        "steering_amplitudes_symmetric": list(AMPLITUDES),
+        "probe_order": ["+0.08", "-0.08", "+0.16", "-0.16", "+0.24", "-0.24"],
+        "calibration_reference": {
+            "run_id": 47997007271,
+            "artifact_id": 16140070343,
+            "steering_sign": 1,
+            "status": "calibrated",
+        },
+        "probes": probes,
+        "interpretation_limits": [
+            "constant-input actuator response only; not LC-3 controller performance",
+            "no steering gain tuning or acceptance threshold change",
+            "all early terminations, collisions and off-road outcomes are retained",
+            "not a safety certification or formal SOTA-R1 result",
+        ],
+    }
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    args.output.write_text(json.dumps(report, indent=2), encoding="utf-8")
+    print(json.dumps(report, indent=2))
+    if len(probes) != 6 or any(not p.get("samples") for p in probes):
+        raise SystemExit("diagnostic incomplete; preserve receipt and investigate")
+
+
+if __name__ == "__main__":
+    main()
