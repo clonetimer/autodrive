@@ -199,10 +199,34 @@ def adapt_v5_for_lc3(observation, decision, tracking, active_target_lane_id=None
     measured=(tracking.get("status")=="measured" and
               type(lat) in (int,float) and math.isfinite(lat) and
               type(hdg) in (int,float) and math.isfinite(hdg))
-    gap_fields=("front_gap_m","rear_gap_m","front_ttc_s","rear_ttc_s")
-    gap_limits={"front_gap_m":15.0,"rear_gap_m":15.0,"front_ttc_s":2.5,"rear_ttc_s":4.0}
-    gap_measured=all(type(candidate.get(k)) in (int,float) and math.isfinite(candidate[k]) for k in gap_fields)
-    gap_ok=gap_measured and all(candidate[k]>=gap_limits[k] for k in gap_fields)
+    # Match LC-2 screening semantics: absent actors and non-closing TTC=None
+    # are non-applicable, not missing-data failures. If an actor is reported
+    # present, its net gap must be finite and meet the unchanged gap threshold;
+    # a finite TTC must meet the unchanged TTC threshold.
+    validity=candidate.get("field_validity") or {}
+    gap_checks=(("front","front_gap_m","front_ttc_s",15.0,2.5),
+                ("rear","rear_gap_m","rear_ttc_s",15.0,4.0))
+    gap_measurements_complete=True
+    gap_ok=True
+    for actor_key,gap_key,ttc_key,min_gap,min_ttc in gap_checks:
+        actor_present=validity.get(actor_key) is True
+        if not actor_present:
+            continue
+        gap_value=candidate.get(gap_key)
+        if type(gap_value) not in (int,float) or not math.isfinite(gap_value):
+            gap_measurements_complete=False
+            gap_ok=False
+            continue
+        if gap_value<min_gap:
+            gap_ok=False
+        ttc_value=candidate.get(ttc_key)
+        if ttc_value is not None:
+            if type(ttc_value) not in (int,float) or not math.isfinite(ttc_value):
+                gap_measurements_complete=False
+                gap_ok=False
+            elif ttc_value<min_ttc:
+                gap_ok=False
+    gap_measured=gap_measurements_complete
     target={"availability":"candidate" if (side and measured) or (active_target_is_current and measured) else "none",
             "lane_id":target_id,
             "route_compatible":True if active_target_is_current else candidate.get("route_compatible") is True,
