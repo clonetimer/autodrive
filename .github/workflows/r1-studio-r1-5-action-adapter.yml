@@ -6,6 +6,7 @@ on:
       - 'studio/test_lane_change_action_adapter.py'
       - 'studio/lane_change_calibration.py'
       - 'studio/test_lane_change_calibration.py'
+      - 'scripts/calibrate_r1_5_steering.py'
       - '.github/workflows/r1-studio-r1-5-action-adapter.yml'
   push:
     branches:
@@ -14,7 +15,13 @@ on:
     paths:
       - 'studio/lane_change_action_adapter.py'
       - 'studio/test_lane_change_action_adapter.py'
+      - 'studio/lane_change_calibration.py'
+      - 'studio/test_lane_change_calibration.py'
+      - 'scripts/calibrate_r1_5_steering.py'
       - '.github/workflows/r1-studio-r1-5-action-adapter.yml'
+permissions:
+  contents: read
+  actions: read
 jobs:
   adapter-contract:
     runs-on: ubuntu-latest
@@ -23,7 +30,67 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+      - run: python -m pip install numpy==1.26.4
       - name: Run isolated action adapter contract tests
         run: python -m unittest discover -s studio -p 'test_lane_change_action_adapter.py' -v
       - name: Run steering calibration logic tests (no simulator execution)
         run: python -m unittest discover -s studio -p 'test_lane_change_calibration.py' -v
+
+  real-steering-calibration:
+    needs: adapter-contract
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      PYGAME_HIDE_SUPPORT_PROMPT: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install pinned MetaDrive 0.4.3 runtime
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install numpy==1.26.4 opencv-python==4.10.0.84 gymnasium==1.2.3 metadrive-simulator==0.4.3
+          python -m pip check
+      - name: Download and verify matching MetaDrive 0.4.3 assets
+        run: |
+          mkdir -p external/r1-5
+          curl --fail --location --retry 3 --output external/r1-5/assets.zip https://github.com/metadriverse/metadrive/releases/download/MetaDrive-0.4.3/assets.zip
+          echo '4f0da9f5143a1258131c5b55f77bdf170c0f9bce8a9f18dd41b3678df779eac9  external/r1-5/assets.zip' | sha256sum -c -
+          python - <<'PY'
+          import importlib.util
+          from pathlib import Path
+          from src.datasets.download import safe_extract_zip
+          archive = Path("external/r1-5/assets.zip")
+          package = Path(importlib.util.find_spec("metadrive").origin).parent
+          safe_extract_zip(archive, package)
+          version = (package / "assets/version.txt").read_text(encoding="utf-8").strip()
+          assert version == "0.4.3", version
+          print({"metadrive_assets_version": version, "package": str(package)})
+          PY
+      - name: Run real paired low-speed steering probes (exploratory seed only)
+        run: python scripts/calibrate_r1_5_steering.py --execute --seed 59101 --output reports/r1_5_steering_calibration.json
+      - name: Enforce measured calibration receipt
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          p = json.loads(Path("reports/r1_5_steering_calibration.json").read_text(encoding="utf-8"))
+          assert p["schema"] == "r1_studio_steering_calibration_v1"
+          assert p["simulator"] == "MetaDrive 0.4.3"
+          assert p["seed"] == 59101
+          assert p["positive_probe"]["status"] == "measured"
+          assert p["negative_probe"]["status"] == "measured"
+          assert p["positive_probe"]["samples"] == 24
+          assert p["negative_probe"]["samples"] == 24
+          assert p["calibration"]["status"] == "calibrated"
+          assert p["calibration"]["steering_sign"] in (-1, 1)
+          print(json.dumps(p, indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r1-5-steering-calibration-${{ github.run_id }}
+          path: reports/r1_5_steering_calibration.json
+          if-no-files-found: warn
+          retention-days: 90
