@@ -1,5 +1,5 @@
 import unittest
-from lane_change_action_adapter import adapt_metadrive_action
+from lane_change_action_adapter import adapt_metadrive_action, LC3PreStepGate
 
 def receipt(state="change_left",steering=.2):
     return {"schema":"r1_lane_change_lc3_candidate_v1","state":state,
@@ -35,4 +35,49 @@ class MetaDriveActionAdapterTests(unittest.TestCase):
         for action in ([0.1], [float("nan"),.2], [1.1,.2]):
             with self.assertRaises(ValueError):
                 adapt_metadrive_action(action,receipt(),enabled=True,steering_sign=1)
+
+class LC3PreStepGateTests(unittest.TestCase):
+    def valid_receipt(self, steering=-0.2, state="change_left"):
+        return {"schema":"r1_lane_change_lc3_candidate_v1","state":state,
+                "steering_candidate":steering,"actuator_execution":"not_executed",
+                "target_lane_id":["road","section",1],"origin_lane_id":["road","section",0]}
+
+    def test_first_tick_falls_back_then_consumes_previous_observation(self):
+        gate=LC3PreStepGate(enabled=True,steering_sign=1)
+        first,meta=gate.prepare([0.1,0.3])
+        self.assertEqual(first,[0.1,0.3])
+        self.assertFalse(meta["applied"])
+        gate.observe(self.valid_receipt())
+        second,meta=gate.prepare([0.15,0.4])
+        self.assertEqual(second,[-0.2,0.4])
+        self.assertTrue(meta["applied"])
+        self.assertEqual(meta["receipt_state"],"change_left")
+        self.assertEqual(meta["receipt_target_lane_id"],["road","section",1])
+        third,meta=gate.prepare([0.05,0.5])
+        self.assertEqual(third,[0.05,0.5])
+        self.assertFalse(meta["applied"])
+
+    def test_disabled_gate_never_applies_candidate(self):
+        gate=LC3PreStepGate(enabled=False,steering_sign=1)
+        gate.observe(self.valid_receipt())
+        action,meta=gate.prepare([0.1,0.2])
+        self.assertEqual(action,[0.1,0.2])
+        self.assertFalse(meta["applied"])
+        self.assertEqual(meta["reason"],"lc3_disabled")
+
+    def test_pending_receipt_cannot_be_overwritten(self):
+        gate=LC3PreStepGate(enabled=True,steering_sign=1)
+        gate.observe(self.valid_receipt())
+        with self.assertRaises(RuntimeError):
+            gate.observe(self.valid_receipt())
+
+    def test_reset_discards_previous_episode_receipt(self):
+        gate=LC3PreStepGate(enabled=True,steering_sign=1)
+        gate.observe(self.valid_receipt())
+        gate.reset()
+        action,meta=gate.prepare([0.1,0.2])
+        self.assertEqual(action,[0.1,0.2])
+        self.assertFalse(meta["applied"])
+
+
 if __name__=="__main__":unittest.main()
