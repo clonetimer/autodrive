@@ -140,7 +140,16 @@ jobs:
           assert p["seed"] == 59102
           assert p["steps_per_probe"] == 48
           assert len(p["probes"]) == 6
-          assert all(x["sample_count"] == 48 and x["status"] == "measured" for x in p["probes"])
+          allowed = {"measured", "episode_ended_early"}
+          assert all(0 < x["sample_count"] <= 48 and x["status"] in allowed for x in p["probes"])
+          assert all(len(x["samples"]) == x["sample_count"] for x in p["probes"])
+          assert all(x["sample_count"] == 48 or x["terminated_at_step"] == x["sample_count"]
+                     for x in p["probes"])
+          # Early termination is an observed outcome, not a missing measurement:
+          # retain it and require the corresponding physical event to be recorded.
+          assert all(x["status"] != "episode_ended_early" or
+                     (x["collision_any"] or x["out_of_road_any"])
+                     for x in p["probes"])
           print(json.dumps(p, indent=2))
           PY
       - uses: actions/upload-artifact@v4
