@@ -419,7 +419,9 @@ class SceneRecorder:
         import numpy as np
         model_action=[float(x) for x in actions["agent0"]]
         final_action,action_provenance=self.lc3_gate.prepare(model_action)
-        applied_actions=dict(actions);applied_actions["agent0"]=np.asarray(final_action,dtype=np.float32)
+        applied_actions=dict(actions)
+        applied_actions["agent0"]=(np.asarray(final_action,dtype=np.float32)
+                                   if action_provenance["applied"] else actions["agent0"])
         result=self.world.step(applied_actions)
         frame=capture_frame(self.world,result[4]["agent0"],final_action,result[2]["agent0"],result[3]["agent0"],self.req["profile"]["speed"])
         frame["model_action"]=model_action
