@@ -306,4 +306,35 @@ class LC3TargetGapSemanticsTests(unittest.TestCase):
         result=adapt_v5_for_lc3(observation,decision,tracking)
         self.assertFalse(result["target_lane"]["gap_acceptable"])
 
+class LC3ConnectedSegmentContinuationTests(unittest.TestCase):
+    def test_same_ordinal_and_connected_road_nodes_continue(self):
+        controller=LC3Maneuver()
+        controller.state="change_left"
+        controller.target_lane_id=[">>>","1S0_0_","1"]
+        controller.origin_lane_id=[">>>","1S0_0_","2"]
+        self.assertTrue(controller.follow_connected_lane(["1S0_0_","2S0_0_","1"]))
+        self.assertEqual(controller.target_lane_id,["1S0_0_","2S0_0_","1"])
+        self.assertEqual(controller.state,"change_left")
+
+    def test_disconnected_road_segment_cannot_continue(self):
+        controller=LC3Maneuver()
+        controller.state="change_left"
+        controller.target_lane_id=[">>>","1S0_0_","1"]
+        self.assertFalse(controller.follow_connected_lane(["other","2S0_0_","1"]))
+        self.assertEqual(controller.target_lane_id,[">>>","1S0_0_","1"])
+
+    def test_wrong_lane_ordinal_cannot_continue(self):
+        controller=LC3Maneuver()
+        controller.state="change_left"
+        controller.target_lane_id=[">>>","1S0_0_","1"]
+        self.assertFalse(controller.follow_connected_lane(["1S0_0_","2S0_0_","2"]))
+
+    def test_idle_or_return_cannot_remap_target(self):
+        controller=LC3Maneuver()
+        controller.target_lane_id=[">>>","1S0_0_","1"]
+        for state in ("keep","return"):
+            controller.state=state
+            self.assertFalse(controller.follow_connected_lane(["1S0_0_","2S0_0_","1"]))
+
+
 if __name__=="__main__":unittest.main()
