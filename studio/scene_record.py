@@ -420,10 +420,17 @@ class SceneRecorder:
         model_action=[float(x) for x in actions["agent0"]]
         final_action,action_provenance=self.lc3_gate.prepare(model_action)
         applied_actions=dict(actions)
-        applied_actions["agent0"]=(np.asarray(final_action,dtype=np.float32)
-                                   if action_provenance["applied"] else actions["agent0"])
+        if action_provenance["applied"]:
+            applied_array=np.asarray(final_action,dtype=np.float32)
+            applied_action=[float(x) for x in applied_array]
+            applied_actions["agent0"]=applied_array
+        else:
+            # Preserve the original model action object and dtype on the default path.
+            applied_action=model_action
+            applied_actions["agent0"]=actions["agent0"]
+        action_provenance["final_action"]=applied_action
         result=self.world.step(applied_actions)
-        frame=capture_frame(self.world,result[4]["agent0"],final_action,result[2]["agent0"],result[3]["agent0"],self.req["profile"]["speed"])
+        frame=capture_frame(self.world,result[4]["agent0"],applied_action,result[2]["agent0"],result[3]["agent0"],self.req["profile"]["speed"])
         frame["model_action"]=model_action
         frame["lc3_pre_step"]={
             "enabled":self.lc3_execution_enabled,
