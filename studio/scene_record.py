@@ -159,7 +159,12 @@ def check_frame(f,t):
                 and pre["applied_before_world_step"] is bool(prov.get("applied"))
                 and prov.get("schema")=="r1_studio_lc3_action_adapter_v1"
                 and prov.get("final_action")==f["action"]
-                and isinstance(f.get("model_action"),list) and len(f["model_action"])==2,
+                and isinstance(f.get("model_action"),list) and len(f["model_action"])==2
+                and all(number(v) for v in f["model_action"])
+                and prov.get("model_action")==f["model_action"]
+                and (not pre["enabled"] or not pre["applied_before_world_step"]
+                     or (prov.get("steering_sign") in (-1,1)
+                         and prov.get("receipt_state") in ("change_left","change_right","return"))),
                 "invalid LC-3 pre-step action provenance")
     ids={ego["id"]}
     for v in f["traffic"]:
@@ -411,9 +416,10 @@ class SceneRecorder:
         self.lc3.reset();self.lc3_gate.reset()
         return result
     def step(self,actions):
+        import numpy as np
         model_action=[float(x) for x in actions["agent0"]]
         final_action,action_provenance=self.lc3_gate.prepare(model_action)
-        applied_actions=dict(actions);applied_actions["agent0"]=final_action
+        applied_actions=dict(actions);applied_actions["agent0"]=np.asarray(final_action,dtype=np.float32)
         result=self.world.step(applied_actions)
         frame=capture_frame(self.world,result[4]["agent0"],final_action,result[2]["agent0"],result[3]["agent0"],self.req["profile"]["speed"])
         frame["model_action"]=model_action
