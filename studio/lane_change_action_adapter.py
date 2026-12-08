@@ -51,3 +51,35 @@ def adapt_metadrive_action(model_action,lc3_receipt,*,enabled=False,steering_sig
     provenance.update(applied=True,reason="lc3_candidate_applied",
                       candidate_steering=float(candidate),final_action=final.copy())
     return final,provenance
+
+
+class LC3PreStepGate:
+    """One-tick causal gate: consume the previous observation's LC-3 receipt.
+
+    The evaluator calls prepare() immediately before env.step(), then observe()
+    after the resulting state has been recorded. Default-disabled behavior
+    preserves the original model action unchanged.
+    """
+    def __init__(self, *, enabled=False, steering_sign=None):
+        self.enabled=bool(enabled)
+        self.steering_sign=steering_sign
+        self.pending_receipt=None
+        self.last_provenance=None
+
+    def reset(self):
+        self.pending_receipt=None
+        self.last_provenance=None
+
+    def prepare(self, model_action):
+        final, provenance=adapt_metadrive_action(
+            model_action,self.pending_receipt,
+            enabled=self.enabled,steering_sign=self.steering_sign)
+        self.last_provenance=provenance
+        # Receipts are single-use and cannot be replayed across steps.
+        self.pending_receipt=None
+        return final,provenance
+
+    def observe(self, receipt):
+        if self.pending_receipt is not None:
+            raise RuntimeError("unconsumed LC-3 receipt; step ordering violation")
+        self.pending_receipt=receipt
