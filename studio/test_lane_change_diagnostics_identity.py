@@ -1,7 +1,7 @@
 """Stable MetaDrive lane-index identity regression tests."""
 import unittest
 
-from lane_change_diagnostics import diagnose_lane_topology, _lane_local_neighbor_state
+from lane_change_diagnostics import diagnose_lane_topology, _lane_local_neighbor_state, diagnose_collision_geometry
 
 
 class Lane:
@@ -72,6 +72,22 @@ class LaneIdentityTests(unittest.TestCase):
         self.assertEqual(current["observed_same_lane_actor_count"], 0)
         topology = diagnose_lane_topology(self.ego, [other])
         self.assertEqual(topology["current_lane"]["assigned_vehicle_count"], 0)
+
+
+class CollisionGeometryTests(unittest.TestCase):
+    def test_oriented_rectangle_overlap_is_reported_as_candidate(self):
+        ego={"x":0.0,"y":0.0,"yaw":0.0,"speed":10.0,"length":4.5,"width":1.8}
+        traffic=[{"id":"near","x":0.5,"y":1.0,"yaw":0.0,"speed":8.0,"length":4.6,"width":1.8}]
+        result=diagnose_collision_geometry(ego,traffic)
+        self.assertEqual(len(result["overlap_candidates"]),1)
+        self.assertEqual(result["overlap_candidates"][0]["vehicle_id"],"near")
+
+    def test_separated_vehicle_is_not_overlap_candidate(self):
+        ego={"x":0.0,"y":0.0,"yaw":0.0,"speed":10.0,"length":4.5,"width":1.8}
+        traffic=[{"id":"far","x":20.0,"y":4.0,"yaw":0.0,"speed":8.0,"length":4.6,"width":1.8}]
+        result=diagnose_collision_geometry(ego,traffic)
+        self.assertEqual(result["overlap_candidates"],[])
+        self.assertEqual(result["nearest_actors"][0]["vehicle_id"],"far")
 
 
 if __name__ == "__main__":
