@@ -54,6 +54,34 @@ class CutInAuditTests(unittest.TestCase):
                          {"first_warning_step": 5, "warning_frames": 2})
         self.assertFalse(audit["actuator_override"])
 
+    def test_native_contact_actor_warning_match(self):
+        receipt = {
+            "schema": "r1_studio_lc3_pre_step_paired_smoke_v2",
+            "pairs": [{
+                "request": {"profile": {"seeds": [58001]}},
+                "baseline": {"adjacent_cut_in_shadow_trace": []},
+                "lc3_enabled": {
+                    "adjacent_cut_in_shadow_trace": [
+                        {"step": 183, "vehicle_id": "contact-A",
+                         "time_to_lateral_overlap_s": 1.2,
+                         "time_to_longitudinal_overlap_s": 1.7},
+                    ],
+                    "collision_actor_traces": [
+                        {"vehicle_id": "contact-A",
+                         "frames": [{"step": 208, "collision_flag": True}]},
+                        {"vehicle_id": "contact-B",
+                         "frames": [{"step": 209, "collision_flag": True}]},
+                    ],
+                },
+            }],
+        }
+        matches = audit_pair_receipt(receipt)["scenes"][0]["runs"]["lc3_enabled"]["native_contact_actor_matches"]
+        self.assertEqual(len(matches), 2)
+        self.assertEqual(matches[0]["warning_lead_steps"], 25)
+        self.assertTrue(matches[0]["warning_before_contact"])
+        self.assertIsNone(matches[1]["warning_lead_steps"])
+        self.assertFalse(matches[1]["warning_before_contact"])
+
     def test_missing_trace_not_treated_as_safe(self):
         receipt = {
             "schema": "r1_studio_lc3_pre_step_paired_smoke_v2",
