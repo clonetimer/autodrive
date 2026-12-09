@@ -98,11 +98,38 @@ def run_one(label, enabled, args, request):
                 "tracking_errors":(frame.get("lane_change_lc3_candidate") or {}).get("tracking_errors"),
                 "out_of_road":bool(frame.get("out_of_road")),
             })
+    collision_actor_ids=set()
+    for frame in frames:
+        flags=frame.get("native_collision_flags") or {}
+        collision_actor_ids.update(
+            item.get("vehicle_id") for item in flags.get("traffic_vehicle_crash_flags",[])
+            if item.get("vehicle_id")
+        )
+    collision_actor_traces=[]
+    for actor_id in sorted(collision_actor_ids):
+        actor_frames=[]
+        for frame in frames:
+            actor=next((v for v in frame.get("traffic",[]) if v.get("id")==actor_id),None)
+            if actor is None:
+                continue
+            lane_map=(frame.get("native_traffic_diagnostic") or {}).get("native_traffic_lanes",[])
+            lane=next((v.get("lane_id") for v in lane_map if v.get("vehicle_id")==actor_id),None)
+            actor_frames.append({
+                "step":frame.get("step"),"time":frame.get("time"),"actor":actor,
+                "lane_id":lane,"ego":frame.get("ego"),"ego_lane_index":frame.get("lane_index"),
+                "lc3_state":(frame.get("lane_change_lc3_candidate") or {}).get("state"),
+                "lc3_applied":bool((frame.get("lc3_pre_step") or {}).get("applied_before_world_step")),
+                "applied_action":frame.get("action"),
+                "collision_flag":bool(next((v.get("crash_vehicle") for v in
+                    (frame.get("native_collision_flags") or {}).get("traffic_vehicle_crash_flags",[])
+                    if v.get("vehicle_id")==actor_id),False)),
+            })
+        collision_actor_traces.append({"vehicle_id":actor_id,"frames":actor_frames})
     safety_events=[]
     for index,frame in enumerate(frames):
         if not (frame.get("collision") or frame.get("out_of_road")):
             continue
-        for neighbor_index in range(max(0,index-3),min(len(frames),index+4)):
+        for neighbor_index in range(max(0,index-10),min(len(frames),index+11)):
             sample=frames[neighbor_index]
             pre=sample.get("lc3_pre_step") or {}
             receipt=sample.get("lane_change_lc3_candidate") or {}
@@ -174,7 +201,7 @@ def run_one(label, enabled, args, request):
             (f.get("lane_change_lc3_candidate") or {}).get("state","missing") for f in frames)),
         "applied_action_trace":applied_trace,"terminal_trace":terminal_trace,
         "lc3_transitions":transitions,"lc3_target_continuations":continuations,
-        "safety_event_trace":safety_events,
+        "safety_event_trace":safety_events,"collision_actor_traces":collision_actor_traces,
         "collisions":sum(bool(f.get("collision")) for f in frames),
         "out_of_road":sum(bool(f.get("out_of_road")) for f in frames),
         "scene_sha256":marker["scene_sha256"],"trajectory_sha256":marker["trajectory_sha256"],
