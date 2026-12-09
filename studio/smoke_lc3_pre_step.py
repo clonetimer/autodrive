@@ -127,6 +127,7 @@ def run_one(label, enabled, args, request):
                 "traffic":sample.get("traffic"),
                 "neighbor_geometry":sample.get("neighbor_geometry"),
                 "collision_geometry":sample.get("collision_geometry"),
+                "native_collision_flags":sample.get("native_collision_flags"),
             })
     terminal=frames[-1]
     terminal_trace={
