@@ -38,36 +38,7 @@ def audit_pair_receipt(receipt, horizon_s=HORIZON_S):
             run = pair[label]
             trace = run.get("adjacent_cut_in_shadow_trace")
             if not isinstance(trace, list):
-                contact_matches = []
-            for actor_trace in run.get("collision_actor_traces") or []:
-                if not isinstance(actor_trace, dict):
-                    continue
-                actor_id = actor_trace.get("vehicle_id")
-                if not isinstance(actor_id, str) or not actor_id:
-                    continue
-                contact_steps = [
-                    frame.get("step") for frame in actor_trace.get("frames", [])
-                    if isinstance(frame, dict) and frame.get("collision_flag") is True
-                    and isinstance(frame.get("step"), int)
-                ]
-                if not contact_steps:
-                    continue
-                contact_step = min(contact_steps)
-                warning = warnings.get(actor_id)
-                first_warning = warning["first_warning_step"] if warning else None
-                contact_matches.append({
-                    "vehicle_id": actor_id,
-                    "native_contact_step": contact_step,
-                    "first_warning_step": first_warning,
-                    "warning_lead_steps": (
-                        contact_step - first_warning
-                        if first_warning is not None and first_warning <= contact_step else None
-                    ),
-                    "warning_before_contact": (
-                        first_warning is not None and first_warning < contact_step
-                    ),
-                })
-            scene["runs"][label] = {"status": "unavailable", "reason": "missing_shadow_trace"}
+                scene["runs"][label] = {"status": "unavailable", "reason": "missing_shadow_trace"}
                 continue
             by_actor = {}
             for row in trace:
