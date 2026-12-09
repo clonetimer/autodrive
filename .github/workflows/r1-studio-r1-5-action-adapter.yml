@@ -7,6 +7,9 @@ on:
       - 'studio/lane_change_diagnostics.py'
       - 'studio/test_lane_change_diagnostics_identity.py'
       - 'studio/lane_change_action_adapter.py'
+      - 'studio/lane_change_hazard_response.py'
+      - 'studio/test_lane_change_hazard_response.py'
+      - 'scripts/calibrate_r1_5_longitudinal.py'
       - 'studio/worker.py'
       - 'studio/scene_record.py'
       - 'studio/smoke_lc3_pre_step.py'
@@ -28,6 +31,9 @@ on:
       - 'studio/lane_change_diagnostics.py'
       - 'studio/test_lane_change_diagnostics_identity.py'
       - 'studio/lane_change_action_adapter.py'
+      - 'studio/lane_change_hazard_response.py'
+      - 'studio/test_lane_change_hazard_response.py'
+      - 'scripts/calibrate_r1_5_longitudinal.py'
       - 'studio/worker.py'
       - 'studio/scene_record.py'
       - 'studio/smoke_lc3_pre_step.py'
@@ -219,6 +225,14 @@ jobs:
           version = (package / "assets/version.txt").read_text(encoding="utf-8").strip()
           assert version == "0.4.3", version
           PY
+      - name: Run isolated longitudinal calibration
+        run: python -m scripts.calibrate_r1_5_longitudinal --execute --output reports/r1_5_longitudinal_calibration.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r1-5-longitudinal-calibration-${{ github.run_id }}
+          path: reports/r1_5_longitudinal_calibration.json
+          if-no-files-found: warn
       - name: Run straight-road steering response matrix
         run: python -m scripts.diagnose_r1_5_steering_response_straight --execute --output reports/r1_5_steering_response_straight.json
       - name: Verify six fixed probes and retain physical outcomes
