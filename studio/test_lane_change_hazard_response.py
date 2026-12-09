@@ -1,5 +1,5 @@
 import unittest
-from studio.lane_change_hazard_response import HazardConfig, HazardResponse
+from lane_change_hazard_response import HazardConfig, HazardResponse
 
 class HazardResponseTest(unittest.TestCase):
     def test_default_disabled(self):
