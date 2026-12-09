@@ -90,7 +90,13 @@ def main():
     audit = audit_pair_receipt(json.loads(args.receipt.read_text(encoding="utf-8")))
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(audit, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    print(json.dumps({"output": str(args.output), "scenes": len(audit["scenes"])}, ensure_ascii=False))
+    print(json.dumps({"output": str(args.output), "scenes": len(audit["scenes"]),
+                      "paired_summaries": [
+                          {"seed": scene["seed"],
+                           "baseline": {key: scene["runs"]["baseline"].get(key) for key in ("status", "warned_actor_count", "first_warning_step_any_actor", "total_warning_actor_frames")},
+                           "lc3_enabled": {key: scene["runs"]["lc3_enabled"].get(key) for key in ("status", "warned_actor_count", "first_warning_step_any_actor", "total_warning_actor_frames")},
+                           "paired_warning_count_delta": scene["paired_warning_count_delta"]}
+                          for scene in audit["scenes"]]}, ensure_ascii=False, indent=2))
 
 
 if __name__ == "__main__":
