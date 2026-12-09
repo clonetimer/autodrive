@@ -32,7 +32,7 @@ def audit_pair_receipt(receipt, horizon_s=HORIZON_S):
         raise ValueError("unexpected paired smoke schema")
     scenes = []
     for pair in receipt.get("pairs", []):
-        scene = {"seed": pair["request"]["profile"]["seeds"][0], "runs": {}}
+        scene = {"seed": pair["request"]["profile"]["seeds"][0],\n                 "scene": pair["request"]["profile"].get("scene"), "runs": {}}
         for label in ("baseline", "lc3_enabled"):
             run = pair[label]
             trace = run.get("adjacent_cut_in_shadow_trace")
@@ -51,14 +51,14 @@ def audit_pair_receipt(receipt, horizon_s=HORIZON_S):
                     entry["warning_frames"] += 1
                     if entry["first_warning_step"] is None or row["step"] < entry["first_warning_step"]:
                         entry["first_warning_step"] = row["step"]
-            warnings = {actor: info for actor, info in by_actor.items() if info["warning_frames"]}
+            warnings = {actor: info for actor, info in by_actor.items() if info["warning_frames"]}\n            first_steps = [info["first_warning_step"] for info in warnings.values()]
             scene["runs"][label] = {
                 "status": "evaluated", "observed_actor_count": len(by_actor),
-                "warned_actor_count": len(warnings), "warnings_by_actor": warnings,
+                "warned_actor_count": len(warnings), "warnings_by_actor": warnings,\n                "first_warning_step_any_actor": min(first_steps) if first_steps else None,\n                "total_warning_actor_frames": sum(info["warning_frames"] for info in warnings.values()),
                 "collision_frames": run.get("collisions"),
                 "interpretation": "candidate warnings only; no contact-partner truth labels or precision claim",
             }
-        scenes.append(scene)
+        baseline = scene["runs"]["baseline"]\n        enabled = scene["runs"]["lc3_enabled"]\n        scene["paired_warning_count_delta"] = (\n            enabled["warned_actor_count"] - baseline["warned_actor_count"]\n            if enabled["status"] == baseline["status"] == "evaluated" else None\n        )\n        scenes.append(scene)
     return {
         "schema": "r1_studio_stage_b_cut_in_offline_audit_v1",
         "classification": "exploratory_shadow_only_not_safety_certification",
