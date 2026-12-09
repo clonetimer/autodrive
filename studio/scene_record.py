@@ -9,7 +9,7 @@ import json,math
 from pathlib import Path
 from contract import require,read,write,sha,verify_any_report,SOURCE_COMMIT,SOURCE_TREE
 from live import LIVE_FILE,LIVE_SCHEMA,MAX_TRAIL,live_map_filename
-from lane_change_diagnostics import diagnose_neighbors,diagnose_lane_topology,diagnose_lane_change_candidates,build_lane_change_observation_v5,lane_tracking_error,diagnose_collision_geometry
+from lane_change_diagnostics import diagnose_neighbors,diagnose_lane_topology,diagnose_lane_change_candidates,build_lane_change_observation_v5,lane_tracking_error,diagnose_collision_geometry,DynamicCutInMonitor
 from lane_change_policy import decide_lane_change
 from lane_change_controller import LC3Maneuver,adapt_v5_for_lc3,select_lc3_tracking_reference
 from lane_change_action_adapter import LC3PreStepGate
@@ -167,6 +167,9 @@ def capture_frame(world,info,action,terminated,truncated,target_speed_mps):
             ],
         }
     result["native_traffic_diagnostic"]={
+        "ego_lane_id":list(getattr(getattr(native_ego,"lane",None),"index",()))
+                      if native_ego is not None and isinstance(getattr(getattr(native_ego,"lane",None),"index",None),(tuple,list))
+                      else None,
         "manager_traffic_vehicle_count":len(manager_traffic),
         "scene_object_count":len(scene_objects),
         "native_roster_count":len(roster),
@@ -481,6 +484,7 @@ class SceneRecorder:
         self.lc3_execution_enabled=bool(lc3_execution_enabled)
         self.run_id=self.folder.name
         self.live_map_file=None;self.live_map_sha256=None;self.lc3=LC3Maneuver()
+        self.cut_in_monitor=DynamicCutInMonitor()
     def __getattr__(self,name):return getattr(self.world,name)
     def publish_live(self,frame,final=False):
         trail=self.current["frames"][-MAX_TRAIL:]
@@ -500,7 +504,7 @@ class SceneRecorder:
         write(map_path,episode_map)
         self.live_map_sha256=sha(map_path)
         self.current={"seed":seed,"map":episode_map,"frames":[]};self.episodes.append(self.current)
-        self.lc3.reset();self.lc3_gate.reset()
+        self.lc3.reset();self.lc3_gate.reset();self.cut_in_monitor.reset()
         return result
     def step(self,actions):
         import numpy as np
@@ -525,6 +529,12 @@ class SceneRecorder:
             "applied_before_world_step":bool(action_provenance["applied"]),
             "receipt_source":"previous_post_step_observation",
         }
+        native_diag=frame.get("native_traffic_diagnostic") or {}
+        actor_lane_ids={item["vehicle_id"]:item.get("lane_id")
+                        for item in native_diag.get("native_traffic_lanes",[])}
+        frame["dynamic_cut_in_shadow"]=self.cut_in_monitor.update(
+            frame["ego"],frame["traffic"],native_diag.get("ego_lane_id"),
+            actor_lane_ids,float(self.req.get("simulation_dt_s",0.1)))
         tactical=frame.get("lane_change_observation_v5",{})
         decision=frame.get("lane_change_decision_lc2",{})
         tracking_records=frame.get("lane_tracking_errors") or {}
