@@ -125,6 +125,8 @@ def run_one(label, enabled, args, request):
                 "current_lane":tactical.get("current_lane"),
                 "left":tactical.get("left"),"right":tactical.get("right"),
                 "traffic":sample.get("traffic"),
+                "neighbor_geometry":sample.get("neighbor_geometry"),
+                "collision_geometry":sample.get("collision_geometry"),
             })
     terminal=frames[-1]
     terminal_trace={
