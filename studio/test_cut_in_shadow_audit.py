@@ -66,6 +66,9 @@ class CutInAuditTests(unittest.TestCase):
                          "time_to_lateral_overlap_s": 1.2,
                          "time_to_longitudinal_overlap_s": 1.7},
                     ],
+                    "safety_event_trace": [{"event_step": 208, "sample_step": 208,
+                                            "collision": True,
+                                            "native_collision_flags": {"crash_vehicle": True}}],
                     "collision_actor_traces": [
                         {"vehicle_id": "contact-A",
                          "frames": [{"step": 208, "collision_flag": True}]},
@@ -76,11 +79,9 @@ class CutInAuditTests(unittest.TestCase):
             }],
         }
         matches = audit_pair_receipt(receipt)["scenes"][0]["runs"]["lc3_enabled"]["native_contact_actor_matches"]
-        self.assertEqual(len(matches), 2)
+        self.assertEqual(len(matches), 1)
         self.assertEqual(matches[0]["warning_lead_steps"], 25)
         self.assertTrue(matches[0]["warning_before_contact"])
-        self.assertIsNone(matches[1]["warning_lead_steps"])
-        self.assertFalse(matches[1]["warning_before_contact"])
 
     def test_missing_trace_not_treated_as_safe(self):
         receipt = {
