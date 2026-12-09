@@ -54,7 +54,21 @@ def run_one(label, enabled, args, request):
     current_front_gaps = []
     current_front_speeds = []
     applied = 0
+    cut_in_samples=[]
     for frame in frames:
+        cut_in=(frame.get("dynamic_cut_in_shadow") or {}).get("actors",[])
+        for actor in cut_in:
+            if actor.get("adjacent_lane_ordinal"):
+                cut_in_samples.append({
+                    "step":frame.get("step"),"vehicle_id":actor.get("vehicle_id"),
+                    "lane_id":actor.get("lane_id"),
+                    "lateral_clearance_m":actor.get("lateral_clearance_m"),
+                    "longitudinal_clearance_m":actor.get("longitudinal_clearance_m"),
+                    "lateral_closing_speed_mps":actor.get("lateral_closing_speed_mps"),
+                    "longitudinal_closing_speed_mps":actor.get("longitudinal_closing_speed_mps"),
+                    "time_to_lateral_overlap_s":actor.get("time_to_lateral_overlap_s"),
+                    "time_to_longitudinal_overlap_s":actor.get("time_to_longitudinal_overlap_s"),
+                })
         pre = frame.get("lc3_pre_step")
         require(isinstance(pre, dict) and pre["enabled"] is enabled, f"{label} missing per-frame mode provenance")
         require(pre["provenance"]["final_action"] == frame["action"], f"{label} final action provenance mismatch")
@@ -155,6 +169,7 @@ def run_one(label, enabled, args, request):
                 "neighbor_geometry":sample.get("neighbor_geometry"),
                 "collision_geometry":sample.get("collision_geometry"),
                 "native_collision_flags":sample.get("native_collision_flags"),
+                "dynamic_cut_in_shadow":sample.get("dynamic_cut_in_shadow"),
             })
     terminal=frames[-1]
     terminal_trace={
@@ -200,6 +215,7 @@ def run_one(label, enabled, args, request):
         "lc3_states":dict(collections.Counter(
             (f.get("lane_change_lc3_candidate") or {}).get("state","missing") for f in frames)),
         "applied_action_trace":applied_trace,"terminal_trace":terminal_trace,
+        "adjacent_cut_in_shadow_trace":cut_in_samples,
         "lc3_transitions":transitions,"lc3_target_continuations":continuations,
         "safety_event_trace":safety_events,"collision_actor_traces":collision_actor_traces,
         "collisions":sum(bool(f.get("collision")) for f in frames),
