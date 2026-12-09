@@ -54,6 +54,14 @@ def audit_pair_receipt(receipt, horizon_s=HORIZON_S):
                         entry["first_warning_step"] = row["step"]
             warnings = {actor: info for actor, info in by_actor.items() if info["warning_frames"]}
             first_steps = [info["first_warning_step"] for info in warnings.values()]
+            ego_contact_steps = {
+                event.get("event_step")
+                for event in run.get("safety_event_trace") or []
+                if isinstance(event, dict) and event.get("collision") is True
+                and event.get("sample_step") == event.get("event_step")
+                and isinstance(event.get("event_step"), int)
+                and (event.get("native_collision_flags") or {}).get("crash_vehicle") is True
+            }
             contact_matches = []
             for actor_trace in run.get("collision_actor_traces") or []:
                 if not isinstance(actor_trace, dict):
@@ -65,6 +73,7 @@ def audit_pair_receipt(receipt, horizon_s=HORIZON_S):
                     frame.get("step") for frame in actor_trace.get("frames", [])
                     if isinstance(frame, dict) and frame.get("collision_flag") is True
                     and isinstance(frame.get("step"), int)
+                    and frame.get("step") in ego_contact_steps
                 ]
                 if not contact_steps:
                     continue
@@ -90,6 +99,7 @@ def audit_pair_receipt(receipt, horizon_s=HORIZON_S):
                 "total_warning_actor_frames": sum(info["warning_frames"] for info in warnings.values()),
                 "collision_frames": run.get("collisions"),
                 "native_contact_actor_matches": contact_matches,
+                "ego_vehicle_contact_steps": sorted(ego_contact_steps),
                 "interpretation": "candidate warnings only; no contact-partner truth labels or precision claim",
             }
         baseline = scene["runs"]["baseline"]
