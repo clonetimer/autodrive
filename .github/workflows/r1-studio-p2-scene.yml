@@ -5,6 +5,7 @@ on:
       - 'studio/scene_record.py'
       - 'studio/lane_change_diagnostics.py'
       - 'studio/test_lane_change_diagnostics_identity.py'
+      - 'studio/test_lane_change_diagnostics_identity.py'
       - 'studio/smoke_lc3_pre_step.py'
       - 'studio/audit_lc3_completion.py'
       - 'studio/test_lc3_completion_audit.py'
