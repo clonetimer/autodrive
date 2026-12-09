@@ -1,4 +1,5 @@
 import unittest
+from test_lane_change_hazard_response import HazardResponseTest
 from lane_change_action_adapter import adapt_metadrive_action, LC3PreStepGate
 
 def receipt(state="change_left",steering=.2):
