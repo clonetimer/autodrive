@@ -35,6 +35,7 @@ jobs:
       - run: python -m unittest discover -s studio -p 'test_contract.py' -v
       - run: python -m unittest discover -s studio -p 'test_scene.py' -v
       - run: python -m unittest discover -s studio -p 'test_lane_change_diagnostics.py' -v
+      - run: python -m unittest discover -s studio -p 'test_lane_change_diagnostics_identity.py' -v
       - run: python -m unittest discover -s studio -p 'test_lane_change_controller.py' -v
       - run: python -m unittest discover -s studio -p 'test_lc3_completion_audit.py' -v
       - run: python -m unittest discover -s studio -p 'test_lane_change_action_adapter.py' -v
