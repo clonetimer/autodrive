@@ -1,0 +1,87 @@
+"""Offline-only Stage B cut-in shadow evaluator. Never emits vehicle actions.
+
+The 2 s horizon is an exploratory candidate, not a safety threshold.
+Input is the archived paired smoke JSON; output is an independent audit receipt.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import math
+from pathlib import Path
+
+HORIZON_S = 2.0
+
+
+def _valid_time(value):
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value) and value >= 0
+
+
+def candidate_warning(record, horizon_s=HORIZON_S):
+    """Fail closed for missing, negative, non-finite or malformed TTO."""
+    if not _valid_time(horizon_s) or horizon_s == 0:
+        raise ValueError("horizon must be positive and finite")
+    return all(
+        _valid_time(record.get(key)) and record[key] <= horizon_s
+        for key in ("time_to_lateral_overlap_s", "time_to_longitudinal_overlap_s")
+    )
+
+
+def audit_pair_receipt(receipt, horizon_s=HORIZON_S):
+    if receipt.get("schema") != "r1_studio_lc3_pre_step_paired_smoke_v2":
+        raise ValueError("unexpected paired smoke schema")
+    scenes = []
+    for pair in receipt.get("pairs", []):
+        scene = {"seed": pair["request"]["profile"]["seeds"][0], "runs": {}}
+        for label in ("baseline", "lc3_enabled"):
+            run = pair[label]
+            trace = run.get("adjacent_cut_in_shadow_trace")
+            if not isinstance(trace, list):
+                scene["runs"][label] = {"status": "unavailable", "reason": "missing_shadow_trace"}
+                continue
+            by_actor = {}
+            for row in trace:
+                if not isinstance(row, dict) or not isinstance(row.get("vehicle_id"), str):
+                    continue
+                if not isinstance(row.get("step"), int) or row["step"] < 0:
+                    continue
+                actor = row["vehicle_id"]
+                entry = by_actor.setdefault(actor, {"first_warning_step": None, "warning_frames": 0})
+                if candidate_warning(row, horizon_s):
+                    entry["warning_frames"] += 1
+                    if entry["first_warning_step"] is None or row["step"] < entry["first_warning_step"]:
+                        entry["first_warning_step"] = row["step"]
+            warnings = {actor: info for actor, info in by_actor.items() if info["warning_frames"]}
+            scene["runs"][label] = {
+                "status": "evaluated", "observed_actor_count": len(by_actor),
+                "warned_actor_count": len(warnings), "warnings_by_actor": warnings,
+                "collision_frames": run.get("collisions"),
+                "interpretation": "candidate warnings only; no contact-partner truth labels or precision claim",
+            }
+        scenes.append(scene)
+    return {
+        "schema": "r1_studio_stage_b_cut_in_offline_audit_v1",
+        "classification": "exploratory_shadow_only_not_safety_certification",
+        "horizon_s": horizon_s, "scenes": scenes,
+        "actuator_override": False,
+        "limitations": [
+            "actor identifiers may differ between paired simulations",
+            "warning counts are not precision/recall without authoritative actor-event labels",
+            "per-step duration and contact time require separate archived evidence",
+        ],
+    }
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--receipt", type=Path, required=True)
+    parser.add_argument("--output", type=Path, required=True)
+    args = parser.parse_args()
+    audit = audit_pair_receipt(json.loads(args.receipt.read_text(encoding="utf-8")))
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    args.output.write_text(json.dumps(audit, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    print(json.dumps({"output": str(args.output), "scenes": len(audit["scenes"])}, ensure_ascii=False))
+
+
+if __name__ == "__main__":
+    main()
