@@ -173,6 +173,14 @@ def capture_frame(world,info,action,terminated,truncated,target_speed_mps):
         "native_traffic_count":len(native_traffic),
         "snapshot_traffic_count":len(traffic),
         "native_lane_ids":sorted(set(str(getattr(getattr(v,"lane",None),"index",None)) for v in native_traffic)),
+        "native_traffic_lanes":[
+            {"vehicle_id":str(getattr(v,"id",getattr(v,"name","unknown"))),
+             "lane_id":list(getattr(getattr(v,"lane",None),"index",()))
+                       if isinstance(getattr(getattr(v,"lane",None),"index",None),(tuple,list))
+                       else ([str(getattr(getattr(v,"lane",None),"index"))]
+                             if getattr(getattr(v,"lane",None),"index",None) is not None else None)}
+            for v in native_traffic
+        ],
     }
     if native_ego is None:
         result["native_agent_lookup"]={
