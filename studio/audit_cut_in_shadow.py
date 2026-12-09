@@ -54,6 +54,35 @@ def audit_pair_receipt(receipt, horizon_s=HORIZON_S):
                         entry["first_warning_step"] = row["step"]
             warnings = {actor: info for actor, info in by_actor.items() if info["warning_frames"]}
             first_steps = [info["first_warning_step"] for info in warnings.values()]
+            contact_matches = []
+            for actor_trace in run.get("collision_actor_traces") or []:
+                if not isinstance(actor_trace, dict):
+                    continue
+                actor_id = actor_trace.get("vehicle_id")
+                if not isinstance(actor_id, str) or not actor_id:
+                    continue
+                contact_steps = [
+                    frame.get("step") for frame in actor_trace.get("frames", [])
+                    if isinstance(frame, dict) and frame.get("collision_flag") is True
+                    and isinstance(frame.get("step"), int)
+                ]
+                if not contact_steps:
+                    continue
+                contact_step = min(contact_steps)
+                warning = warnings.get(actor_id)
+                first_warning = warning["first_warning_step"] if warning else None
+                contact_matches.append({
+                    "vehicle_id": actor_id,
+                    "native_contact_step": contact_step,
+                    "first_warning_step": first_warning,
+                    "warning_lead_steps": (
+                        contact_step - first_warning
+                        if first_warning is not None and first_warning <= contact_step else None
+                    ),
+                    "warning_before_contact": (
+                        first_warning is not None and first_warning < contact_step
+                    ),
+                })
             scene["runs"][label] = {
                 "status": "evaluated", "observed_actor_count": len(by_actor),
                 "warned_actor_count": len(warnings), "warnings_by_actor": warnings,
