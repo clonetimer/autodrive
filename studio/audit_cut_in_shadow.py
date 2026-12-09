@@ -125,7 +125,8 @@ def main():
                           {"seed": scene["seed"],
                            "baseline": {key: scene["runs"]["baseline"].get(key) for key in ("status", "warned_actor_count", "first_warning_step_any_actor", "total_warning_actor_frames")},
                            "lc3_enabled": {key: scene["runs"]["lc3_enabled"].get(key) for key in ("status", "warned_actor_count", "first_warning_step_any_actor", "total_warning_actor_frames")},
-                           "paired_warning_count_delta": scene["paired_warning_count_delta"]}
+                           "paired_warning_count_delta": scene["paired_warning_count_delta"],
+                           "native_contact_actor_matches": scene["runs"]["lc3_enabled"].get("native_contact_actor_matches", [])}
                           for scene in audit["scenes"]]}, ensure_ascii=False, indent=2))
 
 
