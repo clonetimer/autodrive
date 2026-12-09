@@ -46,7 +46,7 @@ class CutInAuditTests(unittest.TestCase):
         }
         audit = audit_pair_receipt(receipt)
         result = audit["scenes"][0]["runs"]["lc3_enabled"]
-        self.assertEqual(result["warned_actor_count"], 1)
+        self.assertEqual(result["warned_actor_count"], 1)\n        self.assertEqual(result["first_warning_step_any_actor"], 5)\n        self.assertEqual(result["total_warning_actor_frames"], 2)\n        self.assertEqual(audit["scenes"][0]["paired_warning_count_delta"], 1)
         self.assertEqual(result["warnings_by_actor"]["actor-A"],
                          {"first_warning_step": 5, "warning_frames": 2})
         self.assertFalse(audit["actuator_override"])
@@ -60,7 +60,7 @@ class CutInAuditTests(unittest.TestCase):
             }],
         }
         audit = audit_pair_receipt(receipt)
-        self.assertEqual(audit["scenes"][0]["runs"]["lc3_enabled"]["status"], "unavailable")
+        self.assertEqual(audit["scenes"][0]["runs"]["lc3_enabled"]["status"], "unavailable")\n        self.assertIsNone(audit["scenes"][0]["paired_warning_count_delta"])
 
     def test_schema_and_horizon_validation(self):
         with self.assertRaises(ValueError):
