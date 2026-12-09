@@ -102,6 +102,7 @@ def capture_frame(world,info,action,terminated,truncated,target_speed_mps):
                 "collision","out_of_road","success"):
         if key in info:result[key]=info[key]
     result["neighbor_geometry"]=diagnose_neighbors({**ego,"lane_offset_m":float(snapshot.lane_offset)},traffic,float(snapshot.lane_width))
+    result["collision_geometry"]=diagnose_collision_geometry(ego,traffic)
     # Snapshot Vehicle records are serialization DTOs and do not expose the
     # native MetaDrive lane/navigation API. Resolve live engine objects explicitly.
     engine=getattr(world.env,"engine",None)
