@@ -152,6 +152,20 @@ def capture_frame(world,info,action,terminated,truncated,target_speed_mps):
         native_ego=roster[0][1]
     native_traffic=[obj for _,obj in roster if obj is not native_ego
                     and getattr(obj,"active",True)]
+    if native_ego is not None:
+        result["native_collision_flags"]={
+            "crash_vehicle":bool(getattr(native_ego,"crash_vehicle",False)),
+            "crash_object":bool(getattr(native_ego,"crash_object",False)),
+            "crash_human":bool(getattr(native_ego,"crash_human",False)),
+            "crash_building":bool(getattr(native_ego,"crash_building",False)),
+            "traffic_vehicle_crash_flags":[
+                {"vehicle_id":str(getattr(v,"id",getattr(v,"name","unknown"))),
+                 "crash_vehicle":bool(getattr(v,"crash_vehicle",False)),
+                 "crash_object":bool(getattr(v,"crash_object",False))}
+                for v in native_traffic
+                if any(bool(getattr(v,key,False)) for key in ("crash_vehicle","crash_object"))
+            ],
+        }
     result["native_traffic_diagnostic"]={
         "manager_traffic_vehicle_count":len(manager_traffic),
         "scene_object_count":len(scene_objects),
