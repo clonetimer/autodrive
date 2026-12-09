@@ -8,6 +8,79 @@ from __future__ import annotations
 import math
 
 
+class DynamicCutInMonitor:
+    """Shadow-only actor trajectory monitor for adjacent-lane cut-in forensics.
+
+    It reports time-to-lateral-overlap and time-to-longitudinal-overlap from
+    consecutive snapshots. It never changes an action or labels a maneuver safe.
+    """
+    def __init__(self):
+        self.previous={}
+
+    def reset(self):
+        self.previous={}
+
+    def update(self, ego, traffic, ego_lane_id, actor_lane_ids, dt):
+        if type(dt) not in (int,float) or not math.isfinite(dt) or dt<=0:
+            raise ValueError("cut-in monitor dt must be positive")
+        ego_yaw=float(ego["yaw"]);c=math.cos(ego_yaw);s=math.sin(ego_yaw)
+        ego_half_w=float(ego["width"])*0.5
+        ego_half_l=float(ego["length"])*0.5
+        ego_lane_ord=(ego_lane_id[-1] if isinstance(ego_lane_id,(list,tuple)) and ego_lane_id else None)
+        records=[]
+        current={}
+        for actor in traffic:
+            actor_id=actor["id"]
+            dx=float(actor["x"])-float(ego["x"])
+            dy=float(actor["y"])-float(ego["y"])
+            longitudinal=dx*c+dy*s
+            lateral=-dx*s+dy*c
+            rel_yaw=float(actor["yaw"])-ego_yaw
+            cr=abs(math.cos(rel_yaw));sr=abs(math.sin(rel_yaw))
+            actor_half_l=float(actor["length"])*0.5
+            actor_half_w=float(actor["width"])*0.5
+            actor_lat_extent=sr*actor_half_l+cr*actor_half_w
+            actor_long_extent=cr*actor_half_l+sr*actor_half_w
+            lateral_clearance=max(0.0,abs(lateral)-ego_half_w-actor_lat_extent)
+            longitudinal_clearance=max(0.0,abs(longitudinal)-ego_half_l-actor_long_extent)
+            old=self.previous.get(actor_id)
+            lateral_closing=None;longitudinal_closing=None
+            t_lat=None;t_long=None
+            if old is not None:
+                lateral_closing=(abs(old["lateral"])-abs(lateral))/dt
+                longitudinal_closing=(old["longitudinal"]-longitudinal)/dt
+                if lateral_closing>1e-6:
+                    t_lat=lateral_clearance/lateral_closing
+                if longitudinal>0 and longitudinal_closing>1e-6:
+                    t_long=longitudinal_clearance/longitudinal_closing
+            lane_id=actor_lane_ids.get(actor_id)
+            lane_ord=lane_id[-1] if isinstance(lane_id,(list,tuple)) and lane_id else None
+            adjacent=(type(lane_ord) is int and type(ego_lane_ord) is int
+                      and abs(lane_ord-ego_lane_ord)==1)
+            records.append({
+                "vehicle_id":actor_id,"lane_id":lane_id,"adjacent_lane_ordinal":adjacent,
+                "longitudinal_m":longitudinal,"lateral_m":lateral,
+                "lateral_clearance_m":lateral_clearance,
+                "longitudinal_clearance_m":longitudinal_clearance,
+                "lateral_closing_speed_mps":lateral_closing,
+                "longitudinal_closing_speed_mps":longitudinal_closing,
+                "time_to_lateral_overlap_s":t_lat,
+                "time_to_longitudinal_overlap_s":t_long,
+                "ego_lane_ordinal":ego_lane_ord,
+            })
+            current[actor_id]={"lateral":lateral,"longitudinal":longitudinal}
+        self.previous=current
+        records.sort(key=lambda r:(
+            float("inf") if r["time_to_lateral_overlap_s"] is None else r["time_to_lateral_overlap_s"],
+            float("inf") if r["time_to_longitudinal_overlap_s"] is None else r["time_to_longitudinal_overlap_s"]))
+        return {"schema":"r1_dynamic_cut_in_shadow_v1",
+                "classification":"shadow_diagnostic_not_safety_supervisor",
+                "actors":records,
+                "limitations":["constant one-step relative-motion projection",
+                               "not a collision guarantee or safety controller",
+                               "lane ordinal adjacency is diagnostic only"]}
+
+
 def diagnose_collision_geometry(ego: dict, traffic: list[dict]) -> dict:
     """Approximate oriented-rectangle separation in the ego body frame.
 
