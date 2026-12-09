@@ -1,7 +1,7 @@
 """Stable MetaDrive lane-index identity regression tests."""
 import unittest
 
-from lane_change_diagnostics import diagnose_lane_topology, _lane_local_neighbor_state, diagnose_collision_geometry
+from lane_change_diagnostics import diagnose_lane_topology, _lane_local_neighbor_state, diagnose_collision_geometry, DynamicCutInMonitor
 
 
 class Lane:
@@ -88,6 +88,33 @@ class CollisionGeometryTests(unittest.TestCase):
         result=diagnose_collision_geometry(ego,traffic)
         self.assertEqual(result["overlap_candidates"],[])
         self.assertEqual(result["nearest_actors"][0]["vehicle_id"],"far")
+
+
+class DynamicCutInMonitorTests(unittest.TestCase):
+    def test_adjacent_actor_closing_laterally_and_longitudinally_is_measured(self):
+        monitor=DynamicCutInMonitor()
+        ego={"x":0.0,"y":0.0,"yaw":0.0,"speed":10.0,"length":4.5,"width":1.8}
+        actor={"id":"cutin","x":10.0,"y":3.5,"yaw":0.0,"speed":8.0,"length":4.6,"width":1.85}
+        lane_ids={"cutin":["road","section",0]}
+        first=monitor.update(ego,[actor],["road","section",1],lane_ids,1.0)
+        self.assertTrue(first["actors"][0]["adjacent_lane_ordinal"])
+        actor2={**actor,"x":8.0,"y":2.5}
+        second=monitor.update(ego,[actor2],["road","section",1],lane_ids,1.0)
+        row=second["actors"][0]
+        self.assertGreater(row["lateral_closing_speed_mps"],0)
+        self.assertGreater(row["longitudinal_closing_speed_mps"],0)
+        self.assertGreater(row["time_to_lateral_overlap_s"],0)
+        self.assertGreater(row["time_to_longitudinal_overlap_s"],0)
+
+    def test_reset_clears_previous_actor_trajectory(self):
+        monitor=DynamicCutInMonitor()
+        ego={"x":0.0,"y":0.0,"yaw":0.0,"speed":10.0,"length":4.5,"width":1.8}
+        actor={"id":"cutin","x":10.0,"y":3.5,"yaw":0.0,"speed":8.0,"length":4.6,"width":1.85}
+        monitor.update(ego,[actor],["road","section",1],{"cutin":["road","section",0]},0.1)
+        monitor.reset()
+        result=monitor.update(ego,[actor],["road","section",1],{"cutin":["road","section",0]},0.1)
+        self.assertIsNone(result["actors"][0]["lateral_closing_speed_mps"])
+        self.assertIsNone(result["actors"][0]["time_to_lateral_overlap_s"])
 
 
 if __name__ == "__main__":
