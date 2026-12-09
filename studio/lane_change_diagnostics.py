@@ -8,6 +8,44 @@ from __future__ import annotations
 import math
 
 
+def diagnose_collision_geometry(ego: dict, traffic: list[dict]) -> dict:
+    """Approximate oriented-rectangle separation in the ego body frame.
+
+    This is forensic geometry only, not a replacement for MetaDrive contact
+    events or a safety-certified collision predictor.
+    """
+    yaw=float(ego["yaw"]);c=math.cos(yaw);s=math.sin(yaw)
+    actors=[]
+    for v in traffic:
+        dx=float(v["x"])-float(ego["x"]);dy=float(v["y"])-float(ego["y"])
+        longitudinal=dx*c+dy*s
+        lateral=-dx*s+dy*c
+        relative_yaw=float(v["yaw"])-yaw
+        cr=abs(math.cos(relative_yaw));sr=abs(math.sin(relative_yaw))
+        ego_half_l=float(ego["length"])*0.5
+        ego_half_w=float(ego["width"])*0.5
+        actor_half_l=float(v["length"])*0.5
+        actor_half_w=float(v["width"])*0.5
+        actor_extent_l=cr*actor_half_l+sr*actor_half_w
+        actor_extent_w=sr*actor_half_l+cr*actor_half_w
+        longitudinal_gap=max(0.0,abs(longitudinal)-ego_half_l-actor_extent_l)
+        lateral_gap=max(0.0,abs(lateral)-ego_half_w-actor_extent_w)
+        actors.append({
+            "vehicle_id":v["id"],"longitudinal_m":longitudinal,"lateral_m":lateral,
+            "relative_yaw_rad":relative_yaw,
+            "longitudinal_separation_m":longitudinal_gap,
+            "lateral_separation_m":lateral_gap,
+            "rectangles_overlap_in_ego_frame":longitudinal_gap==0.0 and lateral_gap==0.0,
+            "relative_speed_mps":float(v["speed"])-float(ego["speed"]),
+        })
+    actors.sort(key=lambda x:(x["longitudinal_separation_m"]**2+x["lateral_separation_m"]**2,
+                              abs(x["longitudinal_m"]),abs(x["lateral_m"])))
+    return {"schema":"r1_collision_geometry_forensics_v1",
+            "classification":"approximate_obb_screen_not_contact_authority",
+            "overlap_candidates":[x for x in actors if x["rectangles_overlap_in_ego_frame"]],
+            "nearest_actors":actors[:5]}
+
+
 def diagnose_neighbors(ego: dict, traffic: list[dict], lane_width_m: float) -> dict:
     if not isinstance(lane_width_m,(int,float)) or not math.isfinite(lane_width_m) or lane_width_m<2.5:
         raise ValueError("lane width must be finite and >= 2.5 m")
