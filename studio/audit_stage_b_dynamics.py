@@ -19,10 +19,12 @@ def require(condition, message):
         raise ValueError(message)
 
 
-def route_station(point, route):
-    """Project a world point onto a route polyline and return along-route metres."""
-    best = None
-    station = 0.0
+def route_projection(point, route):
+    """Return nearest route station and local tangent angle."""
+    best_distance2 = None
+    best_station = None
+    best_angle = None
+    cumulative = 0.0
     for a, b in zip(route, route[1:]):
         dx, dy = b[0] - a[0], b[1] - a[1]
         length2 = dx * dx + dy * dy
@@ -32,11 +34,12 @@ def route_station(point, route):
         u = max(0.0, min(1.0, ((point[0]-a[0])*dx + (point[1]-a[1])*dy) / length2))
         px, py = a[0] + u*dx, a[1] + u*dy
         distance2 = (point[0]-px)**2 + (point[1]-py)**2
-        if best is None or distance2 < best:
-            best, station = distance2, station + u * length
-        else:
-            station += length
-    return station if best is not None else None
+        if best_distance2 is None or distance2 < best_distance2:
+            best_distance2 = distance2
+            best_station = cumulative + u * length
+            best_angle = math.atan2(dy, dx)
+        cumulative += length
+    return (best_station, best_angle) if best_distance2 is not None else (None, None)
 
 
 def rms(values):
@@ -54,7 +57,6 @@ def summarize_frames(frames):
         require(finite(t) and finite(speed) and speed >= 0 and finite(yaw),
                 "frame time/speed/yaw missing or non-finite")
         times.append(float(t)); speeds.append(float(speed))
-        lateral_velocities.append(float(speed) * math.sin(float(yaw)))
         action = frame.get("action")
         if isinstance(action, list) and action and finite(action[0]):
             steer.append(float(action[0]))
@@ -63,9 +65,13 @@ def summarize_frames(frames):
         route = frame.get("route")
         x, y = ego.get("x"), ego.get("y")
         if isinstance(route, list) and len(route) >= 2 and finite(x) and finite(y):
-            stations.append(route_station((float(x), float(y)), route))
+            station, tangent = route_projection((float(x), float(y)), route)
+            stations.append(station)
+            lateral_velocities.append(float(speed) * math.sin(float(yaw)-tangent)
+                                      if tangent is not None else None)
         else:
             stations.append(None)
+            lateral_velocities.append(None)
         completion = frame.get("route_completion")
         route_completions.append(float(completion) if finite(completion) else None)
         hazard = frame.get("hazard_response_pre_step") or {}
@@ -76,7 +82,8 @@ def summarize_frames(frames):
     jerks = [(accelerations[i+1]-accelerations[i]) /
              ((dts[i]+dts[i+1])/2) for i in range(len(accelerations)-1)]
     lateral_accels = [(lateral_velocities[i+1]-lateral_velocities[i])/dts[i]
-                      for i in range(len(dts))]
+                      for i in range(len(dts))
+                      if lateral_velocities[i] is not None and lateral_velocities[i+1] is not None]
     steering_rates = [(steer[i+1]-steer[i])/dts[i]
                       for i in range(len(dts)) if steer[i] is not None and steer[i+1] is not None]
     valid_stations = [v for v in stations if finite(v)]
@@ -108,7 +115,7 @@ def summarize_frames(frames):
         "metric_notes": [
             "acceleration and jerk are finite differences of measured ego speed",
             "normalized pedal is not interpreted as acceleration",
-            "lateral acceleration is estimated from speed and yaw; it is not a tire-force measurement",
+            "lateral acceleration is estimated relative to the local route tangent; it is not a tire-force measurement",
             "route progress is nearest-polyline station displacement; inspect route geometry for loops",
             "missing route-completion or steering samples remain unavailable"
         ]
