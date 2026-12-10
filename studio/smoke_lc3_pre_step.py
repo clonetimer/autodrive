@@ -23,7 +23,7 @@ SCENARIOS = (
 MAX_STEPS = 300
 
 
-def run_one(label, enabled, args, request):
+def run_one(label, enabled, args, request, hazard_response=False):
     folder = args.workspace / label
     folder.mkdir(parents=True, exist_ok=True)
     write(folder / "request.json", request)
@@ -36,6 +36,8 @@ def run_one(label, enabled, args, request):
     ]
     if enabled:
         command.extend(["--lc3-execution", "--steering-sign", "1"])
+    if hazard_response:
+        command.append("--hazard-response")
     completed = subprocess.run(command, text=True, capture_output=True)
     (folder / "worker.log").write_text(completed.stdout + "\n" + completed.stderr, encoding="utf-8")
     require(completed.returncode == 0, f"{label} worker failed; inspect {folder / 'worker.log'}")
@@ -240,18 +242,22 @@ def main():
             seed_start=spec["seed"],episode_count=1)
         baseline=run_one(spec["scene"]+"-"+str(spec["seed"])+"-disabled",False,args,req)
         enabled=run_one(spec["scene"]+"-"+str(spec["seed"])+"-enabled",True,args,req)
-        for key in ("x","y","yaw","speed"):
-            require(abs(baseline["initial_ego"][key]-enabled["initial_ego"][key])<=1e-7,
-                    "paired initial state mismatch: "+key)
+        hazard=run_one(spec["scene"]+"-"+str(spec["seed"])+"-hazard",True,args,req,hazard_response=True)
+        for candidate in (enabled,hazard):
+            for key in ("x","y","yaw","speed"):
+                require(abs(baseline["initial_ego"][key]-candidate["initial_ego"][key])<=1e-7,
+                        "paired initial state mismatch: "+key)
         pairs.append({"request":req,"baseline":baseline,"lc3_enabled":enabled,
-                      "same_initial_state":True})
+                      "hazard_response":hazard,"same_initial_state":True})
     total_applied=sum(p["lc3_enabled"]["applied_lc3_steps"] for p in pairs)
+    total_hazard_steps=sum(sum(bool((frame.get("hazard_response_pre_step") or {}).get("applied")) for episode in p["hazard_response"]["episodes"] for frame in episode["frames"]) for p in pairs)
     receipt={
         "schema":"r1_studio_lc3_pre_step_paired_smoke_v2",
         "classification":"exploratory_integration_smoke_not_performance_acceptance",
         "source":check_source(args.engine),"model_hashes":check_models(args.models),
         "fixed_scenario_matrix":list(SCENARIOS),"pairs":pairs,
         "total_lc3_applied_steps":total_applied,
+        "total_hazard_response_applied_steps":total_hazard_steps,
         "interpretation":"A positive applied-step count proves the opt-in LC-3 candidate reached world.step in at least one predeclared case. Zero means LC-2 did not naturally produce an eligible maneuver in this fixed matrix; inspect reason counts and do not claim closed-loop execution.",
         "training":False,"reserved_access":False,
     }
@@ -259,8 +265,13 @@ def main():
     print(json.dumps(receipt,ensure_ascii=False,indent=2))
     if total_applied==0:
         raise SystemExit("no LC-3 candidate naturally passed LC-2 screening in the fixed scenario matrix")
-    unsafe_pairs=[p for p in pairs if p["lc3_enabled"]["collisions"]>p["baseline"]["collisions"]
-                  or p["lc3_enabled"]["out_of_road"]>p["baseline"]["out_of_road"]]
+    if total_hazard_steps==0:
+        raise SystemExit("online hazard response produced no applied steps; inspect observed shadow inputs")
+    unsafe_pairs=[p for p in pairs if
+        p["lc3_enabled"]["collisions"]>p["baseline"]["collisions"]
+        or p["lc3_enabled"]["out_of_road"]>p["baseline"]["out_of_road"]
+        or p["hazard_response"]["collisions"]>p["baseline"]["collisions"]
+        or p["hazard_response"]["out_of_road"]>p["baseline"]["out_of_road"]]
     if unsafe_pairs:
         raise SystemExit("LC-3 exploratory smoke detected safety regression; inspect paired receipt and per-frame action traces")
 
