@@ -10,6 +10,8 @@ on:
       - 'studio/smoke_lc3_pre_step.py'
       - 'studio/audit_lc3_completion.py'
       - 'studio/test_lc3_completion_audit.py'
+      - 'studio/audit_stage_b_dynamics.py'
+      - 'studio/test_stage_b_dynamics.py'
       - 'studio/worker.py'
       - 'studio/lane_change_controller.py'
       - 'studio/test_lane_change_controller.py'
@@ -40,6 +42,7 @@ jobs:
       - run: python -m unittest discover -s studio -p 'test_lane_change_diagnostics_identity.py' -v
       - run: python -m unittest discover -s studio -p 'test_lane_change_controller.py' -v
       - run: python -m unittest discover -s studio -p 'test_lc3_completion_audit.py' -v
+      - run: python -m unittest discover -s studio -p 'test_stage_b_dynamics.py' -v
       - run: python -m unittest discover -s studio -p 'test_cut_in_shadow_audit.py' -v
       - run: python -m unittest discover -s studio -p 'test_lane_change_action_adapter.py' -v
       - run: python -m compileall -q studio
@@ -99,6 +102,14 @@ jobs:
           else
             echo 'No paired receipt for offline cut-in audit' >&2
           fi
+      - name: Stage B B5.1 progress and dynamics audit
+        if: always()
+        run: |
+          if [ -f studio/R1_5_PRESTEP_SMOKE.json ]; then
+            python studio/audit_stage_b_dynamics.py --workspace studio_runs/lc3-prestep --receipt studio/R1_5_PRESTEP_SMOKE.json --output studio/R1_5_STAGE_B_DYNAMICS_AUDIT.json
+          else
+            echo 'No paired receipt; B5.1 dynamics audit unavailable' >&2
+          fi
       - name: Stage B physical lane-change completion gate
         if: always()
         run: |
@@ -118,6 +129,7 @@ jobs:
             studio/R1_5_PRESTEP_SMOKE.json
             studio/R1_5_STAGE_B_COMPLETION_AUDIT.json
             studio/R1_5_CUT_IN_SHADOW_AUDIT.json
+            studio/R1_5_STAGE_B_DYNAMICS_AUDIT.json
           retention-days: 90
       - uses: actions/upload-artifact@v4
         with:
