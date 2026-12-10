@@ -1,5 +1,4 @@
 """Contract tests for offline-only cut-in candidate evaluation."""
-import math
 import sys
 import unittest
 from pathlib import Path
@@ -27,7 +26,7 @@ class CutInAuditTests(unittest.TestCase):
             }))
         self.assertFalse(candidate_warning({}))
 
-    def test_pair_report_counts_actor_first_warning(self):
+    def test_pair_report_counts_actor_first_warning_for_all_arms(self):
         trace = [
             {"step": 5, "vehicle_id": "actor-A", "time_to_lateral_overlap_s": 1.2,
              "time_to_longitudinal_overlap_s": 1.7},
@@ -42,25 +41,28 @@ class CutInAuditTests(unittest.TestCase):
                 "request": {"profile": {"seeds": [58001]}},
                 "baseline": {"adjacent_cut_in_shadow_trace": [], "collisions": 0},
                 "lc3_enabled": {"adjacent_cut_in_shadow_trace": trace, "collisions": 1},
+                "hazard_response": {"adjacent_cut_in_shadow_trace": trace, "collisions": 0},
             }],
         }
-        audit = audit_pair_receipt(receipt)
-        result = audit["scenes"][0]["runs"]["lc3_enabled"]
+        report = audit_pair_receipt(receipt)
+        result = report["scenes"][0]["runs"]["lc3_enabled"]
         self.assertEqual(result["warned_actor_count"], 1)
         self.assertEqual(result["first_warning_step_any_actor"], 5)
         self.assertEqual(result["total_warning_actor_frames"], 2)
-        self.assertEqual(audit["scenes"][0]["paired_warning_count_delta"], 1)
+        self.assertEqual(report["scenes"][0]["paired_warning_count_delta"], 1)
+        self.assertEqual(report["scenes"][0]["hazard_warning_count_delta"], 1)
         self.assertEqual(result["warnings_by_actor"]["actor-A"],
                          {"first_warning_step": 5, "warning_frames": 2})
-        self.assertFalse(audit["actuator_override"])
+        self.assertFalse(report["actuator_override"])
 
-    def test_native_contact_actor_warning_match(self):
+    def test_native_contact_actor_warning_match_for_hazard_arm(self):
         receipt = {
             "schema": "r1_studio_lc3_pre_step_paired_smoke_v2",
             "pairs": [{
                 "request": {"profile": {"seeds": [58001]}},
                 "baseline": {"adjacent_cut_in_shadow_trace": []},
-                "lc3_enabled": {
+                "lc3_enabled": {"adjacent_cut_in_shadow_trace": []},
+                "hazard_response": {
                     "adjacent_cut_in_shadow_trace": [
                         {"step": 183, "vehicle_id": "contact-A",
                          "time_to_lateral_overlap_s": 1.2,
@@ -78,22 +80,36 @@ class CutInAuditTests(unittest.TestCase):
                 },
             }],
         }
-        matches = audit_pair_receipt(receipt)["scenes"][0]["runs"]["lc3_enabled"]["native_contact_actor_matches"]
+        matches = audit_pair_receipt(receipt)["scenes"][0]["runs"]["hazard_response"]["native_contact_actor_matches"]
         self.assertEqual(len(matches), 1)
         self.assertEqual(matches[0]["warning_lead_steps"], 25)
         self.assertTrue(matches[0]["warning_before_contact"])
 
-    def test_missing_trace_not_treated_as_safe(self):
+    def test_missing_trace_and_missing_arm_not_treated_as_safe(self):
         receipt = {
             "schema": "r1_studio_lc3_pre_step_paired_smoke_v2",
             "pairs": [{
                 "request": {"profile": {"seeds": [58001]}},
-                "baseline": {}, "lc3_enabled": {},
+                "baseline": {}, "lc3_enabled": {}, "hazard_response": {},
             }],
         }
-        audit = audit_pair_receipt(receipt)
-        self.assertEqual(audit["scenes"][0]["runs"]["lc3_enabled"]["status"], "unavailable")
-        self.assertIsNone(audit["scenes"][0]["paired_warning_count_delta"])
+        report = audit_pair_receipt(receipt)
+        self.assertEqual(report["scenes"][0]["runs"]["lc3_enabled"]["status"], "unavailable")
+        self.assertEqual(report["scenes"][0]["runs"]["hazard_response"]["status"], "unavailable")
+        self.assertIsNone(report["scenes"][0]["paired_warning_count_delta"])
+        self.assertIsNone(report["scenes"][0]["hazard_warning_count_delta"])
+
+    def test_missing_hazard_arm_is_reported_unavailable(self):
+        receipt = {
+            "schema": "r1_studio_lc3_pre_step_paired_smoke_v2",
+            "pairs": [{
+                "request": {"profile": {"seeds": [58001]}},
+                "baseline": {"adjacent_cut_in_shadow_trace": []},
+                "lc3_enabled": {"adjacent_cut_in_shadow_trace": []},
+            }],
+        }
+        report = audit_pair_receipt(receipt)
+        self.assertEqual(report["scenes"][0]["runs"]["hazard_response"]["status"], "unavailable")
 
     def test_schema_and_horizon_validation(self):
         with self.assertRaises(ValueError):
