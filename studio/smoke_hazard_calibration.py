@@ -1,0 +1,126 @@
+"""One-seed paired real MetaDrive hazard calibration pilot.
+
+All arms use identical LC-3 execution, model, scene, seed and initial state.
+This is exploratory calibration evidence, not a generalized safety claim.
+"""
+from __future__ import annotations
+import argparse
+import json
+from pathlib import Path
+
+from contract import custom_request, write, check_source, check_models, require
+from scene_record import SCENE_FILE
+from smoke_lc3_pre_step import run_one
+from audit_stage_b_dynamics import summarize_frames
+
+SCENE = {"scene":"dense_progress","seed":58001,"traffic_density":0.28,
+         "target_speed":10.0}
+MAX_STEPS = 300
+ARMS = {
+    "lc3_only": None,
+    "reference": {"pedal_floor":-0.10,"pedal_rate_per_s":0.50,"release_s":0.50},
+    "candidate_a": {"pedal_floor":-0.05,"pedal_rate_per_s":0.25,"release_s":0.20},
+    "candidate_b": {"pedal_floor":-0.075,"pedal_rate_per_s":0.35,"release_s":0.30},
+}
+
+
+def load_arm(workspace, label):
+    scene = json.loads((workspace / label / SCENE_FILE).read_text(encoding="utf-8"))
+    episode = scene["episodes"][0]
+    frames = episode["frames"]
+    metrics = summarize_frames(frames)
+    return {
+        "scene": scene,
+        "metrics": metrics,
+        "collisions": sum(bool(frame.get("collision")) for frame in frames),
+        "out_of_road": sum(bool(frame.get("out_of_road")) for frame in frames),
+        "hazard_applied_steps": sum(bool((frame.get("hazard_response_pre_step") or {}).get("applied"))
+                                    for frame in frames),
+        "hazard_reason_counts": _reason_counts(frames),
+        "initial_ego": {key:frames[0]["ego"][key] for key in ("x","y","yaw","speed")},
+    }
+
+
+def _reason_counts(frames):
+    from collections import Counter
+    return dict(Counter(str((frame.get("hazard_response_pre_step") or {}).get("reason","missing"))
+                        for frame in frames))
+
+
+def main():
+    parser=argparse.ArgumentParser()
+    parser.add_argument("--engine",type=Path,required=True)
+    parser.add_argument("--models",type=Path,required=True)
+    parser.add_argument("--workspace",type=Path,required=True)
+    parser.add_argument("--output",type=Path,required=True)
+    args=parser.parse_args()
+    check_source(args.engine)
+    check_models(args.models)
+    request=custom_request("101",SCENE["scene"],traffic_density=SCENE["traffic_density"],
+        target_speed=SCENE["target_speed"],max_steps=MAX_STEPS,
+        seed_start=SCENE["seed"],episode_count=1)
+    summaries={}
+    for arm,config in ARMS.items():
+        label=f"hazard-cal-{arm}"
+        run_one(label,True,args,request,hazard_response=config is not None,hazard_config=config)
+        summaries[arm]=load_arm(args.workspace,label)
+    reference=summaries["lc3_only"]
+    baseline_pose=reference["initial_ego"]
+    for arm,summary in summaries.items():
+        require(all(abs(baseline_pose[key]-summary["initial_ego"][key])<=1e-7
+                    for key in baseline_pose),"paired initial state mismatch: "+arm)
+        require(summary["scene"]["hazard_response"]["enabled"] is (arm!="lc3_only"),
+                "hazard mode mismatch: "+arm)
+    candidate_results={}
+    for arm in ("reference","candidate_a","candidate_b"):
+        candidate=summaries[arm]
+        candidate_results[arm]={
+            "collision_delta_vs_lc3_only":candidate["collisions"]-reference["collisions"],
+            "out_of_road_delta_vs_lc3_only":candidate["out_of_road"]-reference["out_of_road"],
+            "stopped_time_fraction_delta":candidate["metrics"]["stopped_time_fraction"]-reference["metrics"]["stopped_time_fraction"],
+            "rms_longitudinal_jerk_delta_mps3":candidate["metrics"]["rms_longitudinal_jerk_mps3"]-reference["metrics"]["rms_longitudinal_jerk_mps3"],
+            "route_completion_delta_delta":(
+                candidate["metrics"]["route_completion_delta"]-reference["metrics"]["route_completion_delta"]
+                if candidate["metrics"]["route_completion_delta"] is not None
+                and reference["metrics"]["route_completion_delta"] is not None else None),
+            "hazard_applied_steps":candidate["hazard_applied_steps"],
+        }
+    for arm in ("reference","candidate_a","candidate_b"):
+        require(summaries[arm]["hazard_applied_steps"]>0,
+                "hazard arm produced no applied actions: "+arm)
+    report={
+        "schema":"r1_stage_b_hazard_calibration_pilot_v1",
+        "classification":"single-seed exploratory paired calibration; not safety acceptance",
+        "scene":SCENE,"model_lineage":"101","model_hashes":check_models(args.models),
+        "same_initial_state":True,"lc3_execution_enabled":True,
+        "arms":{
+            arm:{
+                "hazard_config":ARMS[arm],
+                "collisions":summaries[arm]["collisions"],
+                "out_of_road":summaries[arm]["out_of_road"],
+                "hazard_applied_steps":summaries[arm]["hazard_applied_steps"],
+                "hazard_reason_counts":summaries[arm]["hazard_reason_counts"],
+                "metrics":summaries[arm]["metrics"],
+            } for arm in ARMS
+        },
+        "candidate_deltas_vs_lc3_only":candidate_results,
+        "limitations":[
+            "one fixed scene and seed; no generalized safety or comfort claim",
+            "normalized pedal is not calibrated acceleration",
+            "jerk is estimated from measured simulator speed",
+            "a candidate with lower jerk is not acceptable if collision or road departure increases",
+            "connected-segment actor coverage remains a separate evidence gate"
+        ],
+        "training":False,"reserved_access":False,
+    }
+    write(args.output,report)
+    print(json.dumps(report,ensure_ascii=False,indent=2,allow_nan=False))
+    unsafe=[arm for arm in ("reference","candidate_a","candidate_b")
+            if candidate_results[arm]["collision_delta_vs_lc3_only"]>0
+            or candidate_results[arm]["out_of_road_delta_vs_lc3_only"]>0]
+    if unsafe:
+        raise SystemExit("hazard calibration candidate regressed collision/off-road count: "+", ".join(unsafe))
+
+
+if __name__=="__main__":
+    main()
