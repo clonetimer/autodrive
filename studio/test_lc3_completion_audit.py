@@ -12,9 +12,13 @@ def pair(events, applied=5, out=0, applied_states=("change_left","return")):
                            "lc3_transitions":events}}
 
 
-def event(to, reason, stable_frames=8):
-    return {"to":to,"reason":reason,"from":"keep","step":10,
-            "stable_frames":stable_frames,"elapsed_s":0.8,"origin_lane_id":"L0"}
+def event(to, reason, stable_frames=8, target_lane_id=None, origin_lane_id="L0"):
+    if target_lane_id is None:
+        target_lane_id="L0" if reason=="returned_to_origin_lane" else "L1"
+    from_state="return" if reason=="returned_to_origin_lane" else "keep"
+    return {"to":to,"reason":reason,"from":from_state,"step":10,
+            "stable_frames":stable_frames,"elapsed_s":0.8,
+            "origin_lane_id":origin_lane_id,"target_lane_id":target_lane_id}
 
 
 class CompletionAuditTests(unittest.TestCase):
@@ -46,6 +50,15 @@ class CompletionAuditTests(unittest.TestCase):
                                       event("keep","target_lane_stable_completion")])]})
         self.assertFalse(report["passed"])
         self.assertEqual(report["verified_8_frame_completions"],1)
+        self.assertEqual(report["verified_8_frame_returns"],0)
+
+    def test_return_to_wrong_lane_id_is_not_verified(self):
+        report=audit({"pairs":[pair([event("change_left","lc2_candidate_selected"),
+                                      event("keep","target_lane_stable_completion"),
+                                      event("return","maneuver_timeout"),
+                                      event("keep","returned_to_origin_lane",target_lane_id="L2")])]})
+        self.assertFalse(report["passed"])
+        self.assertEqual(report["safe_returns"],1)
         self.assertEqual(report["verified_8_frame_returns"],0)
 
     def test_transition_without_applied_return_steering_fails(self):
