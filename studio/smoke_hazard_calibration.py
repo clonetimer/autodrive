@@ -17,6 +17,7 @@ SCENE = {"scene":"dense_progress","seed":58001,"traffic_density":0.28,
          "target_speed":10.0}
 MAX_STEPS = 300
 ARMS = {
+    "frozen_baseline": "baseline",
     "lc3_only": None,
     "reference": {"pedal_floor":-0.10,"pedal_rate_per_s":0.50,"release_s":0.50},
     "candidate_a": {"pedal_floor":-0.05,"pedal_rate_per_s":0.25,"release_s":0.20},
@@ -62,19 +63,26 @@ def main():
     summaries={}
     for arm,config in ARMS.items():
         label=f"hazard-cal-{arm}"
-        run_one(label,True,args,request,hazard_response=config is not None,hazard_config=config)
+        enabled=arm!="frozen_baseline"
+        run_one(label,enabled,args,request,hazard_response=config is not None,hazard_config=config)
         summaries[arm]=load_arm(args.workspace,label)
     reference=summaries["lc3_only"]
-    baseline_pose=reference["initial_ego"]
+    baseline=summaries["frozen_baseline"]
+    baseline_pose=baseline["initial_ego"]
     for arm,summary in summaries.items():
         require(all(abs(baseline_pose[key]-summary["initial_ego"][key])<=1e-7
                     for key in baseline_pose),"paired initial state mismatch: "+arm)
-        require(summary["scene"]["hazard_response"]["enabled"] is (arm!="lc3_only"),
+        expected_hazard=arm not in ("frozen_baseline","lc3_only")
+        require(summary["scene"]["hazard_response"]["enabled"] is expected_hazard,
                 "hazard mode mismatch: "+arm)
+        require(summary["scene"]["lc3_execution"]["enabled"] is (arm!="frozen_baseline"),
+                "LC-3 mode mismatch: "+arm)
     candidate_results={}
     for arm in ("reference","candidate_a","candidate_b"):
         candidate=summaries[arm]
         candidate_results[arm]={
+            "collision_delta_vs_frozen_baseline":candidate["collisions"]-baseline["collisions"],
+            "out_of_road_delta_vs_frozen_baseline":candidate["out_of_road"]-baseline["out_of_road"],
             "collision_delta_vs_lc3_only":candidate["collisions"]-reference["collisions"],
             "out_of_road_delta_vs_lc3_only":candidate["out_of_road"]-reference["out_of_road"],
             "stopped_time_fraction_delta":candidate["metrics"]["stopped_time_fraction"]-reference["metrics"]["stopped_time_fraction"],
@@ -92,10 +100,13 @@ def main():
         "schema":"r1_stage_b_hazard_calibration_pilot_v1",
         "classification":"single-seed exploratory paired calibration; not safety acceptance",
         "scene":SCENE,"model_lineage":"101","model_hashes":check_models(args.models),
-        "same_initial_state":True,"lc3_execution_enabled":True,
+        "same_initial_state":True,"frozen_baseline_included":True,
+        "lc3_execution_enabled":True,
         "arms":{
             arm:{
                 "hazard_config":ARMS[arm],
+                "lc3_enabled":arm!="frozen_baseline",
+                "hazard_enabled":arm not in ("frozen_baseline","lc3_only"),
                 "collisions":summaries[arm]["collisions"],
                 "out_of_road":summaries[arm]["out_of_road"],
                 "hazard_applied_steps":summaries[arm]["hazard_applied_steps"],
@@ -116,8 +127,8 @@ def main():
     write(args.output,report)
     print(json.dumps(report,ensure_ascii=False,indent=2,allow_nan=False))
     unsafe=[arm for arm in ("reference","candidate_a","candidate_b")
-            if candidate_results[arm]["collision_delta_vs_lc3_only"]>0
-            or candidate_results[arm]["out_of_road_delta_vs_lc3_only"]>0]
+            if candidate_results[arm]["collision_delta_vs_frozen_baseline"]>0
+            or candidate_results[arm]["out_of_road_delta_vs_frozen_baseline"]>0]
     if unsafe:
         raise SystemExit("hazard calibration candidate regressed collision/off-road count: "+", ".join(unsafe))
 
