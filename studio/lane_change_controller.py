@@ -66,8 +66,15 @@ class LC3Maneuver:
             self.target_lane_id=self.origin_lane_id
         elif state=="keep":
             self.target_lane_id=None
+        # Preserve the evidence that caused a terminal transition before
+        # resetting the maneuver counters. Without this snapshot, the receipt
+        # reports stable_frames=0 after a successful N-frame completion and
+        # downstream acceptance cannot independently verify the hold window.
         self.transitions.append({"from":previous,"to":state,"reason":reason,
-                                 "target_lane_id":transition_target})
+                                 "target_lane_id":transition_target,
+                                 "stable_frames":self.stable_frames,
+                                 "elapsed_s":self.elapsed_s,
+                                 "origin_lane_id":self.origin_lane_id})
 
     def follow_connected_lane(self, current_lane_id):
         """Continue tracking only across an explicit native road-segment link.
