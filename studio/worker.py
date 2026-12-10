@@ -9,6 +9,10 @@ from comparison import METHODS,identity,check_comparison_models
 def run(a):
     check_source(a.engine);check_models(a.models)
     require(not a.hazard_response or a.kind=="custom-run", "hazard response is restricted to exploratory custom-run")
+    require(a.hazard_response or (a.hazard_pedal_floor==-0.1 and a.hazard_pedal_rate==0.5 and a.hazard_release_s==0.5),
+            "hazard tuning requires explicit --hazard-response on exploratory custom-run")
+    HazardConfig(enabled=a.hazard_response,pedal_floor=a.hazard_pedal_floor,
+                 pedal_rate_per_s=a.hazard_pedal_rate,release_s=a.hazard_release_s)
     require(not a.lc3_execution or a.kind=="custom-run",
             "LC-3 pre-step execution is allowed only for explicit exploratory custom-run.")
     require(not a.lc3_execution or a.steering_sign in (-1,1),
@@ -68,7 +72,10 @@ def run(a):
             factory(config),a.output,req,
             lc3_execution_enabled=a.lc3_execution,
             steering_sign=a.steering_sign,
-            hazard_response_enabled=a.hazard_response)
+            hazard_response_enabled=a.hazard_response,
+            hazard_pedal_floor=a.hazard_pedal_floor,
+            hazard_pedal_rate_per_s=a.hazard_pedal_rate,
+            hazard_release_s=a.hazard_release_s)
         try:
             evaluator.evaluate(lambda name,seed:agent,custom_env,req["profile"]["seeds"],
                      output=a.output,label="AutoDrive R1 exploratory / "+req["scene"],save_trajectories=True)
@@ -111,6 +118,9 @@ def main():
     p.add_argument("--lc3-execution",action="store_true",help="explicitly enable isolated LC-3 pre-step steering for exploratory custom-run only")
     p.add_argument("--steering-sign",type=int,choices=(-1,1),help="measured MetaDrive steering sign; required with --lc3-execution")
     p.add_argument("--hazard-response",action="store_true",help="explicitly enable isolated exploratory online longitudinal hazard response; custom-run only")
+    p.add_argument("--hazard-pedal-floor",type=float,default=-0.1,help="exploratory normalized pedal floor; requires --hazard-response")
+    p.add_argument("--hazard-pedal-rate",type=float,default=0.5,help="exploratory normalized pedal slew rate per second; requires --hazard-response")
+    p.add_argument("--hazard-release-s",type=float,default=0.5,help="exploratory conflict-clear release hold in seconds; requires --hazard-response")
     for k in ("engine","models","output"):p.add_argument("--"+k,type=Path,required=True)
     a=p.parse_args()
     try:run(a);sys.stdout.flush();sys.stderr.flush();os._exit(0)
