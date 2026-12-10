@@ -4,6 +4,7 @@ from dataclasses import replace
 from pathlib import Path
 from contract import *
 from scene_record import SceneRecorder
+from lane_change_hazard_response import HazardConfig
 from comparison import METHODS,identity,check_comparison_models
 
 def run(a):
