@@ -64,7 +64,8 @@ def main():
     for arm,config in ARMS.items():
         label=f"hazard-cal-{arm}"
         enabled=arm!="frozen_baseline"
-        run_one(label,enabled,args,request,hazard_response=config is not None,hazard_config=config)
+        run_one(label,enabled,args,request,hazard_response=isinstance(config,dict),
+                hazard_config=config if isinstance(config,dict) else None)
         summaries[arm]=load_arm(args.workspace,label)
     reference=summaries["lc3_only"]
     baseline=summaries["frozen_baseline"]
