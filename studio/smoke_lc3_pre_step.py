@@ -212,7 +212,9 @@ def run_one(label, enabled, args, request, hazard_response=False, hazard_config=
                 "observed_lane_id":(frame.get("lane_change_observation_v5") or {}).get("ego",{}).get("lane_id"),
                 "lane_index":frame.get("lane_index"),
                 "tracking_errors":receipt.get("tracking_errors"),
-                "stable_frames":receipt.get("stable_frames"),
+                "stable_frames":event.get("stable_frames",receipt.get("stable_frames")),
+                "maneuver_elapsed_s":event.get("elapsed_s"),
+                "origin_lane_id":event.get("origin_lane_id"),
             })
     first = frames[0]["ego"]
     return {
