@@ -97,6 +97,16 @@ class LaneChangePolicyEvidenceTests(unittest.TestCase):
         self.assertIn("rear_ttc_measurement_invalid",reasons)
         self.assertIn("speed_gain_invalid",reasons)
 
+    def test_non_finite_screening_threshold_is_rejected(self):
+        with self.assertRaises(ValueError):
+            decide_lane_change(observation(left=candidate("L1")),
+                               screening={"min_rear_ttc_s":float("nan")})
+
+    def test_negative_screening_threshold_is_rejected(self):
+        with self.assertRaises(ValueError):
+            decide_lane_change(observation(left=candidate("L1")),
+                               screening={"min_front_gap_m":-1.0})
+
 
 if __name__=="__main__":
     unittest.main()
