@@ -1,11 +1,11 @@
-import math
 import unittest
-from audit_stage_b_dynamics import summarize_frames, audit
+from audit_stage_b_dynamics import summarize_frames
 
 
 def frame(t, x, speed, yaw=0.0, completion=None, pedal=0.2, hazard=False):
+    # MetaDrive records a moving local route horizon whose origin follows ego.
     value={"time":t,"ego":{"x":x,"y":0.0,"speed":speed,"yaw":yaw},
-           "route":[[0.0,0.0],[100.0,0.0]],"action":[0.0,pedal],
+           "route":[[x-12.0,0.0],[x+88.0,0.0]],"action":[0.0,pedal],
            "hazard_response_pre_step":{"applied":hazard}}
     if completion is not None:
         value["route_completion"]=completion
@@ -13,12 +13,12 @@ def frame(t, x, speed, yaw=0.0, completion=None, pedal=0.2, hazard=False):
 
 
 class StageBDynamicsTests(unittest.TestCase):
-    def test_progress_speed_acceleration_and_jerk_are_measured(self):
+    def test_world_path_length_speed_acceleration_and_jerk_are_measured(self):
         rows=[frame(0.0,0.0,2.0,completion=0.0),
               frame(0.5,1.25,3.0,completion=0.1),
               frame(1.0,3.0,4.0,completion=0.2,hazard=True)]
         result=summarize_frames(rows)
-        self.assertAlmostEqual(result["forward_progress_m"],3.0)
+        self.assertAlmostEqual(result["ego_path_length_m"],3.0)
         self.assertAlmostEqual(result["route_completion_delta"],0.2)
         self.assertAlmostEqual(result["mean_speed_mps"],3.0)
         self.assertAlmostEqual(result["median_speed_mps"],3.0)
@@ -26,10 +26,11 @@ class StageBDynamicsTests(unittest.TestCase):
         self.assertAlmostEqual(result["rms_longitudinal_jerk_mps3"],0.0)
         self.assertEqual(result["hazard_intervention_steps"],1)
 
-    def test_time_to_ten_metres_progress_is_reported_when_reached(self):
+    def test_time_to_ten_metres_uses_world_displacement_not_local_route_station(self):
         rows=[frame(0.0,0.0,5.0),frame(1.0,5.0,5.0),frame(2.0,10.5,5.0)]
         result=summarize_frames(rows)
-        self.assertAlmostEqual(result["time_to_10m_progress_s"],2.0)
+        self.assertAlmostEqual(result["time_to_10m_travel_s"],2.0)
+        self.assertAlmostEqual(result["ego_path_length_m"],10.5)
 
     def test_normalized_pedal_is_not_acceleration(self):
         rows=[frame(0.0,0.0,2.0,pedal=0.9),frame(1.0,2.0,2.0,pedal=-1.0)]
