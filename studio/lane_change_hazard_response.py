@@ -43,3 +43,27 @@ class HazardResponse:
         candidate = min(pedal, max(previous-delta, min(previous+delta, target)))
         self.previous = candidate if active or candidate < pedal else None
         return candidate, "conflict_response" if active else "release"
+
+
+def online_hazard_inputs(shadow):
+    """Exploratory screen, not a swept-path safety proof."""
+    from audit_cut_in_shadow import candidate_warning
+    if not isinstance(shadow, dict) or shadow.get("schema") != "r1_dynamic_cut_in_shadow_v1":
+        return None, None
+    actors = shadow.get("actors")
+    if not isinstance(actors, list):
+        return None, None
+    conflict = False
+    rear_clear = True
+    for actor in actors:
+        if not isinstance(actor, dict):
+            return None, None
+        values = [actor.get(k) for k in ("longitudinal_m", "lateral_clearance_m", "longitudinal_clearance_m")]
+        if any(type(v) not in (int, float) or not math.isfinite(v) for v in values):
+            return None, None
+        longitudinal, lateral_gap, gap = values
+        if longitudinal > 0 and actor.get("adjacent_lane_ordinal") is True and candidate_warning(actor):
+            conflict = True
+        if longitudinal <= 0 and lateral_gap <= 1.0 and gap < 15.0:
+            rear_clear = False
+    return conflict, rear_clear
