@@ -25,9 +25,15 @@ def audit(receipt):
                         if x.get("lc3_state") in ("change_left","change_right")]
         applied_return=[x for x in applied_trace if x.get("lc3_state")=="return"]
         verified_completed=[e for e in completed if type(e.get("stable_frames")) is int
-                            and e["stable_frames"]>=8]
+                            and e["stable_frames"]>=8
+                            and e.get("target_lane_id") is not None
+                            and e.get("origin_lane_id") is not None
+                            and e.get("target_lane_id")!=e.get("origin_lane_id")]
         verified_returns=[e for e in returned if type(e.get("stable_frames")) is int
-                          and e["stable_frames"]>=8]
+                          and e["stable_frames"]>=8
+                          and e.get("origin_lane_id") is not None
+                          and e.get("target_lane_id")==e.get("origin_lane_id")
+                          and e.get("from")=="return"]
         dropped=[e for e in events if e["reason"] in (
             "target_lane_no_longer_available","origin_lane_tracking_unavailable",
             "observation_unavailable","target_gap_screen_failed")]
