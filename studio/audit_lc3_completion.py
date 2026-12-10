@@ -20,6 +20,10 @@ def audit(receipt):
         attempted=[e for e in events if e["to"] in ("change_left","change_right")]
         completed=[e for e in events if e["reason"]=="target_lane_stable_completion"]
         returned=[e for e in events if e["reason"]=="returned_to_origin_lane"]
+        applied_trace=enabled.get("applied_action_trace") or []
+        applied_change=[x for x in applied_trace
+                        if x.get("lc3_state") in ("change_left","change_right")]
+        applied_return=[x for x in applied_trace if x.get("lc3_state")=="return"]
         verified_completed=[e for e in completed if type(e.get("stable_frames")) is int
                             and e["stable_frames"]>=8]
         verified_returns=[e for e in returned if type(e.get("stable_frames")) is int
@@ -35,7 +39,9 @@ def audit(receipt):
             "applied_steps":enabled["applied_lc3_steps"],
             "attempted":len(attempted),"stable_completions":len(completed),
             "verified_8_frame_completions":len(verified_completed),
+            "applied_change_steps":len(applied_change),
             "safe_returns":len(returned),"verified_8_frame_returns":len(verified_returns),
+            "applied_return_steps":len(applied_return),
             "timeouts":len(timeouts),
             "tracking_drops":len(dropped),
             "safety_regression":safety_regression,
@@ -46,6 +52,8 @@ def audit(receipt):
     verified_completed=sum(x["verified_8_frame_completions"] for x in results)
     safe_returns=sum(x["safe_returns"] for x in results)
     verified_returns=sum(x["verified_8_frame_returns"] for x in results)
+    applied_change_steps=sum(x["applied_change_steps"] for x in results)
+    applied_return_steps=sum(x["applied_return_steps"] for x in results)
     dropped=sum(x["tracking_drops"] for x in results)
     safety=any(x["safety_regression"] for x in results)
     # Stage-B maneuver gate: require a measured stable target-lane completion
@@ -53,13 +61,15 @@ def audit(receipt):
     # drops or paired safety regression. Broad left/right coverage and multi-seed
     # repeatability remain separate acceptance requirements.
     passed=(attempted>0 and completed>0 and verified_completed>0
-            and safe_returns>0 and verified_returns>0 and dropped==0 and not safety)
+            and applied_change_steps>0 and safe_returns>0 and verified_returns>0
+            and applied_return_steps>0 and dropped==0 and not safety)
     return {
         "schema":"r1_studio_lc3_stage_b_completion_audit_v1",
         "classification":"exploratory_stage_b_gate_not_release_acceptance",
         "passed":passed,"attempted":attempted,
         "stable_completions":completed,"verified_8_frame_completions":verified_completed,
         "safe_returns":safe_returns,"verified_8_frame_returns":verified_returns,
+        "applied_change_steps":applied_change_steps,"applied_return_steps":applied_return_steps,
         "tracking_drops":dropped,
         "safety_regression":safety,"scenes":results,
         "limitations":["single fixed three-scene matrix",
