@@ -11,8 +11,9 @@ def pair(events, applied=5, out=0):
                            "lc3_transitions":events}}
 
 
-def event(to, reason):
-    return {"to":to,"reason":reason,"from":"keep","step":10}
+def event(to, reason, stable_frames=8):
+    return {"to":to,"reason":reason,"from":"keep","step":10,
+            "stable_frames":stable_frames,"elapsed_s":0.8,"origin_lane_id":"L0"}
 
 
 class CompletionAuditTests(unittest.TestCase):
@@ -28,6 +29,13 @@ class CompletionAuditTests(unittest.TestCase):
                                       event("keep","target_lane_stable_completion")])]})
         self.assertTrue(report["passed"])
         self.assertEqual(report["stable_completions"],1)
+
+    def test_completion_without_eight_measured_stable_frames_fails(self):
+        report=audit({"pairs":[pair([event("change_left","lc2_candidate_selected"),
+                                      event("keep","target_lane_stable_completion",stable_frames=7)])]})
+        self.assertFalse(report["passed"])
+        self.assertEqual(report["stable_completions"],1)
+        self.assertEqual(report["verified_8_frame_completions"],0)
 
     def test_safe_return_does_not_count_as_target_completion(self):
         report=audit({"pairs":[pair([event("change_right","lc2_candidate_selected"),
