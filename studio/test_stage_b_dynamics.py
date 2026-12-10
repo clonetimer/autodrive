@@ -1,5 +1,5 @@
 import unittest
-from audit_stage_b_dynamics import summarize_frames
+from audit_stage_b_dynamics import summarize_frames, summarize_actor_association
 
 
 def frame(t, x, speed, yaw=0.0, completion=None, pedal=0.2, hazard=False):
@@ -45,6 +45,29 @@ class StageBDynamicsTests(unittest.TestCase):
     def test_non_monotonic_time_rejected(self):
         with self.assertRaises(ValueError):
             summarize_frames([frame(1.0,0.0,2.0),frame(1.0,1.0,2.0)])
+
+
+    def test_actor_assignment_coverage_reports_unmatched_exact_lane_actors(self):
+        rows=[frame(0.0,0.0,2.0),frame(1.0,1.0,2.0)]
+        for row in rows:
+            row["lane_topology"]={"status":"available",
+                "left":{"lane_id":["road","left",0],"assigned_vehicle_ids":[]},
+                "right":None}
+            row["native_traffic_diagnostic"]={"native_traffic_lanes":[
+                {"vehicle_id":"cut-in-1","lane_id":["road","left",0]}]}
+            row["lane_change_observation_v5"]={"left":{"observed_same_lane_actor_count":0}}
+        result=summarize_actor_association(rows)
+        self.assertEqual(result["left"]["unmatched_raw_actor_samples"],2)
+        self.assertEqual(result["left"]["unmatched_actor_frames"],2)
+        self.assertEqual(result["right"]["no_adjacent_lane_frames"],2)
+
+    def test_actor_assignment_missing_data_is_unknown_not_empty(self):
+        rows=[frame(0.0,0.0,2.0),frame(1.0,1.0,2.0)]
+        result=summarize_actor_association(rows)
+        self.assertEqual(result["topology_unknown_frames"],2)
+        self.assertEqual(result["native_inventory_unknown_frames"],2)
+        self.assertEqual(result["left"]["unknown_frames"],2)
+        self.assertEqual(result["left"]["no_adjacent_lane_frames"],0)
 
     def test_missing_nonfinite_speed_rejected(self):
         with self.assertRaises(ValueError):
