@@ -21,9 +21,15 @@ class StageBDynamicsTests(unittest.TestCase):
         self.assertAlmostEqual(result["forward_progress_m"],3.0)
         self.assertAlmostEqual(result["route_completion_delta"],0.2)
         self.assertAlmostEqual(result["mean_speed_mps"],3.0)
+        self.assertAlmostEqual(result["median_speed_mps"],3.0)
         self.assertAlmostEqual(result["mean_acceleration_mps2"],2.0)
         self.assertAlmostEqual(result["rms_longitudinal_jerk_mps3"],0.0)
         self.assertEqual(result["hazard_intervention_steps"],1)
+
+    def test_time_to_ten_metres_progress_is_reported_when_reached(self):
+        rows=[frame(0.0,0.0,5.0),frame(1.0,5.0,5.0),frame(2.0,10.5,5.0)]
+        result=summarize_frames(rows)
+        self.assertAlmostEqual(result["time_to_10m_progress_s"],2.0)
 
     def test_normalized_pedal_is_not_acceleration(self):
         rows=[frame(0.0,0.0,2.0,pedal=0.9),frame(1.0,2.0,2.0,pedal=-1.0)]
