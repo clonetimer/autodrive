@@ -86,12 +86,18 @@ def main():
             "out_of_road_delta_vs_frozen_baseline":candidate["out_of_road"]-baseline["out_of_road"],
             "collision_delta_vs_lc3_only":candidate["collisions"]-reference["collisions"],
             "out_of_road_delta_vs_lc3_only":candidate["out_of_road"]-reference["out_of_road"],
-            "stopped_time_fraction_delta":candidate["metrics"]["stopped_time_fraction"]-reference["metrics"]["stopped_time_fraction"],
-            "rms_longitudinal_jerk_delta_mps3":candidate["metrics"]["rms_longitudinal_jerk_mps3"]-reference["metrics"]["rms_longitudinal_jerk_mps3"],
-            "route_completion_delta_delta":(
+            "stopped_time_fraction_delta_vs_lc3_only":candidate["metrics"]["stopped_time_fraction"]-reference["metrics"]["stopped_time_fraction"],
+            "stopped_time_fraction_delta_vs_frozen_baseline":candidate["metrics"]["stopped_time_fraction"]-baseline["metrics"]["stopped_time_fraction"],
+            "rms_longitudinal_jerk_delta_mps3_vs_lc3_only":candidate["metrics"]["rms_longitudinal_jerk_mps3"]-reference["metrics"]["rms_longitudinal_jerk_mps3"],
+            "rms_longitudinal_jerk_delta_mps3_vs_frozen_baseline":candidate["metrics"]["rms_longitudinal_jerk_mps3"]-baseline["metrics"]["rms_longitudinal_jerk_mps3"],
+            "route_completion_delta_vs_lc3_only":(
                 candidate["metrics"]["route_completion_delta"]-reference["metrics"]["route_completion_delta"]
                 if candidate["metrics"]["route_completion_delta"] is not None
                 and reference["metrics"]["route_completion_delta"] is not None else None),
+            "route_completion_delta_vs_frozen_baseline":(
+                candidate["metrics"]["route_completion_delta"]-baseline["metrics"]["route_completion_delta"]
+                if candidate["metrics"]["route_completion_delta"] is not None
+                and baseline["metrics"]["route_completion_delta"] is not None else None),
             "hazard_applied_steps":candidate["hazard_applied_steps"],
         }
     for arm in ("reference","candidate_a","candidate_b"):
