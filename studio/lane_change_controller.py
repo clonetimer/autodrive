@@ -59,6 +59,10 @@ class LC3Maneuver:
         previous=self.state
         previous_target=self.target_lane_id
         transition_target=lane_id if lane_id is not None else previous_target
+        # Snapshot counters BEFORE resetting them for the next maneuver state.
+        completed_stable_frames=self.stable_frames
+        completed_elapsed_s=self.elapsed_s
+        completed_origin_lane_id=self.origin_lane_id
         self.state=state;self.reason=reason;self.stable_frames=0;self.elapsed_s=0.
         if state in ("change_left","change_right"):
             self.target_lane_id=lane_id
@@ -72,9 +76,9 @@ class LC3Maneuver:
         # downstream acceptance cannot independently verify the hold window.
         self.transitions.append({"from":previous,"to":state,"reason":reason,
                                  "target_lane_id":transition_target,
-                                 "stable_frames":self.stable_frames,
-                                 "elapsed_s":self.elapsed_s,
-                                 "origin_lane_id":self.origin_lane_id})
+                                 "stable_frames":completed_stable_frames,
+                                 "elapsed_s":completed_elapsed_s,
+                                 "origin_lane_id":completed_origin_lane_id})
 
     def follow_connected_lane(self, current_lane_id):
         """Continue tracking only across an explicit native road-segment link.
