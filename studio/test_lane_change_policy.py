@@ -7,7 +7,7 @@ def observation(left=None, right=None):
     return {
         "schema":"r1_lane_change_observation_v5",
         "status":"measured",
-        "current_lane":{"front_gap_m":8.0,"front_ttc_s":5.0},
+        "current_lane":{"front_gap_m":8.0,"front_ttc_s":5.0,"front_speed_mps":4.0},
         "left":left or {"availability":"none"},
         "right":right or {"availability":"none"},
     }
@@ -96,6 +96,13 @@ class LaneChangePolicyEvidenceTests(unittest.TestCase):
         reasons=result["candidates"]["left"]["reason_codes"]
         self.assertIn("rear_ttc_measurement_invalid",reasons)
         self.assertIn("speed_gain_invalid",reasons)
+
+    def test_invalid_current_lane_lead_measurement_fails_closed(self):
+        data=observation(left=candidate("L1"))
+        data["current_lane"]["front_speed_mps"]=float("nan")
+        result=decide_lane_change(data)
+        self.assertEqual(result["action"],"keep")
+        self.assertIn("current_lane_front_measurement_invalid",result["reason_codes"])
 
     def test_non_finite_screening_threshold_is_rejected(self):
         with self.assertRaises(ValueError):
