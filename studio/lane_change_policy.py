@@ -43,6 +43,26 @@ def decide_lane_change(observation: dict, screening: dict | None = None) -> dict
             reasons.append("no_adjacent_reference_lane")
         if item.get("route_compatible") is not True:
             reasons.append("route_continuity_not_confirmed")
+        # A missing actor measurement is not an empty lane. Require explicit
+        # per-side presence metadata before gap acceptance can proceed.
+        validity=item.get("field_validity")
+        if not isinstance(validity,dict) or any(type(validity.get(key)) is not bool
+                                                for key in ("front","rear")):
+            reasons.append("actor_presence_unknown")
+        else:
+            for actor_side,gap_key,ttc_key in (
+                ("front","front_gap_m","front_ttc_s"),
+                ("rear","rear_gap_m","rear_ttc_s"),
+            ):
+                gap=item.get(gap_key)
+                ttc=item.get(ttc_key)
+                if validity[actor_side]:
+                    if type(gap) not in (int,float) or gap<0:
+                        reasons.append(actor_side+"_gap_measurement_unavailable")
+                    if ttc is not None and (type(ttc) not in (int,float) or ttc<0):
+                        reasons.append(actor_side+"_ttc_measurement_invalid")
+                elif gap is not None or ttc is not None:
+                    reasons.append(actor_side+"_presence_measurement_inconsistent")
         gain = item.get("front_speed_gain_vs_current_mps")
         if gain is None:
             reasons.append("speed_gain_unavailable")
