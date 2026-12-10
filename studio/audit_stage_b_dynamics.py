@@ -50,6 +50,7 @@ def summarize_frames(frames):
     require(isinstance(frames, list) and len(frames) >= 2, "at least two recorded frames are required")
     times, speeds, lateral_velocities, steer, stations, route_completions = [], [], [], [], [], []
     interventions = 0
+    intervention_flags = []
     for frame in frames:
         t = frame.get("time")
         ego = frame.get("ego") or {}
@@ -75,7 +76,9 @@ def summarize_frames(frames):
         completion = frame.get("route_completion")
         route_completions.append(float(completion) if finite(completion) else None)
         hazard = frame.get("hazard_response_pre_step") or {}
-        interventions += int(hazard.get("applied") is True)
+        applied = hazard.get("applied") is True
+        interventions += int(applied)
+        intervention_flags.append(applied)
     dts = [b-a for a,b in zip(times,times[1:])]
     require(all(finite(dt) and dt > 0 for dt in dts), "frame timestamps must be strictly increasing")
     accelerations = [(speeds[i+1]-speeds[i])/dts[i] for i in range(len(dts))]
@@ -90,17 +93,21 @@ def summarize_frames(frames):
     valid_completion = [v for v in route_completions if finite(v)]
     ordered_speeds = sorted(speeds)
     p10 = ordered_speeds[max(0, math.ceil(0.10*len(ordered_speeds))-1)]
+    median_speed = (ordered_speeds[(len(ordered_speeds)-1)//2] + ordered_speeds[len(ordered_speeds)//2]) / 2
     duration = times[-1]-times[0]
+    time_to_10m = next((times[i]-times[0] for i, station in enumerate(stations)
+                        if finite(station) and finite(stations[0]) and station-stations[0] >= 10.0), None)
+    intervention_duration = sum(dt for dt, applied in zip(dts, intervention_flags[:-1]) if applied)
     forward_progress = (valid_stations[-1]-valid_stations[0]
                         if len(valid_stations)==len(stations) else None)
     route_delta = (valid_completion[-1]-valid_completion[0]
                    if len(valid_completion)==len(route_completions) else None)
     return {
         "frames": len(frames), "duration_s": duration,
-        "mean_speed_mps": sum(speeds)/len(speeds), "p10_speed_mps": p10,
+        "mean_speed_mps": sum(speeds)/len(speeds), "median_speed_mps": median_speed, "p10_speed_mps": p10,
         "min_speed_mps": min(speeds), "max_speed_mps": max(speeds),
         "stopped_time_fraction": sum(dt for dt,s in zip(dts,speeds[:-1]) if s < 0.5)/duration,
-        "forward_progress_m": forward_progress,
+        "forward_progress_m": forward_progress, "time_to_10m_progress_s": time_to_10m,
         "route_completion_start": valid_completion[0] if len(valid_completion)==len(route_completions) else None,
         "route_completion_end": valid_completion[-1] if len(valid_completion)==len(route_completions) else None,
         "route_completion_delta": route_delta,
@@ -111,7 +118,7 @@ def summarize_frames(frames):
         "rms_longitudinal_jerk_mps3": rms(jerks),
         "max_abs_lateral_acceleration_mps2": max((abs(v) for v in lateral_accels), default=None),
         "max_abs_steering_rate_per_s": max((abs(v) for v in steering_rates), default=None),
-        "hazard_intervention_steps": interventions,
+        "hazard_intervention_steps": interventions, "hazard_intervention_duration_s": intervention_duration,
         "metric_notes": [
             "acceleration and jerk are finite differences of measured ego speed",
             "normalized pedal is not interpreted as acceleration",
@@ -138,7 +145,16 @@ def audit(workspace, receipt):
             episodes=data.get("episodes")
             require(isinstance(episodes,list) and len(episodes)==1, f"expected one episode in {path}")
             arms[arm]=summarize_frames(episodes[0].get("frames"))
-        results.append({"scene":scene,"seed":seed,"arms":arms})
+        baseline=arms["baseline"]
+        candidate=arms["lc3_hazard"]
+        compare_keys=("mean_speed_mps","forward_progress_m","route_completion_delta",
+                      "stopped_time_fraction","rms_longitudinal_jerk_mps3")
+        deltas={}
+        for key in compare_keys:
+            left,right=candidate.get(key),baseline.get(key)
+            deltas[key+"_delta_vs_baseline"]=(left-right if finite(left) and finite(right) else None)
+        results.append({"scene":scene,"seed":seed,"arms":arms,
+                        "lc3_hazard_vs_baseline":deltas})
     require(bool(results), "paired receipt contains no scenes")
     return {
         "schema":"r1_studio_stage_b_dynamics_audit_v1",
