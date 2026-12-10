@@ -34,6 +34,16 @@ def audit(receipt):
                           and e.get("origin_lane_id") is not None
                           and e.get("target_lane_id")==e.get("origin_lane_id")
                           and e.get("from")=="return"]
+        left_attempts=[e for e in attempted if e.get("to")=="change_left"]
+        right_attempts=[e for e in attempted if e.get("to")=="change_right"]
+        left_target_ids={e.get("target_lane_id") for e in left_attempts}
+        right_target_ids={e.get("target_lane_id") for e in right_attempts}
+        left_origin_ids={e.get("origin_lane_id") for e in left_attempts}
+        right_origin_ids={e.get("origin_lane_id") for e in right_attempts}
+        left_completions=[e for e in verified_completed if e.get("target_lane_id") in left_target_ids]
+        right_completions=[e for e in verified_completed if e.get("target_lane_id") in right_target_ids]
+        left_returns=[e for e in verified_returns if e.get("origin_lane_id") in left_origin_ids]
+        right_returns=[e for e in verified_returns if e.get("origin_lane_id") in right_origin_ids]
         dropped=[e for e in events if e["reason"] in (
             "target_lane_no_longer_available","origin_lane_tracking_unavailable",
             "observation_unavailable","target_gap_screen_failed")]
@@ -46,7 +56,10 @@ def audit(receipt):
             "attempted":len(attempted),"stable_completions":len(completed),
             "verified_8_frame_completions":len(verified_completed),
             "applied_change_steps":len(applied_change),
+            "left_stable_completions":len(left_completions),
+            "right_stable_completions":len(right_completions),
             "safe_returns":len(returned),"verified_8_frame_returns":len(verified_returns),
+            "left_stable_returns":len(left_returns),"right_stable_returns":len(right_returns),
             "applied_return_steps":len(applied_return),
             "timeouts":len(timeouts),
             "tracking_drops":len(dropped),
@@ -60,6 +73,10 @@ def audit(receipt):
     verified_returns=sum(x["verified_8_frame_returns"] for x in results)
     applied_change_steps=sum(x["applied_change_steps"] for x in results)
     applied_return_steps=sum(x["applied_return_steps"] for x in results)
+    left_completions=sum(x["left_stable_completions"] for x in results)
+    right_completions=sum(x["right_stable_completions"] for x in results)
+    left_returns=sum(x["left_stable_returns"] for x in results)
+    right_returns=sum(x["right_stable_returns"] for x in results)
     dropped=sum(x["tracking_drops"] for x in results)
     safety=any(x["safety_regression"] for x in results)
     # Stage-B maneuver gate: require a measured stable target-lane completion
@@ -68,7 +85,8 @@ def audit(receipt):
     # repeatability remain separate acceptance requirements.
     passed=(attempted>0 and completed>0 and verified_completed>0
             and applied_change_steps>0 and safe_returns>0 and verified_returns>0
-            and applied_return_steps>0 and dropped==0 and not safety)
+            and applied_return_steps>0 and left_completions>0 and right_completions>0
+            and left_returns>0 and right_returns>0 and dropped==0 and not safety)
     return {
         "schema":"r1_studio_lc3_stage_b_completion_audit_v1",
         "classification":"exploratory_stage_b_gate_not_release_acceptance",
@@ -76,6 +94,8 @@ def audit(receipt):
         "stable_completions":completed,"verified_8_frame_completions":verified_completed,
         "safe_returns":safe_returns,"verified_8_frame_returns":verified_returns,
         "applied_change_steps":applied_change_steps,"applied_return_steps":applied_return_steps,
+        "left_stable_completions":left_completions,"right_stable_completions":right_completions,
+        "left_stable_returns":left_returns,"right_stable_returns":right_returns,
         "tracking_drops":dropped,
         "safety_regression":safety,"scenes":results,
         "limitations":["single fixed three-scene matrix",
