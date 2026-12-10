@@ -8,6 +8,7 @@ on:
       - 'studio/audit_cut_in_shadow.py'
       - 'studio/test_cut_in_shadow_audit.py'
       - 'studio/smoke_lc3_pre_step.py'
+      - 'studio/smoke_hazard_calibration.py'
       - 'studio/audit_lc3_completion.py'
       - 'studio/test_lc3_completion_audit.py'
       - 'studio/audit_stage_b_dynamics.py'
@@ -122,6 +123,9 @@ jobs:
             echo 'Stage B receipt missing' >&2
             exit 1
           fi
+      - name: Stage B paired hazard comfort calibration pilot
+        run: |
+          python studio/smoke_hazard_calibration.py --engine frozen_engine --models studio/models --workspace studio_runs/hazard-calibration --output studio/R1_5_HAZARD_CALIBRATION_PILOT.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -133,6 +137,8 @@ jobs:
             studio/R1_5_STAGE_B_COMPLETION_AUDIT.json
             studio/R1_5_CUT_IN_SHADOW_AUDIT.json
             studio/R1_5_STAGE_B_DYNAMICS_AUDIT.json
+            studio/R1_5_HAZARD_CALIBRATION_PILOT.json
+            studio_runs/hazard-calibration/
           retention-days: 90
       - uses: actions/upload-artifact@v4
         with:
