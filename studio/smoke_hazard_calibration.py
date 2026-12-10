@@ -1,7 +1,8 @@
 """One-seed paired real MetaDrive hazard calibration pilot.
 
-All arms use identical LC-3 execution, model, scene, seed and initial state.
-This is exploratory calibration evidence, not a generalized safety claim.
+All arms use identical model, scene, seed and initial state. The frozen
+baseline disables LC-3; LC-3-only is the negative control; Hazard candidates
+enable both LC-3 and the longitudinal response. This is exploratory evidence.
 """
 from __future__ import annotations
 import argparse
@@ -121,7 +122,7 @@ def main():
                 "metrics":summaries[arm]["metrics"],
             } for arm in ARMS
         },
-        "candidate_deltas_vs_lc3_only":candidate_results,
+        "candidate_deltas_vs_both_controls":candidate_results,
         "limitations":[
             "one fixed scene and seed; no generalized safety or comfort claim",
             "normalized pedal is not calibrated acceleration",
