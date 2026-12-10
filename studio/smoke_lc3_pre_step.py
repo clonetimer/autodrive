@@ -56,6 +56,8 @@ def run_one(label, enabled, args, request, hazard_response=False):
     current_front_gaps = []
     current_front_speeds = []
     applied = 0
+    hazard_applied = 0
+    hazard_reasons = collections.Counter()
     cut_in_samples=[]
     for frame in frames:
         cut_in=(frame.get("dynamic_cut_in_shadow") or {}).get("actors",[])
@@ -76,6 +78,10 @@ def run_one(label, enabled, args, request, hazard_response=False):
         require(pre["provenance"]["final_action"] == frame["action"], f"{label} final action provenance mismatch")
         require(pre["provenance"]["model_action"] == frame["model_action"], f"{label} model action provenance mismatch")
         applied += int(bool(pre["applied_before_world_step"]))
+        hazard = frame.get("hazard_response_pre_step") or {}
+        hazard_applied += int(bool(hazard.get("applied")))
+        if hazard.get("reason"):
+            hazard_reasons.update([str(hazard["reason"])])
         decision = frame.get("lane_change_decision_lc2") or {}
         action_counts[decision.get("action","missing")] += 1
         reason_counts.update(decision.get("reason_codes",[]))
@@ -208,6 +214,7 @@ def run_one(label, enabled, args, request, hazard_response=False):
     return {
         "label":label,"lc3_enabled":enabled,"seed":request["profile"]["seeds"][0],
         "world_steps":len(frames),"applied_lc3_steps":applied,
+        "applied_hazard_response_steps":hazard_applied,"hazard_response_reason_counts":dict(hazard_reasons),
         "lc2_action_counts":dict(action_counts),"lc2_reason_counts":dict(reason_counts),
         "candidate_availability_counts":dict(candidate_availability),
         "observed_current_lane_actor_count_distribution":dict(observed_lane_actors),
@@ -250,7 +257,7 @@ def main():
         pairs.append({"request":req,"baseline":baseline,"lc3_enabled":enabled,
                       "hazard_response":hazard,"same_initial_state":True})
     total_applied=sum(p["lc3_enabled"]["applied_lc3_steps"] for p in pairs)
-    total_hazard_steps=sum(sum(bool((frame.get("hazard_response_pre_step") or {}).get("applied")) for episode in p["hazard_response"]["episodes"] for frame in episode["frames"]) for p in pairs)
+    total_hazard_steps=sum(p["hazard_response"]["applied_hazard_response_steps"] for p in pairs)
     receipt={
         "schema":"r1_studio_lc3_pre_step_paired_smoke_v2",
         "classification":"exploratory_integration_smoke_not_performance_acceptance",
