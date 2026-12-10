@@ -88,6 +88,15 @@ class LaneChangePolicyEvidenceTests(unittest.TestCase):
         self.assertEqual(result["action"],"keep")
         self.assertIn("rear_gap_measurement_unavailable",result["candidates"]["left"]["reason_codes"])
 
+    def test_non_finite_ttc_and_speed_gain_are_rejected(self):
+        item=candidate("L1",rear_present=True,rear_gap=20.0,rear_ttc=float("nan"),
+                       gain=float("inf"))
+        result=decide_lane_change(observation(left=item))
+        self.assertEqual(result["action"],"keep")
+        reasons=result["candidates"]["left"]["reason_codes"]
+        self.assertIn("rear_ttc_measurement_invalid",reasons)
+        self.assertIn("speed_gain_invalid",reasons)
+
 
 if __name__=="__main__":
     unittest.main()
