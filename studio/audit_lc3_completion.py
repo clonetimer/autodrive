@@ -20,6 +20,10 @@ def audit(receipt):
         attempted=[e for e in events if e["to"] in ("change_left","change_right")]
         completed=[e for e in events if e["reason"]=="target_lane_stable_completion"]
         returned=[e for e in events if e["reason"]=="returned_to_origin_lane"]
+        verified_completed=[e for e in completed if type(e.get("stable_frames")) is int
+                            and e["stable_frames"]>=8]
+        verified_returns=[e for e in returned if type(e.get("stable_frames")) is int
+                          and e["stable_frames"]>=8]
         dropped=[e for e in events if e["reason"] in (
             "target_lane_no_longer_available","origin_lane_tracking_unavailable",
             "observation_unavailable","target_gap_screen_failed")]
@@ -30,24 +34,28 @@ def audit(receipt):
             "scene":pair["request"]["scene"],"seed":enabled["seed"],
             "applied_steps":enabled["applied_lc3_steps"],
             "attempted":len(attempted),"stable_completions":len(completed),
-            "safe_returns":len(returned),"timeouts":len(timeouts),
+            "verified_8_frame_completions":len(verified_completed),
+            "safe_returns":len(returned),"verified_8_frame_returns":len(verified_returns),
+            "timeouts":len(timeouts),
             "tracking_drops":len(dropped),
             "safety_regression":safety_regression,
             "transitions":events,
         })
     attempted=sum(x["attempted"] for x in results)
     completed=sum(x["stable_completions"] for x in results)
+    verified_completed=sum(x["verified_8_frame_completions"] for x in results)
     dropped=sum(x["tracking_drops"] for x in results)
     safety=any(x["safety_regression"] for x in results)
     # Release-stage gate: at least one genuine completed maneuver, and no
     # target tracking drops or paired safety regression. This does not claim
     # broad left/right coverage or production safety certification.
-    passed=attempted>0 and completed>0 and dropped==0 and not safety
+    passed=attempted>0 and completed>0 and verified_completed>0 and dropped==0 and not safety
     return {
         "schema":"r1_studio_lc3_stage_b_completion_audit_v1",
         "classification":"exploratory_stage_b_gate_not_release_acceptance",
         "passed":passed,"attempted":attempted,
-        "stable_completions":completed,"tracking_drops":dropped,
+        "stable_completions":completed,"verified_8_frame_completions":verified_completed,
+        "tracking_drops":dropped,
         "safety_regression":safety,"scenes":results,
         "limitations":["single fixed three-scene matrix",
                        "right/left coverage and repeatability require separate acceptance",
