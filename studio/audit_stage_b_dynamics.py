@@ -2,6 +2,8 @@
 
 Metrics are derived from recorded MetaDrive frames. Normalized pedal is never
 reported as acceleration; acceleration and jerk come from measured speed.
+The route field is a moving local horizon, so world-position path length and
+environment route-completion delta are reported separately.
 """
 from __future__ import annotations
 import argparse
@@ -20,7 +22,7 @@ def require(condition, message):
 
 
 def route_projection(point, route):
-    """Return nearest route station and local tangent angle."""
+    """Return nearest local route station and tangent angle for this frame only."""
     best_distance2 = None
     best_station = None
     best_angle = None
@@ -48,30 +50,29 @@ def rms(values):
 
 def summarize_frames(frames):
     require(isinstance(frames, list) and len(frames) >= 2, "at least two recorded frames are required")
-    times, speeds, lateral_velocities, steer, stations, route_completions = [], [], [], [], [], []
+    times, speeds, lateral_velocities, steer, positions, route_completions = [], [], [], [], [], []
     interventions = 0
     intervention_flags = []
     for frame in frames:
         t = frame.get("time")
         ego = frame.get("ego") or {}
         speed, yaw = ego.get("speed"), ego.get("yaw")
-        require(finite(t) and finite(speed) and speed >= 0 and finite(yaw),
-                "frame time/speed/yaw missing or non-finite")
+        x, y = ego.get("x"), ego.get("y")
+        require(finite(t) and finite(speed) and speed >= 0 and finite(yaw)
+                and finite(x) and finite(y), "frame time/ego pose/speed missing or non-finite")
         times.append(float(t)); speeds.append(float(speed))
+        positions.append((float(x), float(y)))
         action = frame.get("action")
         if isinstance(action, list) and action and finite(action[0]):
             steer.append(float(action[0]))
         else:
             steer.append(None)
         route = frame.get("route")
-        x, y = ego.get("x"), ego.get("y")
-        if isinstance(route, list) and len(route) >= 2 and finite(x) and finite(y):
-            station, tangent = route_projection((float(x), float(y)), route)
-            stations.append(station)
+        if isinstance(route, list) and len(route) >= 2:
+            _, tangent = route_projection((float(x), float(y)), route)
             lateral_velocities.append(float(speed) * math.sin(float(yaw)-tangent)
                                       if tangent is not None else None)
         else:
-            stations.append(None)
             lateral_velocities.append(None)
         completion = frame.get("route_completion")
         route_completions.append(float(completion) if finite(completion) else None)
@@ -89,17 +90,20 @@ def summarize_frames(frames):
                       if lateral_velocities[i] is not None and lateral_velocities[i+1] is not None]
     steering_rates = [(steer[i+1]-steer[i])/dts[i]
                       for i in range(len(dts)) if steer[i] is not None and steer[i+1] is not None]
-    valid_stations = [v for v in stations if finite(v)]
     valid_completion = [v for v in route_completions if finite(v)]
     ordered_speeds = sorted(speeds)
     p10 = ordered_speeds[max(0, math.ceil(0.10*len(ordered_speeds))-1)]
     median_speed = (ordered_speeds[(len(ordered_speeds)-1)//2] + ordered_speeds[len(ordered_speeds)//2]) / 2
     duration = times[-1]-times[0]
-    time_to_10m = next((times[i]-times[0] for i, station in enumerate(stations)
-                        if finite(station) and finite(stations[0]) and station-stations[0] >= 10.0), None)
+    segment_distances = [math.hypot(positions[i+1][0]-positions[i][0],
+                                    positions[i+1][1]-positions[i][1])
+                         for i in range(len(positions)-1)]
+    cumulative_distance = [0.0]
+    for distance in segment_distances:
+        cumulative_distance.append(cumulative_distance[-1] + distance)
+    time_to_10m_travel = next((times[i]-times[0] for i, distance in enumerate(cumulative_distance)
+                               if distance >= 10.0), None)
     intervention_duration = sum(dt for dt, applied in zip(dts, intervention_flags[:-1]) if applied)
-    forward_progress = (valid_stations[-1]-valid_stations[0]
-                        if len(valid_stations)==len(stations) else None)
     route_delta = (valid_completion[-1]-valid_completion[0]
                    if len(valid_completion)==len(route_completions) else None)
     return {
@@ -107,7 +111,7 @@ def summarize_frames(frames):
         "mean_speed_mps": sum(speeds)/len(speeds), "median_speed_mps": median_speed, "p10_speed_mps": p10,
         "min_speed_mps": min(speeds), "max_speed_mps": max(speeds),
         "stopped_time_fraction": sum(dt for dt,s in zip(dts,speeds[:-1]) if s < 0.5)/duration,
-        "forward_progress_m": forward_progress, "time_to_10m_progress_s": time_to_10m,
+        "ego_path_length_m": cumulative_distance[-1], "time_to_10m_travel_s": time_to_10m_travel,
         "route_completion_start": valid_completion[0] if len(valid_completion)==len(route_completions) else None,
         "route_completion_end": valid_completion[-1] if len(valid_completion)==len(route_completions) else None,
         "route_completion_delta": route_delta,
@@ -122,8 +126,10 @@ def summarize_frames(frames):
         "metric_notes": [
             "acceleration and jerk are finite differences of measured ego speed",
             "normalized pedal is not interpreted as acceleration",
-            "lateral acceleration is estimated relative to the local route tangent; it is not a tire-force measurement",
-            "route progress is nearest-polyline station displacement; inspect route geometry for loops",
+            "lateral acceleration is estimated relative to the per-frame local route tangent; it is not a tire-force measurement",
+            "ego path length is cumulative world-position displacement and includes lateral motion",
+            "route_completion_delta is the environment-provided route progress measure",
+            "the recorded route is a moving local horizon; per-frame route station differences are not valid episode progress",
             "missing route-completion or steering samples remain unavailable"
         ]
     }
@@ -147,7 +153,7 @@ def audit(workspace, receipt):
             arms[arm]=summarize_frames(episodes[0].get("frames"))
         baseline=arms["baseline"]
         candidate=arms["lc3_hazard"]
-        compare_keys=("mean_speed_mps","forward_progress_m","route_completion_delta",
+        compare_keys=("mean_speed_mps","ego_path_length_m","route_completion_delta",
                       "stopped_time_fraction","rms_longitudinal_jerk_mps3")
         deltas={}
         for key in compare_keys:
@@ -161,7 +167,7 @@ def audit(workspace, receipt):
         "classification":"exploratory_dynamics_diagnostic_not_release_acceptance",
         "scenes":results,
         "interpretation":"Compare the enhanced LC3+hazard candidate with its same-seed baseline. Keep LC3-only as an explicit negative control; do not hide its regression or use it as the enhanced candidate.",
-        "limitations":["fixed exploratory seeds only","no generalized safety claim","route station is a geometric proxy","comfort estimates require validated simulator sampling"]
+        "limitations":["fixed exploratory seeds only","no generalized safety claim","ego path length includes lateral motion and is not route progress","route completion is environment-provided","comfort estimates require validated simulator sampling"]
     }
 
 
