@@ -40,5 +40,17 @@ class HazardResponseTest(unittest.TestCase):
         r = HazardResponse(HazardConfig(enabled=True))
         self.assertEqual(r.update(-0.8, conflict=True, rear_clear=True, dt=0.1)[0], -0.8)
 
+    def test_experimental_slew_and_release_are_explicitly_configurable(self):
+        r = HazardResponse(HazardConfig(enabled=True,pedal_floor=-0.05,
+                                        pedal_rate_per_s=0.25,release_s=0.2))
+        first,_=r.update(0.4,conflict=True,rear_clear=True,dt=0.1)
+        second,_=r.update(0.4,conflict=True,rear_clear=True,dt=0.1)
+        self.assertAlmostEqual(first,0.375)
+        self.assertAlmostEqual(second,0.35)
+        released,_=r.update(0.4,conflict=False,rear_clear=True,dt=0.1)
+        self.assertAlmostEqual(released,0.375)
+        with self.assertRaises(ValueError):
+            HazardResponse(HazardConfig(enabled=True,pedal_floor=-1.1))
+
 if __name__ == "__main__":
     unittest.main()
