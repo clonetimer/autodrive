@@ -5,6 +5,7 @@ thresholds are scenario-screening values, not safety limits or a deployment
 safety case. AutoDrive R1 v4.2 remains frozen and is not modified here.
 """
 from __future__ import annotations
+import math
 
 DEFAULT_SCREENING = {
     "min_speed_gain_mps": 2.0,
@@ -57,15 +58,17 @@ def decide_lane_change(observation: dict, screening: dict | None = None) -> dict
                 gap=item.get(gap_key)
                 ttc=item.get(ttc_key)
                 if validity[actor_side]:
-                    if type(gap) not in (int,float) or gap<0:
+                    if type(gap) not in (int,float) or not math.isfinite(gap) or gap<0:
                         reasons.append(actor_side+"_gap_measurement_unavailable")
-                    if ttc is not None and (type(ttc) not in (int,float) or ttc<0):
+                    if ttc is not None and (type(ttc) not in (int,float) or not math.isfinite(ttc) or ttc<0):
                         reasons.append(actor_side+"_ttc_measurement_invalid")
                 elif gap is not None or ttc is not None:
                     reasons.append(actor_side+"_presence_measurement_inconsistent")
         gain = item.get("front_speed_gain_vs_current_mps")
         if gain is None:
             reasons.append("speed_gain_unavailable")
+        elif type(gain) not in (int,float) or not math.isfinite(gain):
+            reasons.append("speed_gain_invalid")
         elif gain < limits["min_speed_gain_mps"]:
             reasons.append("insufficient_speed_gain")
         front_gap = item.get("front_gap_m")
