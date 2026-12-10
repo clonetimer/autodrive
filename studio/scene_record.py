@@ -13,6 +13,7 @@ from lane_change_diagnostics import diagnose_neighbors,diagnose_lane_topology,di
 from lane_change_policy import decide_lane_change
 from lane_change_controller import LC3Maneuver,adapt_v5_for_lc3,select_lc3_tracking_reference
 from lane_change_action_adapter import LC3PreStepGate
+from lane_change_hazard_response import HazardConfig,HazardResponse,online_hazard_inputs
 
 SCENE_FILE="scene_record.json"
 SCENE_MARKER="scene.complete.json"
@@ -478,13 +479,16 @@ def load_scene(folder,req):
 
 class SceneRecorder:
     """Delegation wrapper local to one Studio evaluator process."""
-    def __init__(self,world,folder,req,*,lc3_execution_enabled=False,steering_sign=None):
+    def __init__(self,world,folder,req,*,lc3_execution_enabled=False,steering_sign=None,hazard_response_enabled=False):
         self.world=world;self.folder=Path(folder);self.req=req;self.episodes=[];self.current=None
         self.lc3_gate=LC3PreStepGate(enabled=lc3_execution_enabled,steering_sign=steering_sign)
         self.lc3_execution_enabled=bool(lc3_execution_enabled)
         self.run_id=self.folder.name
         self.live_map_file=None;self.live_map_sha256=None;self.lc3=LC3Maneuver()
         self.cut_in_monitor=DynamicCutInMonitor()
+        self.hazard_response_enabled=bool(hazard_response_enabled)
+        self.hazard_response=HazardResponse(HazardConfig(enabled=self.hazard_response_enabled,pedal_floor=-0.1))
+        self.previous_hazard_shadow=None
     def __getattr__(self,name):return getattr(self.world,name)
     def publish_live(self,frame,final=False):
         trail=self.current["frames"][-MAX_TRAIL:]
@@ -505,13 +509,21 @@ class SceneRecorder:
         self.live_map_sha256=sha(map_path)
         self.current={"seed":seed,"map":episode_map,"frames":[]};self.episodes.append(self.current)
         self.lc3.reset();self.lc3_gate.reset();self.cut_in_monitor.reset()
+        self.hazard_response=HazardResponse(HazardConfig(enabled=self.hazard_response_enabled,pedal_floor=-0.1))
+        self.previous_hazard_shadow=None
         return result
     def step(self,actions):
         import numpy as np
         model_action=[float(x) for x in actions["agent0"]]
         final_action,action_provenance=self.lc3_gate.prepare(model_action)
         applied_actions=dict(actions)
-        if action_provenance["applied"]:
+        hazard_provenance={"enabled":self.hazard_response_enabled,"applied":False,"reason":"disabled","original_longitudinal":float(final_action[1]),"final_longitudinal":float(final_action[1])}
+        if self.hazard_response_enabled:
+            conflict,rear_clear=online_hazard_inputs(self.previous_hazard_shadow) if self.previous_hazard_shadow is not None else (None,None)
+            pedal,reason=self.hazard_response.update(float(final_action[1]),conflict=conflict,rear_clear=rear_clear,dt=float(self.req.get("simulation_dt_s",0.1)))
+            hazard_provenance.update(reason=reason,conflict=conflict,rear_clear=rear_clear,final_longitudinal=float(pedal),applied=bool(pedal!=float(final_action[1])))
+            final_action=[float(final_action[0]),float(pedal)]
+        if action_provenance["applied"] or hazard_provenance["applied"]:
             applied_array=np.asarray(final_action,dtype=np.float32)
             applied_action=[float(x) for x in applied_array]
             applied_actions["agent0"]=applied_array
@@ -523,6 +535,7 @@ class SceneRecorder:
         result=self.world.step(applied_actions)
         frame=capture_frame(self.world,result[4]["agent0"],applied_action,result[2]["agent0"],result[3]["agent0"],self.req["profile"]["speed"])
         frame["model_action"]=model_action
+        frame["hazard_response_pre_step"]=hazard_provenance
         frame["lc3_pre_step"]={
             "enabled":self.lc3_execution_enabled,
             "provenance":action_provenance,
@@ -535,6 +548,7 @@ class SceneRecorder:
         frame["dynamic_cut_in_shadow"]=self.cut_in_monitor.update(
             frame["ego"],frame["traffic"],native_diag.get("ego_lane_id"),
             actor_lane_ids,float(self.req.get("simulation_dt_s",0.1)))
+        self.previous_hazard_shadow=frame["dynamic_cut_in_shadow"]
         tactical=frame.get("lane_change_observation_v5",{})
         decision=frame.get("lane_change_decision_lc2",{})
         tracking_records=frame.get("lane_tracking_errors") or {}
@@ -571,7 +585,7 @@ class SceneRecorder:
             if (self.folder/"evaluation.complete.json").is_file():
                 verify_any_report(self.folder,self.req)
                 d={"schema":SCHEMA,"source_commit":SOURCE_COMMIT,"request":self.req,"backend":"metadrive",
-                   "training":False,"reserved_access":False,"vehicle_source":"post_step_snapshot_active_BaseVehicle","lc3_execution":{"enabled":self.lc3_execution_enabled,"steering_sign":self.lc3_gate.steering_sign,"timing":"previous_post_step_observation_applied_before_next_world_step"},"episodes":self.episodes}
+                   "training":False,"reserved_access":False,"vehicle_source":"post_step_snapshot_active_BaseVehicle","lc3_execution":{"enabled":self.lc3_execution_enabled,"steering_sign":self.lc3_gate.steering_sign,"timing":"previous_post_step_observation_applied_before_next_world_step"},"hazard_response":{"enabled":self.hazard_response_enabled,"source":"previous_post_step_dynamic_cut_in_shadow","pedal_floor":-0.1},"episodes":self.episodes}
                 summary=validate_scene(d,self.req,read(self.folder/"trajectories.json"))
                 blob=json.dumps(d,ensure_ascii=False,separators=(",",":"),allow_nan=False).encode("utf-8")
                 require(len(blob)<=MAX_BYTES,"scene archive too large")
