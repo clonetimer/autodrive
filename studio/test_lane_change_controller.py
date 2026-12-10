@@ -226,6 +226,10 @@ class LC3Tests(unittest.TestCase):
         r=c.update(obs(lane="L0",lat=0.0),.1)
         self.assertEqual(r["state"],"keep")
         self.assertEqual(r["reason"],"returned_to_origin_lane")
+        returned=[x for x in r["transitions"] if x["reason"]=="returned_to_origin_lane"]
+        self.assertEqual(len(returned),1)
+        self.assertEqual(returned[0]["stable_frames"],2)
+        self.assertEqual(returned[0]["origin_lane_id"],"L0")
     def test_completion_transition_preserves_target_lane_id(self):
         c=LC3Maneuver(LC3Config(completion_stable_frames=1))
         c.update(obs("change_left"))
@@ -355,8 +359,11 @@ class LC3ConnectedSegmentCompletionTests(unittest.TestCase):
                 self.assertEqual(receipt["stable_frames"],step+1)
             else:
                 self.assertEqual(receipt["state"],"keep")
-                self.assertTrue(any(x["reason"]=="target_lane_stable_completion"
-                                    for x in receipt["transitions"]))
+                completed=[x for x in receipt["transitions"]
+                           if x["reason"]=="target_lane_stable_completion"]
+                self.assertEqual(len(completed),1)
+                self.assertEqual(completed[0]["stable_frames"],8)
+                self.assertAlmostEqual(completed[0]["elapsed_s"],0.8)
 
     def test_connected_target_outside_tolerance_does_not_complete(self):
         controller=LC3Maneuver()
