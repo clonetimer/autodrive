@@ -1,0 +1,48 @@
+import math
+import unittest
+from audit_stage_b_dynamics import summarize_frames, audit
+
+
+def frame(t, x, speed, yaw=0.0, completion=None, pedal=0.2, hazard=False):
+    value={"time":t,"ego":{"x":x,"y":0.0,"speed":speed,"yaw":yaw},
+           "route":[[0.0,0.0],[100.0,0.0]],"action":[0.0,pedal],
+           "hazard_response_pre_step":{"applied":hazard}}
+    if completion is not None:
+        value["route_completion"]=completion
+    return value
+
+
+class StageBDynamicsTests(unittest.TestCase):
+    def test_progress_speed_acceleration_and_jerk_are_measured(self):
+        rows=[frame(0.0,0.0,2.0,completion=0.0),
+              frame(0.5,1.25,3.0,completion=0.1),
+              frame(1.0,3.0,4.0,completion=0.2,hazard=True)]
+        result=summarize_frames(rows)
+        self.assertAlmostEqual(result["forward_progress_m"],3.0)
+        self.assertAlmostEqual(result["route_completion_delta"],0.2)
+        self.assertAlmostEqual(result["mean_speed_mps"],3.0)
+        self.assertAlmostEqual(result["mean_acceleration_mps2"],2.0)
+        self.assertAlmostEqual(result["rms_longitudinal_jerk_mps3"],0.0)
+        self.assertEqual(result["hazard_intervention_steps"],1)
+
+    def test_normalized_pedal_is_not_acceleration(self):
+        rows=[frame(0.0,0.0,2.0,pedal=0.9),frame(1.0,2.0,2.0,pedal=-1.0)]
+        result=summarize_frames(rows)
+        self.assertAlmostEqual(result["mean_acceleration_mps2"],0.0)
+        self.assertIsNone(result["rms_longitudinal_jerk_mps3"])
+
+    def test_missing_route_completion_is_unavailable_not_zero(self):
+        result=summarize_frames([frame(0.0,0.0,2.0),frame(1.0,2.0,2.0)])
+        self.assertIsNone(result["route_completion_delta"])
+
+    def test_non_monotonic_time_rejected(self):
+        with self.assertRaises(ValueError):
+            summarize_frames([frame(1.0,0.0,2.0),frame(1.0,1.0,2.0)])
+
+    def test_missing_nonfinite_speed_rejected(self):
+        with self.assertRaises(ValueError):
+            summarize_frames([frame(0.0,0.0,2.0),frame(1.0,1.0,float("nan"))])
+
+
+if __name__=="__main__":
+    unittest.main()
