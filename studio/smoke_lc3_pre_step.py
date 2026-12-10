@@ -23,7 +23,7 @@ SCENARIOS = (
 MAX_STEPS = 300
 
 
-def run_one(label, enabled, args, request, hazard_response=False):
+def run_one(label, enabled, args, request, hazard_response=False, hazard_config=None):
     folder = args.workspace / label
     folder.mkdir(parents=True, exist_ok=True)
     write(folder / "request.json", request)
@@ -38,6 +38,10 @@ def run_one(label, enabled, args, request, hazard_response=False):
         command.extend(["--lc3-execution", "--steering-sign", "1"])
     if hazard_response:
         command.append("--hazard-response")
+        if hazard_config is not None:
+            command.extend(["--hazard-pedal-floor",str(hazard_config["pedal_floor"]),
+                            "--hazard-pedal-rate",str(hazard_config["pedal_rate_per_s"]),
+                            "--hazard-release-s",str(hazard_config["release_s"])])
     completed = subprocess.run(command, text=True, capture_output=True)
     (folder / "worker.log").write_text(completed.stdout + "\n" + completed.stderr, encoding="utf-8")
     require(completed.returncode == 0, f"{label} worker failed; inspect {folder / 'worker.log'}")
