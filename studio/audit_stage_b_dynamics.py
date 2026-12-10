@@ -48,6 +48,66 @@ def rms(values):
     return math.sqrt(sum(v*v for v in values) / len(values)) if values else None
 
 
+def summarize_actor_association(frames):
+    """Report exact-lane actor assignment coverage without treating unknown as empty."""
+    result = {
+        "topology_unknown_frames": 0,
+        "native_inventory_unknown_frames": 0,
+        "left": {"known_lane_frames": 0, "no_adjacent_lane_frames": 0, "unknown_frames": 0,
+                 "raw_exact_lane_actor_samples": 0, "assigned_actor_samples": 0,
+                 "unmatched_raw_actor_samples": 0, "unmatched_actor_frames": 0,
+                 "observation_count_unknown_frames": 0},
+        "right": {"known_lane_frames": 0, "no_adjacent_lane_frames": 0, "unknown_frames": 0,
+                  "raw_exact_lane_actor_samples": 0, "assigned_actor_samples": 0,
+                  "unmatched_raw_actor_samples": 0, "unmatched_actor_frames": 0,
+                  "observation_count_unknown_frames": 0},
+        "interpretation": "Exact native-lane assignment coverage only. Connected predecessor/successor segments are not proven covered; unknown is not equivalent to an empty lane."
+    }
+    for frame in frames:
+        topology = frame.get("lane_topology") or {}
+        inventory = frame.get("native_traffic_diagnostic") or {}
+        raw = inventory.get("native_traffic_lanes")
+        if topology.get("status") != "available":
+            result["topology_unknown_frames"] += 1
+        if not isinstance(raw, list):
+            result["native_inventory_unknown_frames"] += 1
+        raw = raw if isinstance(raw, list) else []
+        observation = frame.get("lane_change_observation_v5") or {}
+        for side in ("left", "right"):
+            metrics = result[side]
+            lane = topology.get(side)
+            if topology.get("status") != "available" or not isinstance(inventory.get("native_traffic_lanes"), list):
+                metrics["unknown_frames"] += 1
+                continue
+            if lane is None:
+                metrics["no_adjacent_lane_frames"] += 1
+                continue
+            lane_id = lane.get("lane_id")
+            assigned = lane.get("assigned_vehicle_ids")
+            if not isinstance(lane_id, list) or not isinstance(assigned, list):
+                metrics["unknown_frames"] += 1
+                continue
+            lane_key = json.dumps(lane_id, separators=(",", ":"))
+            raw_ids = {
+                item.get("vehicle_id") for item in raw
+                if isinstance(item, dict) and item.get("vehicle_id")
+                and isinstance(item.get("lane_id"), list)
+                and json.dumps(item["lane_id"], separators=(",", ":")) == lane_key
+            }
+            assigned_ids = {str(value) for value in assigned if value}
+            unmatched = raw_ids - assigned_ids
+            metrics["known_lane_frames"] += 1
+            metrics["raw_exact_lane_actor_samples"] += len(raw_ids)
+            metrics["assigned_actor_samples"] += len(assigned_ids)
+            metrics["unmatched_raw_actor_samples"] += len(unmatched)
+            if unmatched:
+                metrics["unmatched_actor_frames"] += 1
+            side_observation = observation.get(side) or {}
+            if type(side_observation.get("observed_same_lane_actor_count")) is not int:
+                metrics["observation_count_unknown_frames"] += 1
+    return result
+
+
 def summarize_frames(frames):
     require(isinstance(frames, list) and len(frames) >= 2, "at least two recorded frames are required")
     times, speeds, lateral_velocities, steer, positions, route_completions = [], [], [], [], [], []
@@ -106,7 +166,9 @@ def summarize_frames(frames):
     intervention_duration = sum(dt for dt, applied in zip(dts, intervention_flags[:-1]) if applied)
     route_delta = (valid_completion[-1]-valid_completion[0]
                    if len(valid_completion)==len(route_completions) else None)
+    actor_association = summarize_actor_association(frames)
     return {
+        "actor_association_coverage": actor_association,
         "frames": len(frames), "duration_s": duration,
         "mean_speed_mps": sum(speeds)/len(speeds), "median_speed_mps": median_speed, "p10_speed_mps": p10,
         "min_speed_mps": min(speeds), "max_speed_mps": max(speeds),
