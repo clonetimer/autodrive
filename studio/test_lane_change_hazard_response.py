@@ -47,8 +47,10 @@ class HazardResponseTest(unittest.TestCase):
         second,_=r.update(0.4,conflict=True,rear_clear=True,dt=0.1)
         self.assertAlmostEqual(first,0.375)
         self.assertAlmostEqual(second,0.35)
+        held,_=r.update(0.4,conflict=False,rear_clear=True,dt=0.1)
+        self.assertAlmostEqual(held,0.325)
         released,_=r.update(0.4,conflict=False,rear_clear=True,dt=0.1)
-        self.assertAlmostEqual(released,0.375)
+        self.assertAlmostEqual(released,0.35)
         with self.assertRaises(ValueError):
             HazardResponse(HazardConfig(enabled=True,pedal_floor=-1.1))
 
