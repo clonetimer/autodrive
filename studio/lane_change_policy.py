@@ -27,7 +27,7 @@ def decide_lane_change(observation: dict, screening: dict | None = None) -> dict
     limits = dict(DEFAULT_SCREENING)
     if screening:
         for key, value in screening.items():
-            if key not in limits or type(value) not in (int, float) or value < 0:
+            if key not in limits or type(value) not in (int, float) or not math.isfinite(value) or value < 0:
                 raise ValueError("invalid lane-change screening threshold: " + str(key))
             limits[key] = float(value)
     current = observation.get("current_lane") or {}
