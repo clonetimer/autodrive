@@ -3,11 +3,12 @@ import unittest
 from audit_lc3_completion import audit
 
 
-def pair(events, applied=5, out=0):
+def pair(events, applied=5, out=0, applied_states=("change_left","return")):
     return {"request":{"scene":"dense_progress"},
             "baseline":{"collisions":0,"out_of_road":0},
             "lc3_enabled":{"seed":58001,"applied_lc3_steps":applied,
                            "collisions":0,"out_of_road":out,
+                           "applied_action_trace":[{"lc3_state":state} for state in applied_states],
                            "lc3_transitions":events}}
 
 
@@ -46,6 +47,16 @@ class CompletionAuditTests(unittest.TestCase):
         self.assertFalse(report["passed"])
         self.assertEqual(report["verified_8_frame_completions"],1)
         self.assertEqual(report["verified_8_frame_returns"],0)
+
+    def test_transition_without_applied_return_steering_fails(self):
+        report=audit({"pairs":[pair([event("change_left","lc2_candidate_selected"),
+                                      event("keep","target_lane_stable_completion"),
+                                      event("return","maneuver_timeout"),
+                                      event("keep","returned_to_origin_lane")],
+                                     applied_states=("change_left",))]})
+        self.assertFalse(report["passed"])
+        self.assertEqual(report["verified_8_frame_returns"],1)
+        self.assertEqual(report["applied_return_steps"],0)
 
     def test_safe_return_does_not_count_as_target_completion(self):
         report=audit({"pairs":[pair([event("change_right","lc2_candidate_selected"),
