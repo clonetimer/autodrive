@@ -26,9 +26,12 @@ class CompletionAuditTests(unittest.TestCase):
 
     def test_stable_completion_passes_when_no_safety_regression(self):
         report=audit({"pairs":[pair([event("change_left","lc2_candidate_selected"),
-                                      event("keep","target_lane_stable_completion")])]})
+                                      event("keep","target_lane_stable_completion"),
+                                      event("return","maneuver_timeout"),
+                                      event("keep","returned_to_origin_lane")])]})
         self.assertTrue(report["passed"])
         self.assertEqual(report["stable_completions"],1)
+        self.assertEqual(report["verified_8_frame_returns"],1)
 
     def test_completion_without_eight_measured_stable_frames_fails(self):
         report=audit({"pairs":[pair([event("change_left","lc2_candidate_selected"),
@@ -36,6 +39,13 @@ class CompletionAuditTests(unittest.TestCase):
         self.assertFalse(report["passed"])
         self.assertEqual(report["stable_completions"],1)
         self.assertEqual(report["verified_8_frame_completions"],0)
+
+    def test_completion_without_stable_return_fails_stage_b_gate(self):
+        report=audit({"pairs":[pair([event("change_left","lc2_candidate_selected"),
+                                      event("keep","target_lane_stable_completion")])]})
+        self.assertFalse(report["passed"])
+        self.assertEqual(report["verified_8_frame_completions"],1)
+        self.assertEqual(report["verified_8_frame_returns"],0)
 
     def test_safe_return_does_not_count_as_target_completion(self):
         report=audit({"pairs":[pair([event("change_right","lc2_candidate_selected"),
