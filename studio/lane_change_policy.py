@@ -31,10 +31,23 @@ def decide_lane_change(observation: dict, screening: dict | None = None) -> dict
                 raise ValueError("invalid lane-change screening threshold: " + str(key))
             limits[key] = float(value)
     current = observation.get("current_lane") or {}
-    if current.get("front_gap_m") is None:
+    current_front_gap=current.get("front_gap_m")
+    if current_front_gap is None:
         return {"schema": "r1_lane_change_decision_lc2_v1", "action": "keep",
                 "reason_codes": ["no_observed_slow_lead_vehicle"],
                 "candidates": {}, "screening": limits, "execution": "not_executed"}
+    current_front_speed=current.get("front_speed_mps")
+    current_front_ttc=current.get("front_ttc_s")
+    if (type(current_front_gap) not in (int,float) or not math.isfinite(current_front_gap)
+            or current_front_gap<0
+            or type(current_front_speed) not in (int,float) or not math.isfinite(current_front_speed)
+            or current_front_speed<0
+            or (current_front_ttc is not None and
+                (type(current_front_ttc) not in (int,float) or
+                 not math.isfinite(current_front_ttc) or current_front_ttc<0))):
+        return {"schema":"r1_lane_change_decision_lc2_v1","action":"keep",
+                "reason_codes":["current_lane_front_measurement_invalid"],
+                "candidates":{},"screening":limits,"execution":"not_executed"}
     candidates = {}
     eligible = []
     for side, action in (("left", "change_left"), ("right", "change_right")):
