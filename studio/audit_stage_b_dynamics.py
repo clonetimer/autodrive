@@ -1,0 +1,158 @@
+"""B5.1 physical dynamics and progress audit for paired Stage-B episodes.
+
+Metrics are derived from recorded MetaDrive frames. Normalized pedal is never
+reported as acceleration; acceleration and jerk come from measured speed.
+"""
+from __future__ import annotations
+import argparse
+import json
+import math
+from pathlib import Path
+
+
+def finite(value):
+    return type(value) in (int, float) and math.isfinite(value)
+
+
+def require(condition, message):
+    if not condition:
+        raise ValueError(message)
+
+
+def route_station(point, route):
+    """Project a world point onto a route polyline and return along-route metres."""
+    best = None
+    station = 0.0
+    for a, b in zip(route, route[1:]):
+        dx, dy = b[0] - a[0], b[1] - a[1]
+        length2 = dx * dx + dy * dy
+        length = math.sqrt(length2)
+        if length <= 1e-9:
+            continue
+        u = max(0.0, min(1.0, ((point[0]-a[0])*dx + (point[1]-a[1])*dy) / length2))
+        px, py = a[0] + u*dx, a[1] + u*dy
+        distance2 = (point[0]-px)**2 + (point[1]-py)**2
+        if best is None or distance2 < best:
+            best, station = distance2, station + u * length
+        else:
+            station += length
+    return station if best is not None else None
+
+
+def rms(values):
+    return math.sqrt(sum(v*v for v in values) / len(values)) if values else None
+
+
+def summarize_frames(frames):
+    require(isinstance(frames, list) and len(frames) >= 2, "at least two recorded frames are required")
+    times, speeds, lateral_velocities, steer, stations, route_completions = [], [], [], [], [], []
+    interventions = 0
+    for frame in frames:
+        t = frame.get("time")
+        ego = frame.get("ego") or {}
+        speed, yaw = ego.get("speed"), ego.get("yaw")
+        require(finite(t) and finite(speed) and speed >= 0 and finite(yaw),
+                "frame time/speed/yaw missing or non-finite")
+        times.append(float(t)); speeds.append(float(speed))
+        lateral_velocities.append(float(speed) * math.sin(float(yaw)))
+        action = frame.get("action")
+        if isinstance(action, list) and action and finite(action[0]):
+            steer.append(float(action[0]))
+        else:
+            steer.append(None)
+        route = frame.get("route")
+        x, y = ego.get("x"), ego.get("y")
+        if isinstance(route, list) and len(route) >= 2 and finite(x) and finite(y):
+            stations.append(route_station((float(x), float(y)), route))
+        else:
+            stations.append(None)
+        completion = frame.get("route_completion")
+        route_completions.append(float(completion) if finite(completion) else None)
+        hazard = frame.get("hazard_response_pre_step") or {}
+        interventions += int(hazard.get("applied") is True)
+    dts = [b-a for a,b in zip(times,times[1:])]
+    require(all(finite(dt) and dt > 0 for dt in dts), "frame timestamps must be strictly increasing")
+    accelerations = [(speeds[i+1]-speeds[i])/dts[i] for i in range(len(dts))]
+    jerks = [(accelerations[i+1]-accelerations[i]) /
+             ((dts[i]+dts[i+1])/2) for i in range(len(accelerations)-1)]
+    lateral_accels = [(lateral_velocities[i+1]-lateral_velocities[i])/dts[i]
+                      for i in range(len(dts))]
+    steering_rates = [(steer[i+1]-steer[i])/dts[i]
+                      for i in range(len(dts)) if steer[i] is not None and steer[i+1] is not None]
+    valid_stations = [v for v in stations if finite(v)]
+    valid_completion = [v for v in route_completions if finite(v)]
+    ordered_speeds = sorted(speeds)
+    p10 = ordered_speeds[max(0, math.ceil(0.10*len(ordered_speeds))-1)]
+    duration = times[-1]-times[0]
+    forward_progress = (valid_stations[-1]-valid_stations[0]
+                        if len(valid_stations)==len(stations) else None)
+    route_delta = (valid_completion[-1]-valid_completion[0]
+                   if len(valid_completion)==len(route_completions) else None)
+    return {
+        "frames": len(frames), "duration_s": duration,
+        "mean_speed_mps": sum(speeds)/len(speeds), "p10_speed_mps": p10,
+        "min_speed_mps": min(speeds), "max_speed_mps": max(speeds),
+        "stopped_time_fraction": sum(dt for dt,s in zip(dts,speeds[:-1]) if s < 0.5)/duration,
+        "forward_progress_m": forward_progress,
+        "route_completion_start": valid_completion[0] if len(valid_completion)==len(route_completions) else None,
+        "route_completion_end": valid_completion[-1] if len(valid_completion)==len(route_completions) else None,
+        "route_completion_delta": route_delta,
+        "mean_acceleration_mps2": sum(accelerations)/len(accelerations) if accelerations else None,
+        "max_acceleration_mps2": max(accelerations) if accelerations else None,
+        "max_deceleration_mps2": min(accelerations) if accelerations else None,
+        "mean_abs_longitudinal_jerk_mps3": sum(abs(v) for v in jerks)/len(jerks) if jerks else None,
+        "rms_longitudinal_jerk_mps3": rms(jerks),
+        "max_abs_lateral_acceleration_mps2": max((abs(v) for v in lateral_accels), default=None),
+        "max_abs_steering_rate_per_s": max((abs(v) for v in steering_rates), default=None),
+        "hazard_intervention_steps": interventions,
+        "metric_notes": [
+            "acceleration and jerk are finite differences of measured ego speed",
+            "normalized pedal is not interpreted as acceleration",
+            "lateral acceleration is estimated from speed and yaw; it is not a tire-force measurement",
+            "route progress is nearest-polyline station displacement; inspect route geometry for loops",
+            "missing route-completion or steering samples remain unavailable"
+        ]
+    }
+
+
+def audit(workspace, receipt):
+    require(receipt.get("schema") == "r1_studio_lc3_pre_step_paired_smoke_v2",
+            "unexpected paired smoke receipt schema")
+    results=[]
+    for pair in receipt.get("pairs", []):
+        scene=pair["request"]["scene"]
+        seed=pair["request"]["profile"]["seeds"][0]
+        arms={}
+        for arm, suffix in (("baseline","disabled"),("lc3_only","enabled"),("lc3_hazard","hazard")):
+            label=f"{scene}-{seed}-{suffix}"
+            path=Path(workspace)/label/"scene_record.json"
+            require(path.is_file(), f"missing scene archive: {path}")
+            data=json.loads(path.read_text(encoding="utf-8"))
+            episodes=data.get("episodes")
+            require(isinstance(episodes,list) and len(episodes)==1, f"expected one episode in {path}")
+            arms[arm]=summarize_frames(episodes[0].get("frames"))
+        results.append({"scene":scene,"seed":seed,"arms":arms})
+    require(bool(results), "paired receipt contains no scenes")
+    return {
+        "schema":"r1_studio_stage_b_dynamics_audit_v1",
+        "classification":"exploratory_dynamics_diagnostic_not_release_acceptance",
+        "scenes":results,
+        "interpretation":"Compare the enhanced LC3+hazard candidate with its same-seed baseline. Keep LC3-only as an explicit negative control; do not hide its regression or use it as the enhanced candidate.",
+        "limitations":["fixed exploratory seeds only","no generalized safety claim","route station is a geometric proxy","comfort estimates require validated simulator sampling"]
+    }
+
+
+def main():
+    p=argparse.ArgumentParser()
+    p.add_argument("--workspace",type=Path,required=True)
+    p.add_argument("--receipt",type=Path,required=True)
+    p.add_argument("--output",type=Path,required=True)
+    args=p.parse_args()
+    report=audit(args.workspace,json.loads(args.receipt.read_text(encoding="utf-8")))
+    args.output.parent.mkdir(parents=True,exist_ok=True)
+    args.output.write_text(json.dumps(report,ensure_ascii=False,indent=2,allow_nan=False)+"\n",encoding="utf-8")
+    print(json.dumps(report,ensure_ascii=False,indent=2))
+
+
+if __name__=="__main__":
+    main()
