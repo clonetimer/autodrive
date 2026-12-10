@@ -17,6 +17,8 @@ on:
       - 'studio/lane_change_controller.py'
       - 'studio/test_lane_change_controller.py'
       - 'studio/lane_change_hazard_response.py'
+      - 'studio/lane_change_policy.py'
+      - 'studio/test_lane_change_policy.py'
       - 'studio/test_lane_change_hazard_response.py'
       - 'studio/lane_change_action_adapter.py'
       - 'studio/test_lane_change_action_adapter.py'
@@ -45,6 +47,7 @@ jobs:
       - run: python -m unittest discover -s studio -p 'test_lane_change_diagnostics_identity.py' -v
       - run: python -m unittest discover -s studio -p 'test_lane_change_controller.py' -v
       - run: python -m unittest discover -s studio -p 'test_lane_change_hazard_response.py' -v
+      - run: python -m unittest discover -s studio -p 'test_lane_change_policy.py' -v
       - run: python -m unittest discover -s studio -p 'test_lc3_completion_audit.py' -v
       - run: python -m unittest discover -s studio -p 'test_stage_b_dynamics.py' -v
       - run: python -m unittest discover -s studio -p 'test_cut_in_shadow_audit.py' -v
