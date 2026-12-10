@@ -44,17 +44,22 @@ def audit(receipt):
     attempted=sum(x["attempted"] for x in results)
     completed=sum(x["stable_completions"] for x in results)
     verified_completed=sum(x["verified_8_frame_completions"] for x in results)
+    safe_returns=sum(x["safe_returns"] for x in results)
+    verified_returns=sum(x["verified_8_frame_returns"] for x in results)
     dropped=sum(x["tracking_drops"] for x in results)
     safety=any(x["safety_regression"] for x in results)
-    # Release-stage gate: at least one genuine completed maneuver, and no
-    # target tracking drops or paired safety regression. This does not claim
-    # broad left/right coverage or production safety certification.
-    passed=attempted>0 and completed>0 and verified_completed>0 and dropped==0 and not safety
+    # Stage-B maneuver gate: require a measured stable target-lane completion
+    # AND a measured stable return to the recorded origin lane, with no tracking
+    # drops or paired safety regression. Broad left/right coverage and multi-seed
+    # repeatability remain separate acceptance requirements.
+    passed=(attempted>0 and completed>0 and verified_completed>0
+            and safe_returns>0 and verified_returns>0 and dropped==0 and not safety)
     return {
         "schema":"r1_studio_lc3_stage_b_completion_audit_v1",
         "classification":"exploratory_stage_b_gate_not_release_acceptance",
         "passed":passed,"attempted":attempted,
         "stable_completions":completed,"verified_8_frame_completions":verified_completed,
+        "safe_returns":safe_returns,"verified_8_frame_returns":verified_returns,
         "tracking_drops":dropped,
         "safety_regression":safety,"scenes":results,
         "limitations":["single fixed three-scene matrix",
