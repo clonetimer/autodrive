@@ -73,6 +73,7 @@ def run(a):
             factory(config),a.output,req,
             lc3_execution_enabled=a.lc3_execution,
             steering_sign=a.steering_sign,
+            steering_blend=a.steering_blend,
             hazard_response_enabled=a.hazard_response,
             hazard_pedal_floor=a.hazard_pedal_floor,
             hazard_pedal_rate_per_s=a.hazard_pedal_rate,
@@ -118,6 +119,7 @@ def main():
     p.add_argument("--method",choices=tuple(METHODS))
     p.add_argument("--lc3-execution",action="store_true",help="explicitly enable isolated LC-3 pre-step steering for exploratory custom-run only")
     p.add_argument("--steering-sign",type=int,choices=(-1,1),help="measured MetaDrive steering sign; required with --lc3-execution")
+    p.add_argument("--steering-blend",type=float,default=0.65,help="exploratory LC-3 steering blend in (0,1]; default preserves the existing adapter setting")
     p.add_argument("--hazard-response",action="store_true",help="explicitly enable isolated exploratory online longitudinal hazard response; custom-run only")
     p.add_argument("--hazard-pedal-floor",type=float,default=-0.1,help="exploratory normalized pedal floor; requires --hazard-response")
     p.add_argument("--hazard-pedal-rate",type=float,default=0.5,help="exploratory normalized pedal slew rate per second; requires --hazard-response")
