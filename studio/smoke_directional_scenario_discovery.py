@@ -90,9 +90,11 @@ def main():
             summary=analyze_episode(scene)
             require(scene["lc3_execution"]["enabled"] is False,
                     "discovery run unexpectedly enabled LC-3")
+            marker=json.loads((folder/"scene.complete.json").read_text(encoding="utf-8"))
             rows.append({"scene":profile["scene"],"seed":seed,
                          "request":request,"summary":summary,
-                         "scene_sha256":scene.get("source_tree")})
+                         "scene_sha256":marker["scene_sha256"],
+                         "trajectory_sha256":marker["trajectory_sha256"]})
     directional={
         side:[{"scene":row["scene"],"seed":row["seed"],
                "eligible_frames":row["summary"][side+"_eligible_frames"],
