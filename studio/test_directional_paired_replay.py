@@ -1,4 +1,10 @@
+import json
 import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from types import SimpleNamespace
+from unittest.mock import patch
+import smoke_directional_paired_replay as replay
 
 from smoke_directional_paired_replay import (select_directional_leads, summarize_directional_evidence,
     extend_replay_request, DIRECTIONAL_STEERING_BLEND, DIRECTIONAL_MAX_DURATION_S)
@@ -190,6 +196,58 @@ class DirectionalPairedReplayTests(unittest.TestCase):
         self.assertEqual(trace["signed_steering_steps"],2)
         self.assertEqual(trace["model_opposes_candidate_steps"],2)
         self.assertEqual(trace["applied_opposes_candidate_steps"],1)
+
+    def test_sensitivity_is_a_separate_same_request_comparison(self):
+        from contract import custom_request
+        request=custom_request("101","dense_progress",traffic_density=.28,
+                               target_speed=10.,max_steps=420,seed_start=58007,episode_count=1)
+        source=row("dense_progress",58007,0,38)
+        baseline={"initial_ego":{"speed":.19},"first_model_action":[.0,.6],"lc3_enabled":False,
+                  "applied_lc3_steps":0,"scene_sha256":"baseline","collisions":0,"out_of_road":0}
+        def arm(blend):
+            return {**baseline,"lc3_enabled":True,"applied_hazard_response_steps":0,
+                    "scene_sha256":str(blend),"applied_action_trace":[{"lc3_state":"change_right",
+                    "steering_blend":blend,"model_action":[.2,.1],"signed_candidate_steering":-.2,
+                    "applied_action":[.2-.4*blend,.1]}]}
+        with patch.object(replay,"run_one",side_effect=[arm(.45),arm(.55)]) as simulator:
+            primary=replay.run_candidate(None,source,"right",request,baseline,.45)
+            probe=replay.run_candidate(None,source,"right",request,baseline,.55)
+        first,second=simulator.call_args_list
+        self.assertNotEqual(first.args[0],second.args[0])
+        self.assertEqual(first.args[1:],second.args[1:])
+        self.assertEqual({**first.kwargs,"steering_blend":.55},second.kwargs)
+        self.assertEqual(primary["direction_control_trace"]["applied_opposes_candidate_steps"],1)
+        self.assertEqual(probe["direction_control_trace"]["applied_opposes_candidate_steps"],0)
+        self.assertEqual(primary["provenance"],probe["provenance"])
+        self.assertEqual(primary["arm_scene_sha256"]["baseline"],probe["arm_scene_sha256"]["baseline"])
+        with patch.object(replay,"run_one",return_value=arm(.45)):
+            with self.assertRaisesRegex(ValueError,"blend"):
+                replay.run_candidate(None,source,"right",request,baseline,.55)
+        with patch.object(replay,"run_one",return_value={**arm(.55),"first_model_action":[0.,.5]}):
+            with self.assertRaisesRegex(ValueError,"initial"):
+                replay.run_candidate(None,source,"right",request,baseline,.55)
+
+    def test_probe_receipt_cannot_replace_primary_result(self):
+        baseline={"label":"baseline"}
+        primary={"candidate_label":"main","directional_round_trip_candidate":False}
+        probe={"candidate_label":"probe","directional_round_trip_candidate":True,
+               "safety_regression_vs_baseline":True}
+        request={"seed":58007}
+        lead=row("dense_progress",58007,0,38)
+        with TemporaryDirectory() as work:
+            args=SimpleNamespace(workspace=Path(work))
+            with patch.object(replay,"run_candidate",return_value=probe) as simulate, \
+                    patch.object(replay,"arm_dynamics",side_effect=lambda path,label,req: {"name":label}):
+                result=replay.run_steering_probe(args,{"right":lead},{"right":(request,baseline)},
+                                                 {"right":primary},{"model":"sha"})
+            simulate.assert_called_once_with(args,lead,"right",request,baseline,.55)
+            saved=json.loads((args.workspace/"steering_sensitivity.json").read_text(encoding="utf-8"))
+        self.assertEqual(result,saved)
+        arms=saved["directions"]["right"]
+        self.assertFalse(arms["primary"]["directional_round_trip_candidate"])
+        self.assertTrue(arms["probe"]["safety_regression_vs_baseline"])
+        self.assertEqual(arms["labels"],{"baseline":"baseline","primary":"main","probe":"probe"})
+        self.assertEqual(arms["dynamics"]["primary"],{"name":"main"})
 
     def test_collision_regression_is_reported(self):
         base={"collisions":0,"out_of_road":0}

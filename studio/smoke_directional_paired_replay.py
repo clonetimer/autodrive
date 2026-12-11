@@ -12,6 +12,8 @@ from pathlib import Path
 
 from audit_lc3_completion import matches_completed_origin
 from contract import write, require, check_source, check_models, custom_request
+from audit_stage_b_dynamics import summarize_frames
+from scene_record import SCENE_FILE
 from smoke_lc3_pre_step import run_one, experiment_provenance
 
 
@@ -38,6 +40,9 @@ PAIRED_REPLAY_MAX_STEPS = 420
 # Predeclared midpoint sensitivity arm between the 0.25 underpowered and
 # 0.65 high-authority observations. Same paired leads; not an optimized value.
 DIRECTIONAL_STEERING_BLEND = 0.45
+# Fixed-input observation in 48887519853: 85/101 right outbound actions
+# opposed the signed candidate. This separate probe cannot replace the gate arm.
+STEERING_SENSITIVITY_BLEND = 0.55
 # Extend only the outbound maneuver window after the 0.45 arm reached the
 # completion corridor at 8 s but missed heading tolerance by 0.011 rad.
 DIRECTIONAL_MAX_DURATION_S = 10.0
@@ -178,6 +183,70 @@ def summarize_directional_evidence(side, events, applied, baseline, enabled):
     }
 
 
+def run_candidate(args,row,side,request,baseline,blend):
+    require(blend in (DIRECTIONAL_STEERING_BLEND,STEERING_SENSITIVITY_BLEND),
+            "undeclared directional steering blend")
+    prefix="direction-paired" if blend==DIRECTIONAL_STEERING_BLEND else "steering-probe"
+    label=f"{prefix}-{side}-{row['scene']}-{row['seed']}-lc3-hazard"
+    enabled=run_one(label,True,args,request,hazard_response=True,steering_blend=blend,
+                    lc3_max_duration_s=DIRECTIONAL_MAX_DURATION_S,lc3_longitudinal_assist=True)
+    require(baseline["initial_ego"]==enabled["initial_ego"]
+            and baseline["first_model_action"]==enabled["first_model_action"],
+            "paired initial state mismatch: "+side)
+    require(baseline["lc3_enabled"] is False and enabled["lc3_enabled"] is True,
+            "paired execution mode mismatch: "+side)
+    require(type(enabled.get("applied_hazard_response_steps")) is int,
+            "hazard-response telemetry missing from integrated candidate: "+side)
+    require(baseline["applied_lc3_steps"]==0,
+            "frozen baseline unexpectedly applied LC-3: "+side)
+    applied=enabled.get("applied_action_trace") or []
+    require(all(step.get("steering_blend")==blend for step in applied),
+            "applied steering blend mismatch: "+side)
+    evidence=summarize_directional_evidence(side,enabled.get("lc3_transitions") or [],
+                                            applied,baseline,enabled)
+    return {
+        "scene":row["scene"],"seed":row["seed"],"provenance":experiment_provenance(request),
+        "candidate_label":label,"steering_blend":blend,
+        "arm_scene_sha256":{"baseline":baseline["scene_sha256"],"hazard_response":enabled["scene_sha256"]},
+        "discovery_eligible_frames":row["summary"][side+"_eligible_frames"],
+        **evidence,
+    }
+
+
+def arm_dynamics(workspace,label,request):
+    scene=json.loads((workspace/label/SCENE_FILE).read_text(encoding="utf-8"))
+    require(scene["request"]==request and len(scene["episodes"])==1,
+            "steering comparison requires identical single-episode requests")
+    metrics=summarize_frames(scene["episodes"][0]["frames"])
+    return {key:metrics[key] for key in (
+        "frames","route_completion_delta","stopped_time_fraction","rms_longitudinal_jerk_mps3",
+        "max_abs_lateral_acceleration_mps2","max_abs_steering_rate_per_s")}
+
+
+def run_steering_probe(args,selected,controls,executed,model_hashes):
+    report={
+        "schema":"r1_stage_b_steering_sensitivity_v1",
+        "classification":"exploratory paired sensitivity only, excluded from the integrated gate",
+        "primary_blend":DIRECTIONAL_STEERING_BLEND,"probe_blend":STEERING_SENSITIVITY_BLEND,
+        "model_hashes":model_hashes,"training":False,"reserved_access":False,
+        "directions":{},
+    }
+    for side,row in selected.items():
+        request,baseline=controls[side]
+        primary=executed[side]
+        probe=run_candidate(args,row,side,request,baseline,STEERING_SENSITIVITY_BLEND)
+        labels={"baseline":baseline["label"],"primary":primary["candidate_label"],
+                "probe":probe["candidate_label"]}
+        report["directions"][side]={
+            "primary":primary,"probe":probe,"labels":labels,
+            "dynamics":{arm:arm_dynamics(args.workspace,label,request) for arm,label in labels.items()},
+        }
+        # A separate receipt cannot satisfy the primary audit, even if the
+        # probe completes a maneuver. Preserve results before checking safety.
+        write(args.workspace/"steering_sensitivity.json",report)
+    return report
+
+
 def main():
     parser=argparse.ArgumentParser()
     parser.add_argument("--engine",type=Path,required=True)
@@ -192,36 +261,15 @@ def main():
     selected=select_directional_leads(discovery)
     require(bool(selected),"no eligible directional scenario lead found; retain discovery negatives")
     executed={}
+    controls={}
     for side,row in selected.items():
         request=extend_replay_request(row)
         scene=row["scene"]
         seed=row["seed"]
         label=f"direction-paired-{side}-{scene}-{seed}"
         baseline=run_one(label+"-baseline",False,args,request)
-        enabled=run_one(label+"-lc3-hazard",True,args,request,hazard_response=True,
-                         steering_blend=DIRECTIONAL_STEERING_BLEND,
-                         lc3_max_duration_s=DIRECTIONAL_MAX_DURATION_S,
-                         lc3_longitudinal_assist=True)
-        require(baseline["initial_ego"]==enabled["initial_ego"]
-                and baseline["first_model_action"]==enabled["first_model_action"],
-                "paired initial state mismatch: "+side)
-        require(baseline["lc3_enabled"] is False and enabled["lc3_enabled"] is True,
-                "paired execution mode mismatch: "+side)
-        require(type(enabled.get("applied_hazard_response_steps")) is int,
-                "hazard-response telemetry missing from integrated candidate: "+side)
-        require(baseline["applied_lc3_steps"]==0,
-                "frozen baseline unexpectedly applied LC-3: "+side)
-        events=enabled.get("lc3_transitions") or []
-        applied=enabled.get("applied_action_trace") or []
-        evidence=summarize_directional_evidence(side,events,applied,baseline,enabled)
-        executed[side]={
-            "scene":scene,"seed":seed,"provenance":experiment_provenance(request),
-            "arm_scene_sha256":{"baseline":baseline["scene_sha256"],"hazard_response":enabled["scene_sha256"]},
-            "evaluated_arm":"lc3_plus_hazard_response",
-            "applied_hazard_response_steps":enabled["applied_hazard_response_steps"],
-            "discovery_eligible_frames":row["summary"][side+"_eligible_frames"],
-            **evidence,
-        }
+        controls[side]=(request,baseline)
+        executed[side]=run_candidate(args,row,side,request,baseline,DIRECTIONAL_STEERING_BLEND)
     report={
         "schema":"r1_stage_b_directional_paired_replay_v1",
         "classification":"selected-seed exploratory paired replay of LC3 plus hazard response; not maneuver or release acceptance",
@@ -249,8 +297,11 @@ def main():
     }
     write(args.output,report)
     print(json.dumps(report,ensure_ascii=False,indent=2,allow_nan=False))
+    probe=run_steering_probe(args,selected,controls,executed,model_hashes)
     if any(row["safety_regression_vs_baseline"] for row in executed.values()):
         raise SystemExit("directional paired replay detected collision/off-road regression")
+    if any(row["probe"]["safety_regression_vs_baseline"] for row in probe["directions"].values()):
+        raise SystemExit("separate steering sensitivity detected collision/off-road regression")
 
 
 if __name__=="__main__":
