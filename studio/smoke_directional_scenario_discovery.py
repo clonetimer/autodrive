@@ -18,7 +18,7 @@ SCENARIOS=(
     {"scene":"ramp_merge","traffic_density":0.08,"target_speed":9.0},
     {"scene":"intersection_yield","traffic_density":0.08,"target_speed":8.5},
 )
-SEEDS=(58003,58004,58005)
+SEEDS=(58003,58004,58005,58006,58007,58008)
 MAX_STEPS=300
 
 
