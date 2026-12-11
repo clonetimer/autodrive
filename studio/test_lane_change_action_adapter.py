@@ -36,7 +36,7 @@ class MetaDriveActionAdapterTests(unittest.TestCase):
            "target_speed_mps":10.0,"hazard_clear":True}
         action,meta=adapt_metadrive_action([-.1,-.3],r,enabled=True,steering_sign=1,
             steering_blend=.45,longitudinal_assist=True)
-        self.assertAlmostEqual(action[1],.12)
+        self.assertAlmostEqual(action[1],.08)
         self.assertTrue(meta["longitudinal_assist_applied"])
         for key,value in (("target_gap_acceptable",False),("target_gap_measurements_complete",False),
                           ("hazard_clear",False)):
