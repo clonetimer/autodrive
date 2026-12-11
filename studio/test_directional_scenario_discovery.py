@@ -1,9 +1,14 @@
 import unittest
 
-from smoke_directional_scenario_discovery import analyze_episode
+from smoke_directional_scenario_discovery import analyze_episode, SEEDS, SCENARIOS
 
 
 class DirectionalDiscoveryTests(unittest.TestCase):
+    def test_directional_discovery_uses_predeclared_contiguous_seed_window(self):
+        self.assertEqual(SEEDS,(58003,58004,58005,58006,58007,58008))
+        self.assertEqual(len(SCENARIOS),3)
+        self.assertEqual(len(set(SEEDS)),len(SEEDS))
+
     def test_counts_left_and_right_candidates_without_claiming_execution(self):
         data={"episodes":[{"frames":[
             {"step":10,"lane_change_observation_v5":{
