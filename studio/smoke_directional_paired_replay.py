@@ -68,11 +68,17 @@ def main():
         completions=[event for event in events
                      if event.get("reason")=="target_lane_stable_completion"
                      and type(event.get("stable_frames")) is int
-                     and event["stable_frames"]>=8]
+                     and event["stable_frames"]>=8
+                     and event.get("origin_lane_id") is not None
+                     and event.get("target_lane_id") is not None
+                     and event.get("target_lane_id")!=event.get("origin_lane_id")]
         returns=[event for event in events
                  if event.get("reason")=="returned_to_origin_lane"
                  and type(event.get("stable_frames")) is int
-                 and event["stable_frames"]>=8]
+                 and event["stable_frames"]>=8
+                 and event.get("from")=="return"
+                 and event.get("origin_lane_id") is not None
+                 and event.get("target_lane_id")==event.get("origin_lane_id")]
         baseline_regression=(enabled["collisions"]>baseline["collisions"]
                              or enabled["out_of_road"]>baseline["out_of_road"])
         executed[side]={
@@ -82,6 +88,8 @@ def main():
             "applied_return_steps":return_steps,
             "verified_stable_completions":len(completions),
             "verified_stable_returns":len(returns),
+            "directional_round_trip_candidate":bool(change_steps>0 and return_steps>0
+                and completions and returns),
             "collisions_baseline":baseline["collisions"],
             "collisions_lc3":enabled["collisions"],
             "out_of_road_baseline":baseline["out_of_road"],
