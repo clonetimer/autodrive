@@ -23,7 +23,7 @@ SCENARIOS = (
 MAX_STEPS = 300
 
 
-def run_one(label, enabled, args, request, hazard_response=False, hazard_config=None, steering_blend=0.65, lc3_max_duration_s=8.0):
+def run_one(label, enabled, args, request, hazard_response=False, hazard_config=None, steering_blend=0.65, lc3_max_duration_s=8.0, lc3_longitudinal_assist=False):
     folder = args.workspace / label
     folder.mkdir(parents=True, exist_ok=True)
     write(folder / "request.json", request)
@@ -42,6 +42,8 @@ def run_one(label, enabled, args, request, hazard_response=False, hazard_config=
         command.extend(["--lc3-execution", "--steering-sign", "1",
                         "--steering-blend", str(steering_blend),
                         "--lc3-max-duration-s", str(lc3_max_duration_s)])
+        if lc3_longitudinal_assist:
+            command.append("--lc3-longitudinal-assist")
     if hazard_response:
         command.append("--hazard-response")
         if hazard_config is not None:
