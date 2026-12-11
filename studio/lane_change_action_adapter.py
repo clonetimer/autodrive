@@ -71,7 +71,7 @@ def adapt_metadrive_action(model_action,lc3_receipt,*,enabled=False,steering_sig
                   and type(speed) in (int,float) and math.isfinite(speed) and speed>=0
                   and type(target_speed) in (int,float) and math.isfinite(target_speed) and target_speed>0)
         if eligible and target_speed-speed>=1.0:
-            support=min(0.12,max(0.0,0.04*(target_speed-speed)))
+            support=min(0.08,max(0.0,0.04*(target_speed-speed)))
             longitudinal=max(longitudinal,support)
             assist_reason="gap_and_shadow_clear_speed_support"
         else:
