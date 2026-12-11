@@ -17,7 +17,8 @@ Continue Stage B integrated control acceptance on PR #76.
 - Completed 0.45 / 8 s run: https://github.com/clonetimer/autodrive/actions/runs/48797492929 (FAIL; artifact reviewed).
 - Completed 0.45 / 10 s run: https://github.com/clonetimer/autodrive/actions/runs/48814160167 (FAIL; artifact reviewed).
 - Initial 0.12-cap run: https://github.com/clonetimer/autodrive/actions/runs/48843403040 (still running; earlier code snapshot).
-- Current 0.08-cap / seed-58002 Stage B run: https://github.com/clonetimer/autodrive/actions/runs/48845038993 (Ubuntu/Windows contracts pass; real MetaDrive running).
+- Current evidence run (same code, docs checkpoint): https://github.com/clonetimer/autodrive/actions/runs/48845431132 (contracts and setup/scene/smoke/B5.1 pass; hazard calibration running; discovery/replay/gate pending).
+- Earlier duplicate same-code run: https://github.com/clonetimer/autodrive/actions/runs/48845038993; prefer 48845431132 for current analysis.
 - Completed low-pedal calibration: https://github.com/clonetimer/autodrive/actions/runs/48844131002 (0.08, 0.12 and other fixed probes measured).
 
 ## First actions
@@ -25,8 +26,8 @@ Continue Stage B integrated control acceptance on PR #76.
 1. Read `docs/development/CURRENT_STATUS.md`.
 2. Read `docs/development/STAGE_B_ACCEPTANCE.md`.
 3. Read the 0.25 blend result in STAGE_B_EXPERIMENT_LOG and compare it with 0.65 baseline evidence.
-4. Wait for Run 48797492929 to finish hazard calibration, left/right discovery, paired replay and integrated audit.
-5. Download the run artifact and compare yaw, lateral error, speed, target-gap aborts, stable completion and return events against 0.25/0.65.
+4. Wait for Run 48845431132 to finish hazard calibration, left/right discovery, paired replay and integrated audit.
+5. Download its artifact and compare assist-applied steps, original/final pedal, yaw, lateral error, speed, target-gap aborts, stable completion and return events against 0.25/0.45/0.65 evidence.
 6. Do not promote 0.45 as default from one selected seed; if it fails, inspect lane geometry and dynamic gap-screen inputs before changing controller gains.
 7. Update CURRENT_STATUS, STAGE_B_EXPERIMENT_LOG and this HANDOFF with the final commit/run/evidence.
 
