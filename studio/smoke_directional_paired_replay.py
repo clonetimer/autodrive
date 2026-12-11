@@ -36,13 +36,13 @@ PAIRED_REPLAY_MAX_STEPS = 420
 
 
 def extend_replay_request(row, max_steps=PAIRED_REPLAY_MAX_STEPS):
-    \"\"\"Extend only the paired replay horizon; preserve scene, seed and all other parameters.\"\"\"
-    source = row[\"request\"]
-    params = dict(source[\"parameters\"])
-    require(type(max_steps) is int and max_steps > params[\"max_steps\"] and max_steps <= 1500,
-            \"paired replay horizon must extend discovery without exceeding the request contract\")
-    params[\"max_steps\"] = max_steps
-    return custom_request(source[\"lineage\"], row[\"scene\"], **params)
+    """Extend only the paired replay horizon; preserve scene, seed and all other parameters."""
+    source = row["request"]
+    params = dict(source["parameters"])
+    require(type(max_steps) is int and max_steps > params["max_steps"] and max_steps <= 1500,
+            "paired replay horizon must extend discovery without exceeding the request contract")
+    params["max_steps"] = max_steps
+    return custom_request(source["lineage"], row["scene"], **params)
 
 
 def _control_trace_summary(applied, state):
