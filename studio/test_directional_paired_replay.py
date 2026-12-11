@@ -1,6 +1,6 @@
 import unittest
 
-from smoke_directional_paired_replay import select_directional_leads
+from smoke_directional_paired_replay import select_directional_leads, summarize_directional_evidence
 
 
 def row(scene,seed,left,right):
@@ -32,6 +32,51 @@ class DirectionalPairedReplayTests(unittest.TestCase):
         discovery={"schema":"r1_stage_b_directional_scenario_discovery_v1",
                    "runs":[row("ramp_merge",58003,0,0)]}
         self.assertEqual(select_directional_leads(discovery),{})
+
+    def test_directional_round_trip_requires_applied_actions_and_lane_identity(self):
+        events=[
+            {"reason":"target_lane_stable_completion","stable_frames":8,
+             "origin_lane_id":["A","B",0],"target_lane_id":["A","B",1]},
+            {"reason":"returned_to_origin_lane","from":"return","stable_frames":8,
+             "origin_lane_id":["A","B",0],"target_lane_id":["A","B",0]},
+        ]
+        applied=[{"lc3_state":"change_right"},{"lc3_state":"return"}]
+        base={"collisions":0,"out_of_road":0}
+        candidate={"collisions":0,"out_of_road":0}
+        result=summarize_directional_evidence("right",events,applied,base,candidate)
+        self.assertTrue(result["directional_round_trip_candidate"])
+        self.assertEqual(result["applied_direction_steps"],1)
+        self.assertEqual(result["verified_stable_returns"],1)
+
+    def test_transition_labels_without_applied_steering_do_not_pass(self):
+        events=[
+            {"reason":"target_lane_stable_completion","stable_frames":8,
+             "origin_lane_id":"L0","target_lane_id":"R0"},
+            {"reason":"returned_to_origin_lane","from":"return","stable_frames":8,
+             "origin_lane_id":"L0","target_lane_id":"L0"},
+        ]
+        base={"collisions":0,"out_of_road":0}
+        result=summarize_directional_evidence("right",events,[],base,base)
+        self.assertFalse(result["directional_round_trip_candidate"])
+
+    def test_return_to_wrong_lane_does_not_count(self):
+        events=[
+            {"reason":"target_lane_stable_completion","stable_frames":8,
+             "origin_lane_id":"L0","target_lane_id":"R0"},
+            {"reason":"returned_to_origin_lane","from":"return","stable_frames":8,
+             "origin_lane_id":"L0","target_lane_id":"L1"},
+        ]
+        applied=[{"lc3_state":"change_right"},{"lc3_state":"return"}]
+        base={"collisions":0,"out_of_road":0}
+        result=summarize_directional_evidence("right",events,applied,base,base)
+        self.assertFalse(result["directional_round_trip_candidate"])
+        self.assertEqual(result["verified_stable_returns"],0)
+
+    def test_collision_regression_is_reported(self):
+        base={"collisions":0,"out_of_road":0}
+        candidate={"collisions":1,"out_of_road":0}
+        result=summarize_directional_evidence("left",[],[],base,candidate)
+        self.assertTrue(result["safety_regression_vs_baseline"])
 
     def test_wrong_schema_and_empty_runs_rejected(self):
         with self.assertRaises(ValueError):
