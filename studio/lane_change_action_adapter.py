@@ -13,7 +13,7 @@ def adapt_metadrive_action(model_action,lc3_receipt,*,enabled=False,steering_sig
     """Return (final_action, provenance); default path is byte-for-byte model action.
 
     MetaDrive continuous action is represented here as [steering, longitudinal].
-    This adapter only replaces steering for an explicitly enabled, finite LC-3
+    This adapter blends steering for an explicitly enabled, finite LC-3
     candidate. It preserves the model's longitudinal command unchanged.
     """
     if type(steering_blend) not in (int,float) or not math.isfinite(steering_blend) or not 0.0<steering_blend<=1.0:
