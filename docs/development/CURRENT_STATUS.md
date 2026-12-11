@@ -4,7 +4,7 @@
 **Current stage:** B — integrated control acceptance  
 **Current PR:** #76, Draft  
 **Current branch:** `feat/studio-r1.5-stage-b-dynamics`  
-**Code-under-test SHA:** `81bd6b8e72dffc121d033094abde0890be104605`  
+**Code-under-test SHA:** `81bd6b8e72dffc121d033094abde0890be104605` (implementation; later commits are documentation/CI only)  
 **Latest implementation checkpoint:** `81bd6b8e72dffc121d033094abde0890be104605`
 
 ## Source-of-truth pointers
