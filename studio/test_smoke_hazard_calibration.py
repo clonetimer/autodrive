@@ -19,6 +19,7 @@ class HazardCalibrationScreenTests(unittest.TestCase):
 
     def test_collision_free_candidate_can_pass_safety_but_fail_comfort(self):
         result=classify_candidate({
+            "hazard_applied_steps":5,
             "collision_delta_vs_frozen_baseline":0,
             "out_of_road_delta_vs_frozen_baseline":0,
             "stopped_time_fraction_delta_vs_frozen_baseline":0.08,
@@ -31,6 +32,7 @@ class HazardCalibrationScreenTests(unittest.TestCase):
 
     def test_candidate_without_degradation_passes_both_exploratory_screens(self):
         result=classify_candidate({
+            "hazard_applied_steps":5,
             "collision_delta_vs_frozen_baseline":0,
             "out_of_road_delta_vs_frozen_baseline":0,
             "stopped_time_fraction_delta_vs_frozen_baseline":0,
@@ -42,6 +44,7 @@ class HazardCalibrationScreenTests(unittest.TestCase):
 
     def test_missing_comfort_metric_is_not_silently_accepted(self):
         result=classify_candidate({
+            "hazard_applied_steps":5,
             "collision_delta_vs_frozen_baseline":0,
             "out_of_road_delta_vs_frozen_baseline":0,
             "stopped_time_fraction_delta_vs_frozen_baseline":0,
