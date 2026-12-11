@@ -319,6 +319,30 @@ class LC3IdleDecisionHandoffTests(unittest.TestCase):
         self.assertEqual(key,"right")
         self.assertEqual(selected["action"],"change_right")
 
+    def test_pending_return_selects_recorded_origin_lane_for_tracking(self):
+        decision={"schema":"r1_lane_change_decision_lc2_v1","action":"return_to_origin",
+                  "target_lane_id":["road","section",0]}
+        tracking={"current":{"lane_id":["road","section",1]},
+                  "left":{"lane_id":["road","section",0]},
+                  "right":{"lane_id":["road","section",2]}}
+        key,selected=select_lc3_tracking_reference(
+            "keep",None,["road","section",0],["road","section",1],
+            tracking,lc2_decision=decision)
+        self.assertEqual(key,"left")
+        self.assertEqual(selected["action"],"change_left")
+        self.assertEqual(selected["selected_lane_id"],["road","section",0])
+
+    def test_pending_return_without_origin_lane_reference_fails_closed(self):
+        decision={"schema":"r1_lane_change_decision_lc2_v1","action":"return_to_origin",
+                  "target_lane_id":["road","section",0]}
+        key,selected=select_lc3_tracking_reference(
+            "keep",None,["road","section",0],["road","section",1],
+            {"current":{"lane_id":["road","section",1]},
+             "right":{"lane_id":["road","section",2]}},
+            lc2_decision=decision)
+        self.assertIsNone(key)
+        self.assertEqual(selected["action"],"keep")
+
     def test_idle_keep_does_not_start_maneuver(self):
         decision={"schema":"r1_lane_change_decision_lc2_v1","action":"keep"}
         key,selected=select_lc3_tracking_reference("keep",None,None,["road","section",1],
