@@ -1,6 +1,7 @@
 import unittest
 
-from smoke_directional_paired_replay import select_directional_leads, summarize_directional_evidence, extend_replay_request
+from smoke_directional_paired_replay import (select_directional_leads, summarize_directional_evidence,
+    extend_replay_request, DIRECTIONAL_STEERING_BLEND)
 
 
 def row(scene,seed,left,right):
@@ -32,6 +33,11 @@ class DirectionalPairedReplayTests(unittest.TestCase):
         self.assertEqual(selected["left"]["scene"],"dense_progress")
         self.assertEqual(selected["left"]["seed"],58003)
         self.assertNotIn("right",selected)
+
+    def test_directional_sensitivity_blend_is_predeclared_and_bounded(self):
+        self.assertEqual(DIRECTIONAL_STEERING_BLEND,0.25)
+        self.assertGreater(DIRECTIONAL_STEERING_BLEND,0.0)
+        self.assertLessEqual(DIRECTIONAL_STEERING_BLEND,1.0)
 
     def test_paired_replay_extends_horizon_without_changing_seed_or_scene(self):
         from contract import custom_request
