@@ -3,6 +3,8 @@ on:
   push:
     branches:
       - 'feat/studio-r1.5-stage-b-dynamics'
+    paths-ignore:
+      - 'docs/development/**'
   pull_request:
     paths:
       - 'studio/scene_record.py'
