@@ -4,8 +4,8 @@
 **Current stage:** B — integrated control acceptance  
 **Current PR:** #76, Draft  
 **Current branch:** `feat/studio-r1.5-stage-b-dynamics`  
-**Code-under-test SHA:** `b2795147d4f73e825375f3d8cccf95dfd1534833`  
-**Latest implementation checkpoint:** `b2795147d4f73e825375f3d8cccf95dfd1534833`
+**Code-under-test SHA:** `e3e5676380a32401db669b64739b6082f348a735`  
+**Latest implementation checkpoint:** `e3e5676380a32401db669b64739b6082f348a735`
 
 ## Source-of-truth pointers
 
@@ -18,7 +18,8 @@
 - 0.45 midpoint sensitivity implementation: commit `05e573af5679dc36ced6e51798bef99860aa0e04`.
 - Completed 0.45 experiment: [Run 48797492929](https://github.com/clonetimer/autodrive/actions/runs/48797492929), integrated gate FAIL; artifact reviewed.
 - Completed 0.45 / 10 s outbound-window experiment: [Run 48814160167](https://github.com/clonetimer/autodrive/actions/runs/48814160167), integrated gate FAIL; artifact reviewed.
-- New opt-in gap-gated longitudinal progress assist: [Run 48843403040](https://github.com/clonetimer/autodrive/actions/runs/48843403040), Ubuntu/Windows contracts PASS; real MetaDrive run in progress on code SHA `b2795147d4f73e825375f3d8cccf95dfd1534833`.
+- Initial opt-in gap-gated assist run: [Run 48843403040](https://github.com/clonetimer/autodrive/actions/runs/48843403040), real MetaDrive still running on initial 0.12 cap.
+- Conservative 0.08 cap and expanded low-pedal calibration committed at `e3e5676380a32401db669b64739b6082f348a735`; Ubuntu/Windows contracts pass. Current real MetaDrive workflow: [Run 48844131691](https://github.com/clonetimer/autodrive/actions/runs/48844131691), queued after contracts; dedicated calibration workflow [Run 48844131002](https://github.com/clonetimer/autodrive/actions/runs/48844131002) is running.
 
 ## Latest CI disposition
 
@@ -70,9 +71,9 @@ Per-frame scene records show the frozen model's longitudinal action becomes stro
 
 ### Controlled longitudinal-support experiment
 
-Added opt-in `--lc3-longitudinal-assist`, disabled by default and restricted to isolated custom runs with both LC-3 execution and hazard-response monitoring. It applies a bounded positive pedal floor (max 0.12) only when: an active maneuver targets a lane different from the occupied lane; target-lane gap measurements are complete and accepted; measured speed is at least 1 m/s below target; and the previous-frame cut-in shadow explicitly reports no conflict with rear clearance. Missing/unsafe evidence leaves the original model pedal unchanged. Hazard response executes after this support and retains braking priority. Per-frame provenance records original/final pedal and assist reason.
+Added opt-in `--lc3-longitudinal-assist`, disabled by default and restricted to isolated custom runs with both LC-3 execution and hazard-response monitoring. It applies a bounded positive pedal floor (max 0.08) only when: an active maneuver targets a lane different from the occupied lane; target-lane gap measurements are complete and accepted; measured speed is at least 1 m/s below target; and the previous-frame cut-in shadow explicitly reports no conflict with rear clearance. Missing/unsafe evidence leaves the original model pedal unchanged. Hazard response executes after this support and retains braking priority. Per-frame provenance records original/final pedal and assist reason.
 
-Current real MetaDrive run 48843403040 is running on code SHA `b2795147d4f73e825375f3d8cccf95dfd1534833`. Ubuntu and Windows contract suites passed. This is an exploratory candidate, not a safety-approved controller or a default behavior change.
+An initial 0.12-cap run (48843403040) is still executing on its earlier code snapshot. To reduce uncalibrated throttle authority, the current implementation caps assist at 0.08 and expands the pinned MetaDrive longitudinal calibration probes to include 0.08 and 0.12. Ubuntu/Windows contract suites pass on the updated code. Real Stage B run 48844131691 is queued; calibration run 48844131002 is in progress. This remains an exploratory candidate, not a safety-approved controller or a default behavior change.
 
 Run 48757045631 artifacts show a strong steering-authority/yaw-coupling hypothesis: with blend 0.65, the right candidate's first applied step saturated at -0.35 (final steering about -0.233), yaw reached about -0.326 rad and lateral acceleration about -2.16 m/s²; speed collapsed toward 0.1 m/s while the paired baseline remained moving. The left return also applied steering but lateral error barely changed before timeout. These observations do not yet prove causality.
 
