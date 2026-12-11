@@ -54,6 +54,27 @@ class DirectionalPairedReplayTests(unittest.TestCase):
         self.assertEqual(result["applied_direction_steps"],1)
         self.assertEqual(result["verified_stable_returns"],1)
 
+    def test_control_trace_exposes_yaw_speed_and_lateral_progress(self):
+        events=[attempt("right","L0","R0")]
+        applied=[
+            {"lc3_state":"change_right","steering_blend":.65,
+             "applied_action":[-.2,.3],"ego":{"yaw":-.1,"speed":6.0},
+             "tracking_errors":{"lateral_error_m":-3.0},"lane_offset_m":.5},
+            {"lc3_state":"change_right","steering_blend":.65,
+             "applied_action":[-.1,.4],"ego":{"yaw":-.2,"speed":4.0},
+             "tracking_errors":{"lateral_error_m":-2.0},"lane_offset_m":1.5},
+            {"lc3_state":"return","steering_blend":.65,
+             "applied_action":[.1,.4],"ego":{"yaw":.05,"speed":5.0},
+             "tracking_errors":{"lateral_error_m":.2},"lane_offset_m":.1},
+        ]
+        base={"collisions":0,"out_of_road":0}
+        result=summarize_directional_evidence("right",events,applied,base,base)
+        self.assertEqual(result["direction_control_trace"]["frames"],2)
+        self.assertAlmostEqual(result["direction_control_trace"]["max_abs_yaw_rad"],.2)
+        self.assertAlmostEqual(result["direction_control_trace"]["min_speed_mps"],4.0)
+        self.assertAlmostEqual(result["direction_control_trace"]["lateral_error_end_m"],-2.0)
+        self.assertEqual(result["return_control_trace"]["frames"],1)
+
     def test_transition_labels_without_applied_steering_do_not_pass(self):
         events=[
             attempt("right","L0","R0"),
