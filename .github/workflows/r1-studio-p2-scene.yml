@@ -11,6 +11,8 @@ on:
       - 'studio/smoke_hazard_calibration.py'
       - 'studio/smoke_directional_scenario_discovery.py'
       - 'studio/test_directional_scenario_discovery.py'
+      - 'studio/smoke_directional_paired_replay.py'
+      - 'studio/test_directional_paired_replay.py'
       - 'studio/audit_lc3_completion.py'
       - 'studio/test_lc3_completion_audit.py'
       - 'studio/audit_stage_b_dynamics.py'
@@ -51,6 +53,7 @@ jobs:
       - run: python -m unittest discover -s studio -p 'test_lane_change_hazard_response.py' -v
       - run: python -m unittest discover -s studio -p 'test_lane_change_policy.py' -v
       - run: python -m unittest discover -s studio -p 'test_directional_scenario_discovery.py' -v
+      - run: python -m unittest discover -s studio -p 'test_directional_paired_replay.py' -v
       - run: python -m unittest discover -s studio -p 'test_lc3_completion_audit.py' -v
       - run: python -m unittest discover -s studio -p 'test_stage_b_dynamics.py' -v
       - run: python -m unittest discover -s studio -p 'test_cut_in_shadow_audit.py' -v
@@ -60,7 +63,7 @@ jobs:
     needs: contract
     if: github.head_ref == 'feat/r1-studio-p2-scene' || github.head_ref == 'feat/studio-config-lane-change' || github.head_ref == 'integration/studio-r1.4-mainline' || github.head_ref == 'feat/studio-r1.5-lc3-execution' || github.head_ref == 'feat/studio-r1.5-stage-b-dynamics'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     env:
       OMP_NUM_THREADS: '1'
       MKL_NUM_THREADS: '1'
@@ -135,6 +138,9 @@ jobs:
       - name: Stage B predeclared left-right scenario discovery
         run: |
           python studio/smoke_directional_scenario_discovery.py --engine frozen_engine --models studio/models --workspace studio_runs/directional-discovery --output studio/R1_5_DIRECTIONAL_SCENARIO_DISCOVERY.json
+      - name: Stage B paired replay of discovered left-right candidates
+        run: |
+          python studio/smoke_directional_paired_replay.py --engine frozen_engine --models studio/models --workspace studio_runs/directional-paired --discovery studio/R1_5_DIRECTIONAL_SCENARIO_DISCOVERY.json --output studio/R1_5_DIRECTIONAL_PAIRED_REPLAY.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -148,6 +154,8 @@ jobs:
             studio/R1_5_STAGE_B_DYNAMICS_AUDIT.json
             studio/R1_5_HAZARD_CALIBRATION_PILOT.json
             studio/R1_5_DIRECTIONAL_SCENARIO_DISCOVERY.json
+            studio/R1_5_DIRECTIONAL_PAIRED_REPLAY.json
+            studio_runs/directional-paired/
             studio_runs/directional-discovery/
             studio_runs/hazard-calibration/
           retention-days: 90
