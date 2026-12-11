@@ -561,9 +561,12 @@ class SceneRecorder:
         tracking_records=frame.get("lane_tracking_errors") or {}
         current_native_lane=(tactical.get("ego") or {}).get("lane_id")
         frame["lc3_target_continuation"]={
-            "applied":self.lc3.follow_connected_lane(current_native_lane),
+            "applied":self.lc3.follow_connected_lane_topology(current_native_lane,tactical),
             "current_native_lane_id":current_native_lane,
+            "active_origin_lane_id":self.lc3.origin_lane_id,
             "active_target_lane_id":self.lc3.target_lane_id,
+            "last_completed_origin_lane_id":self.lc3.last_completed_origin_lane_id,
+            "last_completed_target_lane_id":self.lc3.last_completed_target_lane_id,
         }
         return_decision={"action":"keep","target_lane_id":self.lc3.last_completed_origin_lane_id,
                          "side":None,"reason_codes":["no_completed_pass_return_pending"],
