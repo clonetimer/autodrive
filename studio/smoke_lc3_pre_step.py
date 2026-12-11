@@ -115,6 +115,7 @@ def run_one(label, enabled, args, request, hazard_response=False, hazard_config=
             applied_trace.append({
                 "step":frame.get("step"),"time":frame.get("time"),
                 "model_action":frame.get("model_action"),"applied_action":frame.get("action"),
+                "steering_blend":provenance.get("steering_blend"),"candidate_steering":provenance.get("candidate_steering"),
                 "lc3_state":provenance.get("receipt_state"),
                 "origin_lane_id":provenance.get("receipt_origin_lane_id"),
                 "target_lane_id":provenance.get("receipt_target_lane_id"),
