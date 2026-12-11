@@ -33,6 +33,9 @@ def select_directional_leads(discovery):
 
 
 PAIRED_REPLAY_MAX_STEPS = 420
+# Predeclared sensitivity arm: lower steering authority to test whether the
+# previous 0.65 blend caused yaw overshoot and downstream longitudinal braking.
+DIRECTIONAL_STEERING_BLEND = 0.25
 
 
 def extend_replay_request(row, max_steps=PAIRED_REPLAY_MAX_STEPS):
@@ -161,7 +164,8 @@ def main():
         seed=row["seed"]
         label=f"direction-paired-{side}-{scene}-{seed}"
         baseline=run_one(label+"-baseline",False,args,request)
-        enabled=run_one(label+"-lc3-hazard",True,args,request,hazard_response=True)
+        enabled=run_one(label+"-lc3-hazard",True,args,request,hazard_response=True,
+                         steering_blend=DIRECTIONAL_STEERING_BLEND)
         require(baseline["initial_ego"]==enabled["initial_ego"],
                 "paired initial state mismatch: "+side)
         require(baseline["lc3_enabled"] is False and enabled["lc3_enabled"] is True,
@@ -186,6 +190,7 @@ def main():
         "classification":"selected-seed exploratory paired replay of LC3 plus hazard response; not maneuver or release acceptance",
         "selection_rule":"maximum predeclared LC-2 eligible-frame count per direction; tie-break by scene then seed",
         "paired_replay_max_steps":PAIRED_REPLAY_MAX_STEPS,
+        "directional_steering_blend":DIRECTIONAL_STEERING_BLEND,
         "horizon_policy":"paired replay extends the discovered seed to allow a complete maneuver/return window; baseline and candidate use identical request; no acceptance threshold is relaxed",
         "model_hashes":model_hashes,
         "selected_leads":{side:{"scene":row["scene"],"seed":row["seed"],
@@ -197,6 +202,7 @@ def main():
             "discovery uses its fixed 300-step horizon; paired replay extends to 420 steps solely to avoid truncating post-completion return evidence",
             "LC-2 eligibility at discovery time is not proof of safety",
             "LC-3 plus hazard response does not force the requested direction; zero applied steps is a valid negative result",
+            "directional replay uses a predeclared 0.25 steering-blend sensitivity arm; compare with prior 0.65 evidence, do not interpret one seed as a tuned optimum",
             "transition labels must be cross-checked against applied-action traces and lane identities",
             "collision/off-road non-regression is necessary but not sufficient for safety"
         ],
