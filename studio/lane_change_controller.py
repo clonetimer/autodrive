@@ -45,6 +45,8 @@ class LC3Maneuver:
         self.origin_lane_id=None
         self.last_completed_origin_lane_id=None
         self.last_completed_target_lane_id=None
+        self._lane_a_successor_ids=[]
+        self._lane_b_successor_ids=[]
         self.return_available=False
         self.reason="initial_keep"
         self.transitions=[]
@@ -57,6 +59,7 @@ class LC3Maneuver:
         self.state="keep";self.elapsed_s=0.;self.stable_frames=0
         self.target_lane_id=None;self.origin_lane_id=lane_id
         self.last_completed_origin_lane_id=None;self.last_completed_target_lane_id=None
+        self._clear_lane_continuity()
         self.return_available=False
         self.reason="reset";self.transitions=[]
 
@@ -105,6 +108,97 @@ class LC3Maneuver:
         self.reason="connected_target_lane_segment_continuation"
         return True
 
+    @staticmethod
+    def _successors_for_lane(observation,lane_id):
+        """Return explicitly reported native successor IDs; None means lane not observed."""
+        if lane_id is None or not isinstance(observation,dict):
+            return None
+        current=observation.get("current_lane") or {}
+        if current.get("lane_id")==lane_id:
+            value=current.get("connected_next_lane_ids")
+            return [list(item) for item in value if isinstance(item,(list,tuple))] if isinstance(value,list) else []
+        for side in ("left","right"):
+            item=observation.get(side) or {}
+            if item.get("lane_id")==lane_id:
+                value=item.get("connected_next_lane_ids")
+                return [list(entry) for entry in value if isinstance(entry,(list,tuple))] if isinstance(value,list) else []
+        return None
+
+    def _clear_lane_continuity(self):
+        self._lane_a_successor_ids=[]
+        self._lane_b_successor_ids=[]
+
+    def follow_connected_lane_topology(self,current_lane_id,observation):
+        """Remap both maneuver lanes only through observed native successor links.
+
+        Lane A is the recorded origin/return lane; lane B is the lane occupied
+        after the outbound change. The current ego lane may be either A or B.
+        A segment transition is accepted only when the other lane's exact
+        connected successor is present as a current adjacent reference lane.
+        """
+        if self.state in ("change_left","change_right"):
+            lane_a=self.origin_lane_id
+            lane_b=self.target_lane_id
+            mode="outbound"
+        elif self.state=="keep" and self.return_available:
+            lane_a=self.last_completed_origin_lane_id
+            lane_b=self.last_completed_target_lane_id
+            mode="pending_return"
+        elif self.state=="return":
+            lane_a=self.origin_lane_id
+            lane_b=self.last_completed_target_lane_id
+            mode="returning"
+        else:
+            return False
+        if lane_a is None or lane_b is None or current_lane_id is None:
+            return False
+
+        observed_a=self._successors_for_lane(observation,lane_a)
+        observed_b=self._successors_for_lane(observation,lane_b)
+        if observed_a is not None:
+            self._lane_a_successor_ids=observed_a
+        if observed_b is not None:
+            self._lane_b_successor_ids=observed_b
+
+        adjacent_ids=[]
+        for side in ("left","right"):
+            lane_id=(observation.get(side) or {}).get("lane_id")
+            if lane_id is not None:
+                adjacent_ids.append(lane_id)
+
+        next_a=None
+        next_b=None
+        if current_lane_id in self._lane_a_successor_ids and current_lane_id not in self._lane_b_successor_ids:
+            matches=[lane_id for lane_id in self._lane_b_successor_ids if lane_id in adjacent_ids]
+            if len(matches)==1:
+                next_a=current_lane_id
+                next_b=matches[0]
+        elif current_lane_id in self._lane_b_successor_ids and current_lane_id not in self._lane_a_successor_ids:
+            matches=[lane_id for lane_id in self._lane_a_successor_ids if lane_id in adjacent_ids]
+            if len(matches)==1:
+                next_a=matches[0]
+                next_b=current_lane_id
+        if next_a is None or next_b is None:
+            return False
+
+        if mode=="outbound":
+            self.origin_lane_id=next_a
+            self.target_lane_id=next_b
+        elif mode=="pending_return":
+            self.last_completed_origin_lane_id=next_a
+            self.last_completed_target_lane_id=next_b
+            self.origin_lane_id=next_a
+        else:
+            self.origin_lane_id=next_a
+            self.target_lane_id=next_a
+            self.last_completed_origin_lane_id=next_a
+            self.last_completed_target_lane_id=next_b
+
+        self._lane_a_successor_ids=self._successors_for_lane(observation,next_a) or []
+        self._lane_b_successor_ids=self._successors_for_lane(observation,next_b) or []
+        self.reason="connected_lane_pair_segment_continuation"
+        return True
+
     def update(self,observation,dt=0.1):
         if not isinstance(observation,dict) or observation.get("schema")!="r1_lane_change_observation_v5":
             raise ValueError("expected r1_lane_change_observation_v5")
@@ -120,6 +214,7 @@ class LC3Maneuver:
             if self.state!="keep":
                 was_return=self.state=="return"
                 self._transition("keep","observation_unavailable")
+                self._clear_lane_continuity()
                 if was_return:
                     self.origin_lane_id=current_id
                     self.return_available=False
@@ -159,11 +254,13 @@ class LC3Maneuver:
                     self.origin_lane_id=current_id
                     self.last_completed_origin_lane_id=None
                     self.last_completed_target_lane_id=None
+                    self._clear_lane_continuity()
                     self._transition(action,"lc2_candidate_selected",candidate.get("lane_id"))
         else:
             target=observation.get("target_lane") or {}
             if self.state=="return" and target.get("lane_id")!=self.origin_lane_id:
                 self._transition("keep","origin_lane_tracking_unavailable")
+                self._clear_lane_continuity()
                 self.origin_lane_id=current_id
                 self.return_available=False
                 self.last_completed_origin_lane_id=None
@@ -171,6 +268,7 @@ class LC3Maneuver:
             elif target.get("availability")!="candidate" or target.get("route_compatible") is not True:
                 was_return=self.state=="return"
                 self._transition("keep","target_lane_no_longer_available")
+                self._clear_lane_continuity()
                 if was_return:
                     self.origin_lane_id=current_id
                     self.return_available=False
@@ -179,6 +277,7 @@ class LC3Maneuver:
             elif target.get("gap_acceptable") is not True:
                 was_return=self.state=="return"
                 self._transition("keep","target_gap_screen_failed")
+                self._clear_lane_continuity()
                 if was_return:
                     self.origin_lane_id=current_id
                     self.return_available=False
@@ -188,6 +287,7 @@ class LC3Maneuver:
                 self._transition("return","maneuver_timeout")
             elif self.state=="return" and self.elapsed_s>self.config.return_max_duration_s:
                 self._transition("keep","return_timeout")
+                self._clear_lane_continuity()
                 self.origin_lane_id=current_id
                 self.return_available=False
                 self.last_completed_origin_lane_id=None
@@ -200,6 +300,7 @@ class LC3Maneuver:
                 else:self.stable_frames=0
                 if self.stable_frames>=self.config.completion_stable_frames:
                     self._transition("keep","returned_to_origin_lane")
+                    self._clear_lane_continuity()
                     self.origin_lane_id=current_id
                     self.return_available=False
                     self.last_completed_origin_lane_id=None
