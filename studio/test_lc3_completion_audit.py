@@ -32,7 +32,64 @@ def event(to, reason, stable_frames=8, target_lane_id=None, origin_lane_id="L0")
             "origin_lane_id":origin_lane_id,"target_lane_id":target_lane_id}
 
 
+def directional_row(side,**overrides):
+    result={
+        "scene":"dense_progress","seed":58005 if side=="left" else 58006,
+        "applied_direction_steps":20,"applied_return_steps":12,
+        "verified_stable_completions":1,"verified_stable_returns":1,
+        "directional_round_trip_candidate":True,
+        "safety_regression_vs_baseline":False,"transitions":[],
+    }
+    result.update(overrides)
+    return result
+
+
 class CompletionAuditTests(unittest.TestCase):
+    def test_integrated_gate_requires_safe_left_and_right_round_trips(self):
+        receipt={"pairs":[pair([])]}
+        replay={"schema":"r1_stage_b_directional_paired_replay_v1",
+                "directional_results":{
+                    "left":directional_row("left"),
+                    "right":directional_row("right")}}
+        report=audit(receipt,replay)
+        self.assertTrue(report["pre_step_safety_passed"])
+        self.assertTrue(report["directional_coverage"]["left"]["passed"])
+        self.assertTrue(report["directional_coverage"]["right"]["passed"])
+        self.assertTrue(report["passed"])
+        self.assertEqual(report["classification"],"integrated_stage_b_gate_not_release_acceptance")
+
+    def test_integrated_gate_fails_when_right_direction_was_not_replayed(self):
+        receipt={"pairs":[pair([])]}
+        replay={"schema":"r1_stage_b_directional_paired_replay_v1",
+                "directional_results":{"left":directional_row("left")}}
+        report=audit(receipt,replay)
+        self.assertFalse(report["passed"])
+        self.assertTrue(report["directional_coverage"]["left"]["passed"])
+        self.assertFalse(report["directional_coverage"]["right"]["passed"])
+
+    def test_integrated_gate_fails_on_tracking_drop_even_with_round_trip_labels(self):
+        receipt={"pairs":[pair([])]}
+        transitions=[{"reason":"origin_lane_tracking_unavailable"}]
+        replay={"schema":"r1_stage_b_directional_paired_replay_v1",
+                "directional_results":{
+                    "left":directional_row("left",transitions=transitions),
+                    "right":directional_row("right")}}
+        report=audit(receipt,replay)
+        self.assertFalse(report["passed"])
+        self.assertEqual(report["directional_coverage"]["left"]["tracking_drops"],1)
+
+    def test_integrated_gate_uses_enhanced_arm_for_safety_not_negative_control(self):
+        safe_pair=pair([],lc3_collisions=1,hazard_collisions=0)
+        receipt={"pairs":[safe_pair]}
+        replay={"schema":"r1_stage_b_directional_paired_replay_v1",
+                "directional_results":{
+                    "left":directional_row("left"),
+                    "right":directional_row("right")}}
+        report=audit(receipt,replay)
+        self.assertTrue(report["passed"])
+        self.assertTrue(report["negative_control_safety_regression"])
+        self.assertFalse(report["safety_regression"])
+
     def test_lane_entry_without_stable_completion_fails(self):
         report=audit({"pairs":[pair([event("change_left","lc2_candidate_selected"),
                                       event("keep","target_lane_no_longer_available")])]})
