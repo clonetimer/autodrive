@@ -71,6 +71,8 @@ def summarize_directional_evidence(side, events, applied, baseline, enabled):
     regression=(enabled["collisions"]>baseline["collisions"]
                 or enabled["out_of_road"]>baseline["out_of_road"])
     return {
+        "evaluated_arm":"lc3_plus_hazard_response",
+        "applied_hazard_response_steps":enabled.get("applied_hazard_response_steps"),
         "applied_direction_steps":change_steps,
         "applied_return_steps":return_steps,
         "verified_stable_completions":len(directional_completions),
@@ -113,7 +115,7 @@ def main():
                 "paired initial state mismatch: "+side)
         require(baseline["lc3_enabled"] is False and enabled["lc3_enabled"] is True,
                 "paired execution mode mismatch: "+side)
-        require(enabled["applied_hazard_response_steps"]>=0,
+        require(type(enabled.get("applied_hazard_response_steps")) is int,
                 "hazard-response telemetry missing from integrated candidate: "+side)
         require(baseline["applied_lc3_steps"]==0,
                 "frozen baseline unexpectedly applied LC-3: "+side)
