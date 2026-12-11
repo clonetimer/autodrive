@@ -9,13 +9,15 @@ import math
 SCHEMA="r1_studio_lc3_action_adapter_v1"
 ACTIVE={"change_left","change_right","return"}
 
-def adapt_metadrive_action(model_action,lc3_receipt,*,enabled=False,steering_sign=None):
+def adapt_metadrive_action(model_action,lc3_receipt,*,enabled=False,steering_sign=None,steering_blend=0.65):
     """Return (final_action, provenance); default path is byte-for-byte model action.
 
     MetaDrive continuous action is represented here as [steering, longitudinal].
     This adapter only replaces steering for an explicitly enabled, finite LC-3
     candidate. It preserves the model's longitudinal command unchanged.
     """
+    if type(steering_blend) not in (int,float) or not math.isfinite(steering_blend) or not 0.0<steering_blend<=1.0:
+        raise ValueError("steering_blend must be finite and in (0,1]")
     if not isinstance(model_action,(list,tuple)) or len(model_action)!=2:
         raise ValueError("MetaDrive action must be a two-element [steering, longitudinal] vector")
     base=[float(model_action[0]),float(model_action[1])]
@@ -26,6 +28,7 @@ def adapt_metadrive_action(model_action,lc3_receipt,*,enabled=False,steering_sig
     provenance={"schema":SCHEMA,"enabled":bool(enabled),"applied":False,
                 "reason":"lc3_disabled","model_action":base,
                 "final_action":base.copy(),"steering_sign":steering_sign,
+                "steering_blend":float(steering_blend),
                 "longitudinal_source":"original_model_action"}
     if not enabled:
         return base,provenance
@@ -46,10 +49,17 @@ def adapt_metadrive_action(model_action,lc3_receipt,*,enabled=False,steering_sig
     if type(candidate) not in (int,float) or not math.isfinite(candidate) or abs(candidate)>0.35:
         provenance["reason"]="lc3_candidate_invalid"
         return base,provenance
-    steering=max(-1.0,min(1.0,float(candidate)*steering_sign))
+    signed_candidate=float(candidate)*steering_sign
+    blended=base[0]+float(steering_blend)*(signed_candidate-base[0])
+    # Blend the offline candidate with the model steering instead of abruptly
+    # replacing it. The prior full override drove yaw to ~0.30 rad in the
+    # right-lane replay and caused the unchanged longitudinal head to brake.
+    steering=max(-0.35,min(0.35,blended))
     final=[steering,base[1]]
     provenance.update(applied=True,reason="lc3_candidate_applied",
                       candidate_steering=float(candidate),
+                      signed_candidate_steering=signed_candidate,
+                      model_steering=base[0],
                       receipt_state=state,
                       receipt_target_lane_id=lc3_receipt.get("target_lane_id"),
                       receipt_origin_lane_id=lc3_receipt.get("origin_lane_id"),
@@ -64,9 +74,10 @@ class LC3PreStepGate:
     after the resulting state has been recorded. Default-disabled behavior
     preserves the original model action unchanged.
     """
-    def __init__(self, *, enabled=False, steering_sign=None):
+    def __init__(self, *, enabled=False, steering_sign=None, steering_blend=0.65):
         self.enabled=bool(enabled)
         self.steering_sign=steering_sign
+        self.steering_blend=steering_blend
         self.pending_receipt=None
         self.last_provenance=None
 
@@ -77,7 +88,8 @@ class LC3PreStepGate:
     def prepare(self, model_action):
         final, provenance=adapt_metadrive_action(
             model_action,self.pending_receipt,
-            enabled=self.enabled,steering_sign=self.steering_sign)
+            enabled=self.enabled,steering_sign=self.steering_sign,
+            steering_blend=self.steering_blend)
         self.last_provenance=provenance
         # Receipts are single-use and cannot be replayed across steps.
         self.pending_receipt=None
