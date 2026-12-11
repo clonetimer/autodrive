@@ -42,7 +42,9 @@ def audit(receipt):
         right_completions=[]
         left_returns=[]
         right_returns=[]
-        for completion in verified_completed:
+        for completion_index,completion in enumerate(events):
+            if completion not in verified_completed:
+                continue
             side_attempts=[e for e in attempted
                            if e.get("target_lane_id")==completion.get("target_lane_id")
                            and e.get("origin_lane_id")==completion.get("origin_lane_id")]
@@ -54,9 +56,8 @@ def audit(receipt):
                 left_completions.append(completion)
             else:
                 right_completions.append(completion)
-            completion_index=events.index(completion)
-            next_return=next((event for event in verified_returns[0:]
-                              if events.index(event)>completion_index
+            next_return=next((event for event in events[completion_index+1:]
+                              if event in verified_returns
                               and event.get("origin_lane_id")==completion.get("origin_lane_id")
                               and event.get("target_lane_id")==completion.get("origin_lane_id")
                               and event.get("from")=="return"),None)
