@@ -8,6 +8,11 @@ from comparison import METHODS,identity,check_comparison_models
 
 def run(a):
     check_source(a.engine);check_models(a.models)
+    require(not a.hazard_response or a.kind=="custom-run", "hazard response is restricted to exploratory custom-run")
+    require(not a.lc3_execution or a.kind=="custom-run",
+            "LC-3 pre-step execution is allowed only for explicit exploratory custom-run.")
+    require(not a.lc3_execution or a.steering_sign in (-1,1),
+            "LC-3 execution requires an explicitly calibrated steering sign.")
     sys.path.insert(0,str(a.engine.resolve()))
     import numpy as np
     import torch
@@ -59,7 +64,11 @@ def run(a):
         custom_env=replace(base.env(cfg),metadrive_traffic_density=req["profile"]["density"],
                            target_speed=req["profile"]["speed"],max_steps=req["profile"]["steps"])
         factory=evaluator.make_parallel_env
-        evaluator.make_parallel_env=lambda config:SceneRecorder(factory(config),a.output,req)
+        evaluator.make_parallel_env=lambda config:SceneRecorder(
+            factory(config),a.output,req,
+            lc3_execution_enabled=a.lc3_execution,
+            steering_sign=a.steering_sign,
+            hazard_response_enabled=a.hazard_response)
         try:
             evaluator.evaluate(lambda name,seed:agent,custom_env,req["profile"]["seeds"],
                      output=a.output,label="AutoDrive R1 exploratory / "+req["scene"],save_trajectories=True)
@@ -99,6 +108,9 @@ def run(a):
 def main():
     p=argparse.ArgumentParser();p.add_argument("--kind",choices=("doctor","run","custom-run","compare-arm"),required=True)
     p.add_argument("--method",choices=tuple(METHODS))
+    p.add_argument("--lc3-execution",action="store_true",help="explicitly enable isolated LC-3 pre-step steering for exploratory custom-run only")
+    p.add_argument("--steering-sign",type=int,choices=(-1,1),help="measured MetaDrive steering sign; required with --lc3-execution")
+    p.add_argument("--hazard-response",action="store_true",help="explicitly enable isolated exploratory online longitudinal hazard response; custom-run only")
     for k in ("engine","models","output"):p.add_argument("--"+k,type=Path,required=True)
     a=p.parse_args()
     try:run(a);sys.stdout.flush();sys.stderr.flush();os._exit(0)

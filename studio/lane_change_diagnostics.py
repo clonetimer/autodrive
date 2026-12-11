@@ -8,6 +8,117 @@ from __future__ import annotations
 import math
 
 
+class DynamicCutInMonitor:
+    """Shadow-only actor trajectory monitor for adjacent-lane cut-in forensics.
+
+    It reports time-to-lateral-overlap and time-to-longitudinal-overlap from
+    consecutive snapshots. It never changes an action or labels a maneuver safe.
+    """
+    def __init__(self):
+        self.previous={}
+
+    def reset(self):
+        self.previous={}
+
+    def update(self, ego, traffic, ego_lane_id, actor_lane_ids, dt):
+        if type(dt) not in (int,float) or not math.isfinite(dt) or dt<=0:
+            raise ValueError("cut-in monitor dt must be positive")
+        ego_yaw=float(ego["yaw"]);c=math.cos(ego_yaw);s=math.sin(ego_yaw)
+        ego_half_w=float(ego["width"])*0.5
+        ego_half_l=float(ego["length"])*0.5
+        ego_lane_ord=(ego_lane_id[-1] if isinstance(ego_lane_id,(list,tuple)) and ego_lane_id else None)
+        records=[]
+        current={}
+        for actor in traffic:
+            actor_id=actor["id"]
+            dx=float(actor["x"])-float(ego["x"])
+            dy=float(actor["y"])-float(ego["y"])
+            longitudinal=dx*c+dy*s
+            lateral=-dx*s+dy*c
+            rel_yaw=float(actor["yaw"])-ego_yaw
+            cr=abs(math.cos(rel_yaw));sr=abs(math.sin(rel_yaw))
+            actor_half_l=float(actor["length"])*0.5
+            actor_half_w=float(actor["width"])*0.5
+            actor_lat_extent=sr*actor_half_l+cr*actor_half_w
+            actor_long_extent=cr*actor_half_l+sr*actor_half_w
+            lateral_clearance=max(0.0,abs(lateral)-ego_half_w-actor_lat_extent)
+            longitudinal_clearance=max(0.0,abs(longitudinal)-ego_half_l-actor_long_extent)
+            old=self.previous.get(actor_id)
+            lateral_closing=None;longitudinal_closing=None
+            t_lat=None;t_long=None
+            if old is not None:
+                lateral_closing=(abs(old["lateral"])-abs(lateral))/dt
+                longitudinal_closing=(old["longitudinal"]-longitudinal)/dt
+                if lateral_closing>1e-6:
+                    t_lat=lateral_clearance/lateral_closing
+                if longitudinal>0 and longitudinal_closing>1e-6:
+                    t_long=longitudinal_clearance/longitudinal_closing
+            lane_id=actor_lane_ids.get(actor_id)
+            lane_ord=lane_id[-1] if isinstance(lane_id,(list,tuple)) and lane_id else None
+            adjacent=(type(lane_ord) is int and type(ego_lane_ord) is int
+                      and abs(lane_ord-ego_lane_ord)==1)
+            records.append({
+                "vehicle_id":actor_id,"lane_id":lane_id,"adjacent_lane_ordinal":adjacent,
+                "longitudinal_m":longitudinal,"lateral_m":lateral,
+                "lateral_clearance_m":lateral_clearance,
+                "longitudinal_clearance_m":longitudinal_clearance,
+                "lateral_closing_speed_mps":lateral_closing,
+                "longitudinal_closing_speed_mps":longitudinal_closing,
+                "time_to_lateral_overlap_s":t_lat,
+                "time_to_longitudinal_overlap_s":t_long,
+                "ego_lane_ordinal":ego_lane_ord,
+            })
+            current[actor_id]={"lateral":lateral,"longitudinal":longitudinal}
+        self.previous=current
+        records.sort(key=lambda r:(
+            float("inf") if r["time_to_lateral_overlap_s"] is None else r["time_to_lateral_overlap_s"],
+            float("inf") if r["time_to_longitudinal_overlap_s"] is None else r["time_to_longitudinal_overlap_s"]))
+        return {"schema":"r1_dynamic_cut_in_shadow_v1",
+                "classification":"shadow_diagnostic_not_safety_supervisor",
+                "actors":records,
+                "limitations":["constant one-step relative-motion projection",
+                               "not a collision guarantee or safety controller",
+                               "lane ordinal adjacency is diagnostic only"]}
+
+
+def diagnose_collision_geometry(ego: dict, traffic: list[dict]) -> dict:
+    """Approximate oriented-rectangle separation in the ego body frame.
+
+    This is forensic geometry only, not a replacement for MetaDrive contact
+    events or a safety-certified collision predictor.
+    """
+    yaw=float(ego["yaw"]);c=math.cos(yaw);s=math.sin(yaw)
+    actors=[]
+    for v in traffic:
+        dx=float(v["x"])-float(ego["x"]);dy=float(v["y"])-float(ego["y"])
+        longitudinal=dx*c+dy*s
+        lateral=-dx*s+dy*c
+        relative_yaw=float(v["yaw"])-yaw
+        cr=abs(math.cos(relative_yaw));sr=abs(math.sin(relative_yaw))
+        ego_half_l=float(ego["length"])*0.5
+        ego_half_w=float(ego["width"])*0.5
+        actor_half_l=float(v["length"])*0.5
+        actor_half_w=float(v["width"])*0.5
+        actor_extent_l=cr*actor_half_l+sr*actor_half_w
+        actor_extent_w=sr*actor_half_l+cr*actor_half_w
+        longitudinal_gap=max(0.0,abs(longitudinal)-ego_half_l-actor_extent_l)
+        lateral_gap=max(0.0,abs(lateral)-ego_half_w-actor_extent_w)
+        actors.append({
+            "vehicle_id":v["id"],"longitudinal_m":longitudinal,"lateral_m":lateral,
+            "relative_yaw_rad":relative_yaw,
+            "longitudinal_separation_m":longitudinal_gap,
+            "lateral_separation_m":lateral_gap,
+            "rectangles_overlap_in_ego_frame":longitudinal_gap==0.0 and lateral_gap==0.0,
+            "relative_speed_mps":float(v["speed"])-float(ego["speed"]),
+        })
+    actors.sort(key=lambda x:(x["longitudinal_separation_m"]**2+x["lateral_separation_m"]**2,
+                              abs(x["longitudinal_m"]),abs(x["lateral_m"])))
+    return {"schema":"r1_collision_geometry_forensics_v1",
+            "classification":"approximate_obb_screen_not_contact_authority",
+            "overlap_candidates":[x for x in actors if x["rectangles_overlap_in_ego_frame"]],
+            "nearest_actors":actors[:5]}
+
+
 def diagnose_neighbors(ego: dict, traffic: list[dict], lane_width_m: float) -> dict:
     if not isinstance(lane_width_m,(int,float)) or not math.isfinite(lane_width_m) or lane_width_m<2.5:
         raise ValueError("lane width must be finite and >= 2.5 m")
@@ -63,6 +174,17 @@ def _lane_id(lane):
     return [str(value)]
 
 
+def _same_lane(left, right):
+    """Compare native lane identity by stable road-network index, not Python object identity.
+
+    MetaDrive may expose equivalent lane wrappers through a vehicle and the
+    navigation reference-lane roster. Those wrappers need not be object-identical.
+    """
+    left_id=_lane_id(left)
+    right_id=_lane_id(right)
+    return left_id is not None and left_id==right_id
+
+
 def diagnose_lane_topology(ego, traffic):
     """Read native MetaDrive reference-lane topology; never infer it from lateral bands."""
     navigation=getattr(ego,"navigation",None)
@@ -95,7 +217,7 @@ def diagnose_lane_topology(ego, traffic):
                 connected_to_next=bool(connected)
             else:
                 connected_to_next=None
-        assigned=[v for v in traffic if getattr(v,"lane",None) is lane]
+        assigned=[v for v in traffic if _same_lane(getattr(v,"lane",None),lane)]
         lane_id=_lane_id(lane)
         return {"reference_order_index":idx,"lane_id":lane_id,
                 "lane_index":lane_id[-1] if lane_id else None,
@@ -126,7 +248,7 @@ def _lane_local_neighbor_state(ego, traffic, lane):
         ego_speed=float(ego.speed)*math.cos(float(ego.heading_theta)-lane_heading)
         actors=[]
         for actor in traffic:
-            if getattr(actor,"lane",None) is not lane:
+            if not _same_lane(getattr(actor,"lane",None),lane):
                 continue
             actor_s,_=lane.local_coordinates(actor.position)
             actor_heading=float(actor.heading_theta)

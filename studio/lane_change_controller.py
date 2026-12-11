@@ -69,6 +69,25 @@ class LC3Maneuver:
         self.transitions.append({"from":previous,"to":state,"reason":reason,
                                  "target_lane_id":transition_target})
 
+    def follow_connected_lane(self, current_lane_id):
+        """Continue tracking only across an explicit native road-segment link.
+
+        The old lane's downstream road node must equal the new lane's upstream
+        node, and the lane ordinal must be identical. No index-only remapping.
+        This operation is restricted to a physically occupied target lane.
+        """
+        old=self.target_lane_id
+        new=current_lane_id
+        if self.state not in ("change_left","change_right") or not (
+            isinstance(old,list) and isinstance(new,list) and len(old)==len(new)==3
+        ):
+            return False
+        if old==new or old[1]!=new[0] or old[2]!=new[2]:
+            return False
+        self.target_lane_id=list(new)
+        self.reason="connected_target_lane_segment_continuation"
+        return True
+
     def update(self,observation,dt=0.1):
         if not isinstance(observation,dict) or observation.get("schema")!="r1_lane_change_observation_v5":
             raise ValueError("expected r1_lane_change_observation_v5")
@@ -124,9 +143,14 @@ class LC3Maneuver:
         heading=observation.get("target_heading_error_rad")
         steer=None
         if self.state in ("change_left","change_right","return") and self._finite(lateral) and self._finite(heading):
-            # Errors are signed in the simulator world frame. Do not apply a
-            # second left/right multiplier: it would invert right-lane tracking.
-            raw=self.config.lateral_kp*float(lateral)+self.config.heading_kp*float(heading)
+            # Real closed-loop trace (P2 48104244704, dense_progress/58001):
+            # steering -0.35 moved ego y from +0.15 to -0.32 m and increased
+            # target-lane lateral error from +3.35 to +3.82 m. The prior
+            # negative lateral-feedback sign drove *away* from the target.
+            # Positive lane-local lateral error therefore needs positive
+            # steering; positive ego-minus-lane heading error needs negative
+            # steering. Retain frozen gains and steering bound.
+            raw=(self.config.lateral_kp*float(lateral)-self.config.heading_kp*float(heading))
             steer=max(-self.config.max_steering_candidate,min(self.config.max_steering_candidate,raw))
         return self.receipt(steer,{"lateral_error_m":lateral,"heading_error_rad":heading},False,
                             self.transitions[transition_start:])
@@ -196,10 +220,47 @@ def adapt_v5_for_lc3(observation, decision, tracking, active_target_lane_id=None
     measured=(tracking.get("status")=="measured" and
               type(lat) in (int,float) and math.isfinite(lat) and
               type(hdg) in (int,float) and math.isfinite(hdg))
-    gap_fields=("front_gap_m","rear_gap_m","front_ttc_s","rear_ttc_s")
-    gap_limits={"front_gap_m":15.0,"rear_gap_m":15.0,"front_ttc_s":2.5,"rear_ttc_s":4.0}
-    gap_measured=all(type(candidate.get(k)) in (int,float) and math.isfinite(candidate[k]) for k in gap_fields)
-    gap_ok=gap_measured and all(candidate[k]>=gap_limits[k] for k in gap_fields)
+    # Match LC-2 screening semantics: absent actors and non-closing TTC=None
+    # are non-applicable, not missing-data failures. If an actor is reported
+    # present, its net gap must be finite and meet the unchanged gap threshold;
+    # a finite TTC must meet the unchanged TTC threshold.
+    validity=candidate.get("field_validity")
+    gap_checks=(("front","front_gap_m","front_ttc_s",15.0,2.5),
+                ("rear","rear_gap_m","rear_ttc_s",15.0,4.0))
+    # Unknown actor-presence metadata is not equivalent to a measured empty lane.
+    if isinstance(validity,dict) and all(type(validity.get(side)) is bool for side in ("front","rear")):
+        gap_measurements_complete=True
+    else:
+        # Legacy fully populated observations remain verifiable. Partial legacy
+        # records are ambiguous (absent actor vs missing measurement) and fail closed.
+        legacy_fields=("front_gap_m","rear_gap_m","front_ttc_s","rear_ttc_s")
+        gap_measurements_complete=all(
+            type(candidate.get(key)) in (int,float) and math.isfinite(candidate[key])
+            for key in legacy_fields
+        )
+        validity={"front":True,"rear":True} if gap_measurements_complete else {}
+    gap_ok=gap_measurements_complete
+    for actor_key,gap_key,ttc_key,min_gap,min_ttc in gap_checks:
+        if not gap_measurements_complete:
+            break
+        actor_present=validity[actor_key]
+        if not actor_present:
+            continue
+        gap_value=candidate.get(gap_key)
+        if type(gap_value) not in (int,float) or not math.isfinite(gap_value):
+            gap_measurements_complete=False
+            gap_ok=False
+            continue
+        if gap_value<min_gap:
+            gap_ok=False
+        ttc_value=candidate.get(ttc_key)
+        if ttc_value is not None:
+            if type(ttc_value) not in (int,float) or not math.isfinite(ttc_value):
+                gap_measurements_complete=False
+                gap_ok=False
+            elif ttc_value<min_ttc:
+                gap_ok=False
+    gap_measured=gap_measurements_complete
     target={"availability":"candidate" if (side and measured) or (active_target_is_current and measured) else "none",
             "lane_id":target_id,
             "route_compatible":True if active_target_is_current else candidate.get("route_compatible") is True,
@@ -221,11 +282,19 @@ def adapt_v5_for_lc3(observation, decision, tracking, active_target_lane_id=None
                            "tracking errors must come from the actual native target lane"]}
 
 
-def select_lc3_tracking_reference(state, target_lane_id, origin_lane_id, current_lane_id, tracking_records):
-    """Select the active LC-3 target reference, including when it becomes ego's
-    current lane. Never replace an active maneuver with fresh LC-2 advice.
+def select_lc3_tracking_reference(state, target_lane_id, origin_lane_id, current_lane_id,
+                                   tracking_records, lc2_decision=None):
+    """Select LC-2's fresh target while idle, then hold the active LC-3 target.
+
+    In keep state a newly screened LC-2 change decision must be allowed to
+    initialize LC-3. Once a maneuver is active, fresh LC-2 advice is ignored so
+    the controller does not oscillate between targets.
     """
     if state=="keep":
+        action=(lc2_decision or {}).get("action","keep")
+        if action in ("change_left","change_right"):
+            side=action.removeprefix("change_")
+            return side, lc2_decision
         return "current", {"schema":"r1_lane_change_decision_lc2_v1","action":"keep",
                            "execution":"not_executed","reason_codes":["lc3_keep_current_lane"]}
     desired=origin_lane_id if state=="return" else target_lane_id

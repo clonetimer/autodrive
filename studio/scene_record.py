@@ -9,9 +9,11 @@ import json,math
 from pathlib import Path
 from contract import require,read,write,sha,verify_any_report,SOURCE_COMMIT,SOURCE_TREE
 from live import LIVE_FILE,LIVE_SCHEMA,MAX_TRAIL,live_map_filename
-from lane_change_diagnostics import diagnose_neighbors,diagnose_lane_topology,diagnose_lane_change_candidates,build_lane_change_observation_v5,lane_tracking_error
+from lane_change_diagnostics import diagnose_neighbors,diagnose_lane_topology,diagnose_lane_change_candidates,build_lane_change_observation_v5,lane_tracking_error,diagnose_collision_geometry,DynamicCutInMonitor
 from lane_change_policy import decide_lane_change
 from lane_change_controller import LC3Maneuver,adapt_v5_for_lc3,select_lc3_tracking_reference
+from lane_change_action_adapter import LC3PreStepGate
+from lane_change_hazard_response import HazardConfig,HazardResponse,online_hazard_inputs
 
 SCENE_FILE="scene_record.json"
 SCENE_MARKER="scene.complete.json"
@@ -101,27 +103,100 @@ def capture_frame(world,info,action,terminated,truncated,target_speed_mps):
                 "collision","out_of_road","success"):
         if key in info:result[key]=info[key]
     result["neighbor_geometry"]=diagnose_neighbors({**ego,"lane_offset_m":float(snapshot.lane_offset)},traffic,float(snapshot.lane_width))
+    result["collision_geometry"]=diagnose_collision_geometry(ego,traffic)
     # Snapshot Vehicle records are serialization DTOs and do not expose the
     # native MetaDrive lane/navigation API. Resolve live engine objects explicitly.
     engine=getattr(world.env,"engine",None)
+    # MetaDrive multi-agent vehicles are registered in engine.agents; get_objects()
+    # is a scene-object registry and may omit agent vehicles on some releases.
+    agent_registry=getattr(engine,"agents",{}) if engine is not None else {}
+    native_agents=list(agent_registry.values()) if isinstance(agent_registry,dict) else []
+    if not native_agents:
+        env_agents=getattr(world.env,"agents",{})
+        native_agents=list(env_agents.values()) if isinstance(env_agents,dict) else []
     native_objects=engine.get_objects() if engine is not None and hasattr(engine,"get_objects") else {}
-    native_values=list(native_objects.values()) if isinstance(native_objects,dict) else []
+    scene_objects=list(native_objects.values()) if isinstance(native_objects,dict) else []
+    traffic_manager=getattr(engine,"traffic_manager",None) if engine is not None else None
+    manager_traffic=list(getattr(traffic_manager,"traffic_vehicles",[]) or []) if traffic_manager is not None else []
+    # Prefer the stable multi-agent identity, then verify it against the immutable
+    # post-step snapshot. Do not assume the scene-object registry uses agent IDs.
+    direct_agent=agent_registry.get("agent0") if isinstance(agent_registry,dict) else None
+    if direct_agent is None and isinstance(getattr(world.env,"agents",None),dict):
+        direct_agent=world.env.agents.get("agent0")
     sx,sy=float(snapshot.ego.x),float(snapshot.ego.y)
-    native_candidates=[]
-    for obj in native_values:
-        if not (getattr(obj,"active",False) and hasattr(obj,"navigation") and hasattr(obj,"position")):
+    def valid_native(obj):
+        return (obj is not None and hasattr(obj,"navigation") and hasattr(obj,"position")
+                and hasattr(obj,"lane") and hasattr(obj,"heading_theta"))
+    native_ego=None
+    if valid_native(direct_agent):
+        try:
+            dx=float(direct_agent.position[0])-sx
+            dy=float(direct_agent.position[1])-sy
+            if dx*dx+dy*dy<=1e-4:
+                native_ego=direct_agent
+        except (TypeError,ValueError,IndexError):
+            native_ego=None
+    roster=[]
+    seen=set()
+    for obj in native_agents+manager_traffic+scene_objects:
+        if id(obj) in seen or not valid_native(obj):
             continue
+        seen.add(id(obj))
         try:
             px,py=float(obj.position[0]),float(obj.position[1])
         except (TypeError,ValueError,IndexError):
             continue
         distance=(px-sx)**2+(py-sy)**2
-        native_candidates.append((distance,obj))
-    native_candidates.sort(key=lambda item:item[0])
-    # Match the native BaseVehicle to the immutable post-step snapshot by world
-    # position. MetaDrive's spawned-object key is not the agent name "agent0".
-    native_ego=native_candidates[0][1] if native_candidates and native_candidates[0][0]<=1e-6 else None
-    native_traffic=[obj for _,obj in native_candidates[1:] if obj is not native_ego]
+        roster.append((distance,obj))
+    roster.sort(key=lambda item:item[0])
+    if native_ego is None and roster and roster[0][0]<=1e-4:
+        native_ego=roster[0][1]
+    native_traffic=[obj for _,obj in roster if obj is not native_ego
+                    and getattr(obj,"active",True)]
+    if native_ego is not None:
+        result["native_collision_flags"]={
+            "crash_vehicle":bool(getattr(native_ego,"crash_vehicle",False)),
+            "crash_object":bool(getattr(native_ego,"crash_object",False)),
+            "crash_human":bool(getattr(native_ego,"crash_human",False)),
+            "crash_building":bool(getattr(native_ego,"crash_building",False)),
+            "traffic_vehicle_crash_flags":[
+                {"vehicle_id":str(getattr(v,"id",getattr(v,"name","unknown"))),
+                 "crash_vehicle":bool(getattr(v,"crash_vehicle",False)),
+                 "crash_object":bool(getattr(v,"crash_object",False))}
+                for v in native_traffic
+                if any(bool(getattr(v,key,False)) for key in ("crash_vehicle","crash_object"))
+            ],
+        }
+    result["native_traffic_diagnostic"]={
+        "ego_lane_id":list(getattr(getattr(native_ego,"lane",None),"index",()))
+                      if native_ego is not None and isinstance(getattr(getattr(native_ego,"lane",None),"index",None),(tuple,list))
+                      else None,
+        "manager_traffic_vehicle_count":len(manager_traffic),
+        "scene_object_count":len(scene_objects),
+        "native_roster_count":len(roster),
+        "native_traffic_count":len(native_traffic),
+        "snapshot_traffic_count":len(traffic),
+        "native_lane_ids":sorted(set(str(getattr(getattr(v,"lane",None),"index",None)) for v in native_traffic)),
+        "native_traffic_lanes":[
+            {"vehicle_id":str(getattr(v,"id",getattr(v,"name","unknown"))),
+             "lane_id":list(getattr(getattr(v,"lane",None),"index",()))
+                       if isinstance(getattr(getattr(v,"lane",None),"index",None),(tuple,list))
+                       else ([str(getattr(getattr(v,"lane",None),"index"))]
+                             if getattr(getattr(v,"lane",None),"index",None) is not None else None)}
+            for v in native_traffic
+        ],
+    }
+    if native_ego is None:
+        result["native_agent_lookup"]={
+            "status":"unavailable",
+            "agent_registry_keys":sorted(str(k) for k in agent_registry) if isinstance(agent_registry,dict) else [],
+            "candidate_vehicle_count":len(roster),
+            "nearest_snapshot_distance_squared":roster[0][0] if roster else None,
+        }
+    else:
+        result["native_agent_lookup"]={"status":"matched","agent_id":"agent0",
+            "candidate_vehicle_count":len(roster),"snapshot_match_distance_squared":
+            (float(native_ego.position[0])-sx)**2+(float(native_ego.position[1])-sy)**2}
     if native_ego is not None and hasattr(native_ego,"lane"):
         result["lane_topology"]=diagnose_lane_topology(native_ego,native_traffic)
         result["lane_change_candidates"]=diagnose_lane_change_candidates(native_ego,native_traffic)
@@ -152,6 +227,27 @@ def check_frame(f,t):
     ego=f["ego"];check_vehicle(ego)
     require(ego["id"]=="agent0" and all(same(ego[k],t[k]) for k in ("x","y","yaw","speed")),"scene ego differs from actual telemetry")
     require(isinstance(f["traffic"],list) and len(f["traffic"])<=512,"invalid actor roster")
+    if "native_agent_lookup" in f:
+        lookup=f["native_agent_lookup"]
+        require(isinstance(lookup,dict) and lookup.get("status") in ("matched","unavailable"),
+                "invalid native agent lookup diagnostic")
+        if lookup["status"]=="matched":
+            require(lookup.get("agent_id")=="agent0" and number(lookup.get("snapshot_match_distance_squared"))
+                    and lookup["snapshot_match_distance_squared"]<=1e-4,
+                    "native agent snapshot identity mismatch")
+    if "lc3_pre_step" in f:
+        pre=f["lc3_pre_step"];prov=pre.get("provenance",{})
+        require(type(pre.get("enabled")) is bool and type(pre.get("applied_before_world_step")) is bool
+                and pre["applied_before_world_step"] is bool(prov.get("applied"))
+                and prov.get("schema")=="r1_studio_lc3_action_adapter_v1"
+                and prov.get("final_action")==f["action"]
+                and isinstance(f.get("model_action"),list) and len(f["model_action"])==2
+                and all(number(v) for v in f["model_action"])
+                and prov.get("model_action")==f["model_action"]
+                and (not pre["enabled"] or not pre["applied_before_world_step"]
+                     or (prov.get("steering_sign") in (-1,1)
+                         and prov.get("receipt_state") in ("change_left","change_right","return"))),
+                "invalid LC-3 pre-step action provenance")
     ids={ego["id"]}
     for v in f["traffic"]:
         check_vehicle(v);require(v["id"] not in ids,"duplicate active vehicle");ids.add(v["id"])
@@ -265,6 +361,11 @@ def validate_scene(data,req,telemetry):
         and data["reserved_access"] is False and data["vehicle_source"]=="post_step_snapshot_active_BaseVehicle",
         "scene provenance mismatch")
     episodes=data["episodes"];seeds=req["profile"]["seeds"]
+    lc3_mode=data.get("lc3_execution")
+    if lc3_mode is not None:
+        require(isinstance(lc3_mode,dict) and type(lc3_mode.get("enabled")) is bool
+                and lc3_mode.get("timing")=="previous_post_step_observation_applied_before_next_world_step",
+                "LC-3 execution archive metadata invalid")
     require([e["seed"] for e in episodes]==seeds,"scene episode roster mismatch")
     grouped={s:[] for s in seeds}
     for t in telemetry:
@@ -346,7 +447,11 @@ def validate_scene(data,req,telemetry):
                                     "interpretation":"constant-velocity gap proxy; not a target-lane availability or safety decision"})
         for i,(f,t) in enumerate(zip(g,ts),1):
             require(f["step"]==i,"scene steps out of sequence")
-            check_frame(f,t);frames+=1;actor_frames+=len(f["traffic"]);max_actors=max(max_actors,len(f["traffic"]))
+            check_frame(f,t)
+            if lc3_mode is not None:
+                require(f.get("lc3_pre_step",{}).get("enabled") is lc3_mode["enabled"],
+                        "per-frame LC-3 mode differs from scene archive metadata")
+            frames+=1;actor_frames+=len(f["traffic"]);max_actors=max(max_actors,len(f["traffic"]))
         maps.append({"seed":s,**m,"frames":len(g)})
     require(frames==len(telemetry),"scene frame count mismatch")
     summary={"frames":frames,"episodes":len(episodes),"traffic_actor_frames":actor_frames,
@@ -374,10 +479,16 @@ def load_scene(folder,req):
 
 class SceneRecorder:
     """Delegation wrapper local to one Studio evaluator process."""
-    def __init__(self,world,folder,req):
+    def __init__(self,world,folder,req,*,lc3_execution_enabled=False,steering_sign=None,hazard_response_enabled=False):
         self.world=world;self.folder=Path(folder);self.req=req;self.episodes=[];self.current=None
+        self.lc3_gate=LC3PreStepGate(enabled=lc3_execution_enabled,steering_sign=steering_sign)
+        self.lc3_execution_enabled=bool(lc3_execution_enabled)
         self.run_id=self.folder.name
         self.live_map_file=None;self.live_map_sha256=None;self.lc3=LC3Maneuver()
+        self.cut_in_monitor=DynamicCutInMonitor()
+        self.hazard_response_enabled=bool(hazard_response_enabled)
+        self.hazard_response=HazardResponse(HazardConfig(enabled=self.hazard_response_enabled,pedal_floor=-0.1))
+        self.previous_hazard_shadow=None
     def __getattr__(self,name):return getattr(self.world,name)
     def publish_live(self,frame,final=False):
         trail=self.current["frames"][-MAX_TRAIL:]
@@ -397,17 +508,60 @@ class SceneRecorder:
         write(map_path,episode_map)
         self.live_map_sha256=sha(map_path)
         self.current={"seed":seed,"map":episode_map,"frames":[]};self.episodes.append(self.current)
-        self.lc3.reset()
+        self.lc3.reset();self.lc3_gate.reset();self.cut_in_monitor.reset()
+        self.hazard_response=HazardResponse(HazardConfig(enabled=self.hazard_response_enabled,pedal_floor=-0.1))
+        self.previous_hazard_shadow=None
         return result
     def step(self,actions):
-        result=self.world.step(actions)
-        frame=capture_frame(self.world,result[4]["agent0"],actions["agent0"],result[2]["agent0"],result[3]["agent0"],self.req["profile"]["speed"])
+        import numpy as np
+        model_action=[float(x) for x in actions["agent0"]]
+        final_action,action_provenance=self.lc3_gate.prepare(model_action)
+        applied_actions=dict(actions)
+        hazard_provenance={"enabled":self.hazard_response_enabled,"applied":False,"reason":"disabled","original_longitudinal":float(final_action[1]),"final_longitudinal":float(final_action[1])}
+        if self.hazard_response_enabled:
+            conflict,rear_clear=online_hazard_inputs(self.previous_hazard_shadow) if self.previous_hazard_shadow is not None else (None,None)
+            pedal,reason=self.hazard_response.update(float(final_action[1]),conflict=conflict,rear_clear=rear_clear,dt=float(self.req.get("simulation_dt_s",0.1)))
+            hazard_provenance.update(reason=reason,conflict=conflict,rear_clear=rear_clear,final_longitudinal=float(pedal),applied=bool(pedal!=float(final_action[1])))
+            final_action=[float(final_action[0]),float(pedal)]
+        if action_provenance["applied"] or hazard_provenance["applied"]:
+            applied_array=np.asarray(final_action,dtype=np.float32)
+            applied_action=[float(x) for x in applied_array]
+            applied_actions["agent0"]=applied_array
+        else:
+            # Preserve the original model action object and dtype on the default path.
+            applied_action=model_action
+            applied_actions["agent0"]=actions["agent0"]
+        action_provenance["final_action"]=applied_action
+        result=self.world.step(applied_actions)
+        frame=capture_frame(self.world,result[4]["agent0"],applied_action,result[2]["agent0"],result[3]["agent0"],self.req["profile"]["speed"])
+        frame["model_action"]=model_action
+        frame["hazard_response_pre_step"]=hazard_provenance
+        frame["lc3_pre_step"]={
+            "enabled":self.lc3_execution_enabled,
+            "provenance":action_provenance,
+            "applied_before_world_step":bool(action_provenance["applied"]),
+            "receipt_source":"previous_post_step_observation",
+        }
+        native_diag=frame.get("native_traffic_diagnostic") or {}
+        actor_lane_ids={item["vehicle_id"]:item.get("lane_id")
+                        for item in native_diag.get("native_traffic_lanes",[])}
+        frame["dynamic_cut_in_shadow"]=self.cut_in_monitor.update(
+            frame["ego"],frame["traffic"],native_diag.get("ego_lane_id"),
+            actor_lane_ids,float(self.req.get("simulation_dt_s",0.1)))
+        self.previous_hazard_shadow=frame["dynamic_cut_in_shadow"]
         tactical=frame.get("lane_change_observation_v5",{})
         decision=frame.get("lane_change_decision_lc2",{})
         tracking_records=frame.get("lane_tracking_errors") or {}
+        current_native_lane=(tactical.get("ego") or {}).get("lane_id")
+        frame["lc3_target_continuation"]={
+            "applied":self.lc3.follow_connected_lane(current_native_lane),
+            "current_native_lane_id":current_native_lane,
+            "active_target_lane_id":self.lc3.target_lane_id,
+        }
         tracking_key,tracking_decision=select_lc3_tracking_reference(
             self.lc3.state,self.lc3.target_lane_id,self.lc3.origin_lane_id,
-            (tactical.get("ego") or {}).get("lane_id"),tracking_records)
+            (tactical.get("ego") or {}).get("lane_id"),tracking_records,
+            lc2_decision=decision)
         if tracking_key is None:
             tracking={}
             decision=tracking_decision
@@ -421,6 +575,7 @@ class SceneRecorder:
         else:
             adapted={"schema":"r1_lane_change_observation_v5","status":"unavailable","reason":"tactical observation unavailable"}
         frame["lane_change_lc3_candidate"]=self.lc3.update(adapted,dt=float(self.req.get("simulation_dt_s",0.1)))
+        self.lc3_gate.observe(frame["lane_change_lc3_candidate"])
         self.current["frames"].append(frame)
         if frame["step"]%3==0 or frame.get("terminated") or frame.get("truncated"):
             self.publish_live(frame,final=bool(frame.get("terminated") or frame.get("truncated")))
@@ -430,7 +585,7 @@ class SceneRecorder:
             if (self.folder/"evaluation.complete.json").is_file():
                 verify_any_report(self.folder,self.req)
                 d={"schema":SCHEMA,"source_commit":SOURCE_COMMIT,"request":self.req,"backend":"metadrive",
-                   "training":False,"reserved_access":False,"vehicle_source":"post_step_snapshot_active_BaseVehicle","episodes":self.episodes}
+                   "training":False,"reserved_access":False,"vehicle_source":"post_step_snapshot_active_BaseVehicle","lc3_execution":{"enabled":self.lc3_execution_enabled,"steering_sign":self.lc3_gate.steering_sign,"timing":"previous_post_step_observation_applied_before_next_world_step"},"hazard_response":{"enabled":self.hazard_response_enabled,"source":"previous_post_step_dynamic_cut_in_shadow","pedal_floor":-0.1},"episodes":self.episodes}
                 summary=validate_scene(d,self.req,read(self.folder/"trajectories.json"))
                 blob=json.dumps(d,ensure_ascii=False,separators=(",",":"),allow_nan=False).encode("utf-8")
                 require(len(blob)<=MAX_BYTES,"scene archive too large")

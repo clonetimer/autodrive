@@ -3,8 +3,18 @@ on:
   pull_request:
     paths:
       - 'studio/scene_record.py'
+      - 'studio/lane_change_diagnostics.py'
+      - 'studio/test_lane_change_diagnostics_identity.py'
+      - 'studio/audit_cut_in_shadow.py'
+      - 'studio/test_cut_in_shadow_audit.py'
+      - 'studio/smoke_lc3_pre_step.py'
+      - 'studio/audit_lc3_completion.py'
+      - 'studio/test_lc3_completion_audit.py'
+      - 'studio/worker.py'
       - 'studio/lane_change_controller.py'
       - 'studio/test_lane_change_controller.py'
+      - 'studio/lane_change_action_adapter.py'
+      - 'studio/test_lane_change_action_adapter.py'
       - 'studio/test_scene.py'
       - 'studio/smoke_scene_http.py'
       - 'studio/test_scene_browser.py'
@@ -14,7 +24,7 @@ permissions:
   actions: read
 jobs:
   contract:
-    if: github.head_ref == 'feat/r1-studio-p2-scene' || github.head_ref == 'feat/studio-config-lane-change' || github.head_ref == 'integration/studio-r1.4-mainline'
+    if: github.head_ref == 'feat/r1-studio-p2-scene' || github.head_ref == 'feat/studio-config-lane-change' || github.head_ref == 'integration/studio-r1.4-mainline' || github.head_ref == 'feat/studio-r1.5-lc3-execution'
     strategy:
       matrix:
         os: [ubuntu-latest, windows-latest]
@@ -27,11 +37,15 @@ jobs:
       - run: python -m unittest discover -s studio -p 'test_contract.py' -v
       - run: python -m unittest discover -s studio -p 'test_scene.py' -v
       - run: python -m unittest discover -s studio -p 'test_lane_change_diagnostics.py' -v
+      - run: python -m unittest discover -s studio -p 'test_lane_change_diagnostics_identity.py' -v
       - run: python -m unittest discover -s studio -p 'test_lane_change_controller.py' -v
+      - run: python -m unittest discover -s studio -p 'test_lc3_completion_audit.py' -v
+      - run: python -m unittest discover -s studio -p 'test_cut_in_shadow_audit.py' -v
+      - run: python -m unittest discover -s studio -p 'test_lane_change_action_adapter.py' -v
       - run: python -m compileall -q studio
   real-http:
     needs: contract
-    if: github.head_ref == 'feat/r1-studio-p2-scene' || github.head_ref == 'feat/studio-config-lane-change' || github.head_ref == 'integration/studio-r1.4-mainline'
+    if: github.head_ref == 'feat/r1-studio-p2-scene' || github.head_ref == 'feat/studio-config-lane-change' || github.head_ref == 'integration/studio-r1.4-mainline' || github.head_ref == 'feat/studio-r1.5-lc3-execution'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -75,6 +89,25 @@ jobs:
           PY
       - name: Actual scene capture on three consumed intersection scenarios
         run: python studio/smoke_scene_http.py --engine frozen_engine --models studio/models --workspace studio_runs --receipt studio/P2_SCENE_INTEGRATION.json
+      - name: Paired exploratory LC-3 pre-step smoke (same model, scene and seed)
+        run: python studio/smoke_lc3_pre_step.py --engine frozen_engine --models studio/models --workspace studio_runs/lc3-prestep --receipt studio/R1_5_PRESTEP_SMOKE.json
+      - name: Stage B offline cut-in shadow audit (diagnostic only)
+        if: always()
+        run: |
+          if [ -f studio/R1_5_PRESTEP_SMOKE.json ]; then
+            python studio/audit_cut_in_shadow.py --receipt studio/R1_5_PRESTEP_SMOKE.json --output studio/R1_5_CUT_IN_SHADOW_AUDIT.json
+          else
+            echo 'No paired receipt for offline cut-in audit' >&2
+          fi
+      - name: Stage B physical lane-change completion gate
+        if: always()
+        run: |
+          if [ -f studio/R1_5_PRESTEP_SMOKE.json ]; then
+            python studio/audit_lc3_completion.py --receipt studio/R1_5_PRESTEP_SMOKE.json --output studio/R1_5_STAGE_B_COMPLETION_AUDIT.json
+          else
+            echo 'Stage B receipt missing' >&2
+            exit 1
+          fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -82,6 +115,9 @@ jobs:
           path: |
             studio/P2_SCENE_INTEGRATION.json
             studio_runs/
+            studio/R1_5_PRESTEP_SMOKE.json
+            studio/R1_5_STAGE_B_COMPLETION_AUDIT.json
+            studio/R1_5_CUT_IN_SHADOW_AUDIT.json
           retention-days: 90
       - uses: actions/upload-artifact@v4
         with:

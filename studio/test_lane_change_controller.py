@@ -38,6 +38,57 @@ class NativeLaneTrackingTests(unittest.TestCase):
         self.assertEqual(result["status"],"unavailable")
         self.assertNotIn("lateral_error_m",result)
 
+
+class MirroredLaneCoordinateContractTests(unittest.TestCase):
+    def test_lane_local_error_polarity_is_independent_of_world_heading(self):
+        import math
+
+        class MirroredLane:
+            index=("road","section","lane")
+            def __init__(self, heading, lateral):
+                self.heading=heading
+                self.lateral=lateral
+            def local_coordinates(self, position):
+                return (12.0,self.lateral)
+            def heading_theta_at(self, longitudinal):
+                return self.heading
+
+        class MirroredEgo:
+            position=(1.0,2.0)
+            def __init__(self, heading):
+                self.heading_theta=heading
+
+        for lane_heading in (0.0, math.pi, math.pi/2, -math.pi/2):
+            lane=MirroredLane(lane_heading,+0.4)
+            ego=MirroredEgo(lane_heading)
+            tracking=lane_tracking_error(ego,lane)
+            self.assertEqual(tracking["status"],"measured")
+            self.assertAlmostEqual(tracking["lateral_error_m"],+0.4)
+            self.assertAlmostEqual(tracking["heading_error_rad"],0.0)
+            candidate=LC3Maneuver().update(obs("change_left",lat=tracking["lateral_error_m"],
+                                                  hdg=tracking["heading_error_rad"]))
+            self.assertGreater(candidate["steering_candidate"],0.0)
+
+    def test_mirrored_lane_negative_local_error_requires_negative_steering(self):
+        import math
+
+        class MirroredLane:
+            index=("road","section","lane")
+            def local_coordinates(self, position):
+                return (12.0,-0.4)
+            def heading_theta_at(self, longitudinal):
+                return math.pi
+
+        class MirroredEgo:
+            position=(1.0,2.0)
+            heading_theta=math.pi
+
+        tracking=lane_tracking_error(MirroredEgo(),MirroredLane())
+        self.assertAlmostEqual(tracking["lateral_error_m"],-0.4)
+        candidate=LC3Maneuver().update(obs("change_right",lat=tracking["lateral_error_m"],
+                                              hdg=tracking["heading_error_rad"]))
+        self.assertLess(candidate["steering_candidate"],0.0)
+
 class LC3AdapterTests(unittest.TestCase):
     def test_adapter_requires_measured_native_tracking(self):
         v5={"schema":"r1_lane_change_observation_v5","status":"measured",
@@ -134,13 +185,13 @@ class LC3Tests(unittest.TestCase):
         c=LC3Maneuver();r=c.update(obs());self.assertEqual(r["state"],"keep");self.assertEqual(r["actuator_execution"],"not_executed")
     def test_select_left_and_emit_bounded_candidate_only(self):
         c=LC3Maneuver();r=c.update(obs("change_left"));self.assertEqual(r["state"],"change_left");self.assertLessEqual(abs(r["steering_candidate"]),.35);self.assertEqual(r["actuator_execution"],"not_executed")
-    def test_right_lane_signed_error_keeps_right_correction_sign(self):
+    def test_right_lane_negative_local_error_commands_negative_steering(self):
         c=LC3Maneuver()
         r=c.update(obs("change_right",lat=-0.5,hdg=0.0))
         self.assertEqual(r["state"],"change_right")
         self.assertLess(r["steering_candidate"],0)
         self.assertEqual(r["actuator_execution"],"not_executed")
-    def test_left_lane_signed_error_keeps_left_correction_sign(self):
+    def test_left_lane_positive_local_error_commands_positive_steering(self):
         c=LC3Maneuver()
         r=c.update(obs("change_left",lat=0.5,hdg=0.0))
         self.assertEqual(r["state"],"change_left")
@@ -186,4 +237,141 @@ class LC3Tests(unittest.TestCase):
         c=LC3Maneuver(LC3Config(completion_stable_frames=2));c.update(obs("change_left"));c.update(obs(lane="L1"));r=c.update(obs(lane="L1"));self.assertEqual(r["state"],"keep");self.assertEqual(r["reason"],"target_lane_stable_completion")
     def test_bad_dt_rejected(self):
         with self.assertRaises(ValueError):LC3Maneuver().update(obs(),2)
+class LC3IdleDecisionHandoffTests(unittest.TestCase):
+    def test_fresh_lc2_left_decision_initializes_tracking_target(self):
+        decision={"schema":"r1_lane_change_decision_lc2_v1","action":"change_left",
+                  "execution":"not_executed","reason_codes":["left_candidate_passed_screening"]}
+        tracking={"left":{"lane_id":["road","section",0]},"current":{"lane_id":["road","section",1]}}
+        key,selected=select_lc3_tracking_reference(
+            "keep",None,["road","section",1],["road","section",1],tracking,
+            lc2_decision=decision)
+        self.assertEqual(key,"left")
+        self.assertEqual(selected["action"],"change_left")
+
+    def test_fresh_lc2_right_decision_initializes_tracking_target(self):
+        decision={"schema":"r1_lane_change_decision_lc2_v1","action":"change_right"}
+        tracking={"right":{"lane_id":["road","section",2]},"current":{"lane_id":["road","section",1]}}
+        key,selected=select_lc3_tracking_reference(
+            "keep",None,["road","section",1],["road","section",1],tracking,
+            lc2_decision=decision)
+        self.assertEqual(key,"right")
+        self.assertEqual(selected["action"],"change_right")
+
+    def test_idle_keep_does_not_start_maneuver(self):
+        decision={"schema":"r1_lane_change_decision_lc2_v1","action":"keep"}
+        key,selected=select_lc3_tracking_reference("keep",None,None,["road","section",1],
+            {"current":{"lane_id":["road","section",1]}},lc2_decision=decision)
+        self.assertEqual(key,"current")
+        self.assertEqual(selected["action"],"keep")
+
+    def test_active_maneuver_ignores_fresh_opposite_lc2_advice(self):
+        decision={"schema":"r1_lane_change_decision_lc2_v1","action":"change_right"}
+        tracking={"left":{"lane_id":["road","section",0]},"right":{"lane_id":["road","section",2]}}
+        key,selected=select_lc3_tracking_reference(
+            "change_left",["road","section",0],["road","section",1],
+            ["road","section",1],tracking,lc2_decision=decision)
+        self.assertEqual(key,"left")
+        self.assertEqual(selected["action"],"change_left")
+
+
+class LC3TargetGapSemanticsTests(unittest.TestCase):
+    def _observation(self):
+        return {
+            "schema":"r1_lane_change_observation_v5","status":"measured",
+            "ego":{"lane_id":["road","section",1]},
+            "left":{"availability":"candidate","lane_id":["road","section",0],
+                    "route_compatible":True,"front_gap_m":22.0,"front_ttc_s":None,
+                    "rear_gap_m":None,"rear_ttc_s":None,
+                    "field_validity":{"front":True,"rear":False}},
+            "right":{"availability":"no_adjacent_reference_lane","lane_id":None},
+        }
+
+    def test_non_closing_ttc_and_absent_rear_actor_are_non_applicable(self):
+        decision={"schema":"r1_lane_change_decision_lc2_v1","action":"change_left",
+                  "selected_lane_id":["road","section",0],
+                  "candidates":{"left":{"eligible":True}}}
+        tracking={"status":"measured","lane_id":["road","section",0],
+                  "lateral_error_m":0.2,"heading_error_rad":0.01}
+        result=adapt_v5_for_lc3(self._observation(),decision,tracking)
+        self.assertEqual(result["target_lane"]["availability"],"candidate")
+        self.assertTrue(result["target_lane"]["gap_acceptable"])
+        self.assertTrue(result["target_lane"]["gap_measurements_complete"])
+
+    def test_present_actor_below_gap_gate_remains_rejected(self):
+        observation=self._observation()
+        observation["left"]["front_gap_m"]=14.9
+        decision={"schema":"r1_lane_change_decision_lc2_v1","action":"change_left"}
+        tracking={"status":"measured","lane_id":["road","section",0],
+                  "lateral_error_m":0.2,"heading_error_rad":0.01}
+        result=adapt_v5_for_lc3(observation,decision,tracking)
+        self.assertFalse(result["target_lane"]["gap_acceptable"])
+
+class LC3ConnectedSegmentContinuationTests(unittest.TestCase):
+    def test_same_ordinal_and_connected_road_nodes_continue(self):
+        controller=LC3Maneuver()
+        controller.state="change_left"
+        controller.target_lane_id=[">>>","1S0_0_","1"]
+        controller.origin_lane_id=[">>>","1S0_0_","2"]
+        self.assertTrue(controller.follow_connected_lane(["1S0_0_","2S0_0_","1"]))
+        self.assertEqual(controller.target_lane_id,["1S0_0_","2S0_0_","1"])
+        self.assertEqual(controller.state,"change_left")
+
+    def test_disconnected_road_segment_cannot_continue(self):
+        controller=LC3Maneuver()
+        controller.state="change_left"
+        controller.target_lane_id=[">>>","1S0_0_","1"]
+        self.assertFalse(controller.follow_connected_lane(["other","2S0_0_","1"]))
+        self.assertEqual(controller.target_lane_id,[">>>","1S0_0_","1"])
+
+    def test_wrong_lane_ordinal_cannot_continue(self):
+        controller=LC3Maneuver()
+        controller.state="change_left"
+        controller.target_lane_id=[">>>","1S0_0_","1"]
+        self.assertFalse(controller.follow_connected_lane(["1S0_0_","2S0_0_","2"]))
+
+    def test_idle_or_return_cannot_remap_target(self):
+        controller=LC3Maneuver()
+        controller.target_lane_id=[">>>","1S0_0_","1"]
+        for state in ("keep","return"):
+            controller.state=state
+            self.assertFalse(controller.follow_connected_lane(["1S0_0_","2S0_0_","1"]))
+
+
+class LC3ConnectedSegmentCompletionTests(unittest.TestCase):
+    def test_connected_target_completes_after_eight_measured_stable_frames(self):
+        controller=LC3Maneuver()
+        old=[">>>","1S0_0_","1"]
+        new=["1S0_0_","2S0_0_","1"]
+        controller.state="change_left"
+        controller.target_lane_id=old
+        controller.origin_lane_id=[">>>","1S0_0_","2"]
+        self.assertTrue(controller.follow_connected_lane(new))
+        for step in range(8):
+            observation=obs("keep",lane=new,lat=0.2,hdg=0.02)
+            observation["target_lane"]["lane_id"]=new
+            receipt=controller.update(observation,dt=0.1)
+            if step<7:
+                self.assertEqual(receipt["state"],"change_left")
+                self.assertEqual(receipt["stable_frames"],step+1)
+            else:
+                self.assertEqual(receipt["state"],"keep")
+                self.assertTrue(any(x["reason"]=="target_lane_stable_completion"
+                                    for x in receipt["transitions"]))
+
+    def test_connected_target_outside_tolerance_does_not_complete(self):
+        controller=LC3Maneuver()
+        old=[">>>","1S0_0_","1"]
+        new=["1S0_0_","2S0_0_","1"]
+        controller.state="change_left"
+        controller.target_lane_id=old
+        controller.origin_lane_id=[">>>","1S0_0_","2"]
+        self.assertTrue(controller.follow_connected_lane(new))
+        for _ in range(12):
+            observation=obs("keep",lane=new,lat=0.38,hdg=0.02)
+            observation["target_lane"]["lane_id"]=new
+            receipt=controller.update(observation,dt=0.1)
+            self.assertEqual(receipt["state"],"change_left")
+            self.assertEqual(receipt["stable_frames"],0)
+
+
 if __name__=="__main__":unittest.main()
