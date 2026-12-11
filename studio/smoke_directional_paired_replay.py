@@ -31,6 +31,42 @@ def select_directional_leads(discovery):
     return selected
 
 
+def summarize_directional_evidence(side, events, applied, baseline, enabled):
+    state="change_"+side
+    change_steps=sum(1 for item in applied if item.get("lc3_state")==state)
+    return_steps=sum(1 for item in applied if item.get("lc3_state")=="return")
+    completions=[event for event in events
+                 if event.get("reason")=="target_lane_stable_completion"
+                 and type(event.get("stable_frames")) is int
+                 and event["stable_frames"]>=8
+                 and event.get("origin_lane_id") is not None
+                 and event.get("target_lane_id") is not None
+                 and event.get("target_lane_id")!=event.get("origin_lane_id")]
+    returns=[event for event in events
+             if event.get("reason")=="returned_to_origin_lane"
+             and type(event.get("stable_frames")) is int
+             and event["stable_frames"]>=8
+             and event.get("from")=="return"
+             and event.get("origin_lane_id") is not None
+             and event.get("target_lane_id")==event.get("origin_lane_id")]
+    regression=(enabled["collisions"]>baseline["collisions"]
+                or enabled["out_of_road"]>baseline["out_of_road"])
+    return {
+        "applied_direction_steps":change_steps,
+        "applied_return_steps":return_steps,
+        "verified_stable_completions":len(completions),
+        "verified_stable_returns":len(returns),
+        "directional_round_trip_candidate":bool(change_steps>0 and return_steps>0
+            and completions and returns),
+        "collisions_baseline":baseline["collisions"],
+        "collisions_lc3":enabled["collisions"],
+        "out_of_road_baseline":baseline["out_of_road"],
+        "out_of_road_lc3":enabled["out_of_road"],
+        "safety_regression_vs_baseline":regression,
+        "transitions":events,
+    }
+
+
 def main():
     parser=argparse.ArgumentParser()
     parser.add_argument("--engine",type=Path,required=True)
@@ -62,40 +98,11 @@ def main():
                 "frozen baseline unexpectedly applied LC-3: "+side)
         events=enabled.get("lc3_transitions") or []
         applied=enabled.get("applied_action_trace") or []
-        state= "change_"+side
-        change_steps=sum(1 for item in applied if item.get("lc3_state")==state)
-        return_steps=sum(1 for item in applied if item.get("lc3_state")=="return")
-        completions=[event for event in events
-                     if event.get("reason")=="target_lane_stable_completion"
-                     and type(event.get("stable_frames")) is int
-                     and event["stable_frames"]>=8
-                     and event.get("origin_lane_id") is not None
-                     and event.get("target_lane_id") is not None
-                     and event.get("target_lane_id")!=event.get("origin_lane_id")]
-        returns=[event for event in events
-                 if event.get("reason")=="returned_to_origin_lane"
-                 and type(event.get("stable_frames")) is int
-                 and event["stable_frames"]>=8
-                 and event.get("from")=="return"
-                 and event.get("origin_lane_id") is not None
-                 and event.get("target_lane_id")==event.get("origin_lane_id")]
-        baseline_regression=(enabled["collisions"]>baseline["collisions"]
-                             or enabled["out_of_road"]>baseline["out_of_road"])
+        evidence=summarize_directional_evidence(side,events,applied,baseline,enabled)
         executed[side]={
             "scene":scene,"seed":seed,
             "discovery_eligible_frames":row["summary"][side+"_eligible_frames"],
-            "applied_direction_steps":change_steps,
-            "applied_return_steps":return_steps,
-            "verified_stable_completions":len(completions),
-            "verified_stable_returns":len(returns),
-            "directional_round_trip_candidate":bool(change_steps>0 and return_steps>0
-                and completions and returns),
-            "collisions_baseline":baseline["collisions"],
-            "collisions_lc3":enabled["collisions"],
-            "out_of_road_baseline":baseline["out_of_road"],
-            "out_of_road_lc3":enabled["out_of_road"],
-            "safety_regression_vs_baseline":baseline_regression,
-            "transitions":events,
+            **evidence,
         }
         paired[side]={"baseline":baseline,"lc3":enabled}
     report={
