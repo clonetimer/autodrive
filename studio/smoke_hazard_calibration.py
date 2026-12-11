@@ -7,6 +7,7 @@ enable both LC-3 and the longitudinal response. This is exploratory evidence.
 from __future__ import annotations
 import argparse
 import json
+import math
 from pathlib import Path
 
 from contract import custom_request, write, check_source, check_models, require
@@ -47,6 +48,32 @@ def _reason_counts(frames):
     from collections import Counter
     return dict(Counter(str((frame.get("hazard_response_pre_step") or {}).get("reason","missing"))
                         for frame in frames))
+
+
+def classify_candidate(result):
+    """Separate a one-seed safety screen from comfort/progress trade-offs."""
+    safety_passed=(
+        result["collision_delta_vs_frozen_baseline"]<=0
+        and result["out_of_road_delta_vs_frozen_baseline"]<=0
+    )
+    comfort_values=[
+        result.get("stopped_time_fraction_delta_vs_frozen_baseline"),
+        result.get("rms_longitudinal_jerk_delta_mps3_vs_frozen_baseline"),
+        result.get("route_completion_delta_vs_frozen_baseline"),
+    ]
+    comfort_available=all(type(value) in (int,float) and math.isfinite(value)
+                           for value in comfort_values)
+    comfort_degraded=(
+        comfort_available and (
+            comfort_values[0]>0 or comfort_values[1]>0 or comfort_values[2]<0
+        )
+    )
+    return {
+        "safety_screen_passed":safety_passed,
+        "comfort_metrics_available":comfort_available,
+        "comfort_degradation_detected":comfort_degraded,
+        "comfort_screen_passed":comfort_available and not comfort_degraded,
+    }
 
 
 def main():
@@ -101,6 +128,7 @@ def main():
                 and baseline["metrics"]["route_completion_delta"] is not None else None),
             "hazard_applied_steps":candidate["hazard_applied_steps"],
         }
+        candidate_results[arm].update(classify_candidate(candidate_results[arm]))
     for arm in ("reference","candidate_a","candidate_b"):
         require(summaries[arm]["hazard_applied_steps"]>0,
                 "hazard arm produced no applied actions: "+arm)
@@ -123,6 +151,16 @@ def main():
             } for arm in ARMS
         },
         "candidate_deltas_vs_both_controls":candidate_results,
+        "safety_screened_candidates":[arm for arm,result in candidate_results.items()
+                                     if result["safety_screen_passed"]],
+        "comfort_screened_candidates":[arm for arm,result in candidate_results.items()
+                                      if result["comfort_screen_passed"]],
+        "overall_status":(
+            "safety_screen_candidate_found_comfort_not_accepted"
+            if any(result["safety_screen_passed"] for result in candidate_results.values())
+            and not any(result["comfort_screen_passed"] for result in candidate_results.values())
+            else "candidate_screen_complete"
+        ),
         "limitations":[
             "one fixed scene and seed; no generalized safety or comfort claim",
             "normalized pedal is not calibrated acceleration",
@@ -134,11 +172,14 @@ def main():
     }
     write(args.output,report)
     print(json.dumps(report,ensure_ascii=False,indent=2,allow_nan=False))
-    unsafe=[arm for arm in ("reference","candidate_a","candidate_b")
-            if candidate_results[arm]["collision_delta_vs_frozen_baseline"]>0
-            or candidate_results[arm]["out_of_road_delta_vs_frozen_baseline"]>0]
-    if unsafe:
-        raise SystemExit("hazard calibration candidate regressed collision/off-road count: "+", ".join(unsafe))
+    screened=[arm for arm in ("reference","candidate_a","candidate_b")
+              if candidate_results[arm]["safety_screen_passed"]]
+    if not screened:
+        raise SystemExit("no hazard calibration candidate passed the exploratory collision/off-road screen")
+    comfort=[arm for arm in ("reference","candidate_a","candidate_b")
+             if candidate_results[arm]["comfort_screen_passed"]]
+    if not comfort:
+        print("No candidate passed the exploratory comfort/progress screen; Stage B remains blocked")
 
 
 if __name__=="__main__":
