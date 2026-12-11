@@ -326,6 +326,8 @@ def build_lane_change_observation_v5(ego, traffic, target_speed_mps):
             speed_gain=float(target_speed_mps)-current_front["vehicle_speed_along_lane_mps"]
             speed_gain_basis="target_speed_free_flow_assumption"
         return {"availability":"candidate","lane_id":lane.get("lane_id"),
+                "connected_next_lane_ids":(lane.get("connected_next_lane_ids")
+                                           if lane.get("connectivity_known") else None),
                 "route_connectivity_known":lane.get("connectivity_known"),
                 "connected_to_next_route":connected,"route_compatible":route_compatible,
                 "observed_same_lane_actor_count":kinematics.get("observed_same_lane_actor_count",0),
@@ -342,7 +344,11 @@ def build_lane_change_observation_v5(ego, traffic, target_speed_mps):
             "units":{"speed":"m/s","gap":"m","ttc":"s"},
             "ego":{"speed_mps":float(ego.speed),"target_speed_mps":float(target_speed_mps),
                    "lane_id":_lane_id(ego.lane)},
-            "current_lane":{"front_gap_m":current["front"]["net_gap_m"] if current.get("front") else None,
+            "current_lane":{"lane_id":topology["current_lane"].get("lane_id"),
+                            "connected_next_lane_ids":(
+                                topology["current_lane"].get("connected_next_lane_ids")
+                                if topology["current_lane"].get("connectivity_known") else None),
+                            "front_gap_m":current["front"]["net_gap_m"] if current.get("front") else None,
                             "front_ttc_s":current["front"]["ttc_s"] if current.get("front") else None,
                             "front_speed_mps":current["front"]["vehicle_speed_along_lane_mps"] if current.get("front") else None,
                             "observed_same_lane_actor_count":current.get("observed_same_lane_actor_count",0)},
