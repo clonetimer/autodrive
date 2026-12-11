@@ -142,6 +142,7 @@ class LC3Maneuver:
                             and candidate.get("lane_id")==desired
                             and candidate.get("route_compatible") is True
                             and (observation.get("target_lane") or {}).get("availability")=="candidate"
+                            and (observation.get("target_lane") or {}).get("lane_id")==desired
                             and (observation.get("target_lane") or {}).get("route_compatible") is True
                             and (observation.get("target_lane") or {}).get("gap_acceptable") is True
                             and (observation.get("target_lane") or {}).get("gap_measurements_complete") is True):
