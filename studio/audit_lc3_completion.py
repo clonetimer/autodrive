@@ -161,6 +161,8 @@ def audit(receipt,directional_replay=None):
                 "observation_unavailable","target_gap_screen_failed","return_timeout"))
             safety_regression=bool(row.get("safety_regression_vs_baseline"))
             checks={
+                "integrated_candidate_arm":row.get("evaluated_arm")=="lc3_plus_hazard_response",
+                "hazard_response_telemetry":type(row.get("applied_hazard_response_steps")) is int,
                 "applied_direction_steps":int(row.get("applied_direction_steps") or 0)>0,
                 "applied_return_steps":int(row.get("applied_return_steps") or 0)>0,
                 "stable_completion":int(row.get("verified_stable_completions") or 0)>0,
