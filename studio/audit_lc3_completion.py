@@ -45,19 +45,23 @@ def audit(receipt):
         right_completions=[]
         left_returns=[]
         right_returns=[]
+        pending_side=None
         pending_return=None
         for event in events:
-            if event in verified_completed:
-                side_attempts=[e for e in attempted
-                               if e.get("target_lane_id")==event.get("target_lane_id")
-                               and e.get("origin_lane_id")==event.get("origin_lane_id")]
-                side="left" if any(e.get("to")=="change_left" for e in side_attempts) else (
-                     "right" if any(e.get("to")=="change_right" for e in side_attempts) else None)
+            if event.get("to") in ("change_left","change_right"):
+                # Carry maneuver direction by event order, not lane-ID equality.
+                # Native lane IDs legitimately change at connected road-segment
+                # boundaries, while the physical maneuver remains the same.
+                pending_side=event["to"].removeprefix("change_")
+                pending_return=None
+            elif event in verified_completed:
+                side=pending_side
                 if side is None:
                     pending_return=None
                     continue
                 (left_completions if side=="left" else right_completions).append(event)
                 pending_return=(side,event.get("origin_lane_id"))
+                pending_side=None
             elif event in verified_returns and pending_return is not None:
                 side,origin_id=pending_return
                 if (event.get("origin_lane_id")==origin_id
