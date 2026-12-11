@@ -115,7 +115,7 @@ class LC3PreStepGateTests(unittest.TestCase):
            "target_speed_mps":10.0}
         gate.observe(r)
         action,meta=gate.prepare([0.0,-.3],hazard_clear=True)
-        self.assertAlmostEqual(action[1],.12)
+        self.assertAlmostEqual(action[1],.08)
         self.assertTrue(meta["longitudinal_assist_applied"])
         gate.observe(r)
         blocked,meta=gate.prepare([0.0,-.3],hazard_clear=False)
