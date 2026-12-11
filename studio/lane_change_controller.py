@@ -283,15 +283,6 @@ class LC3Maneuver:
                     self.return_available=False
                     self.last_completed_origin_lane_id=None
                     self.last_completed_target_lane_id=None
-            elif self.state in ("change_left","change_right") and self.elapsed_s>self.config.max_duration_s:
-                self._transition("return","maneuver_timeout")
-            elif self.state=="return" and self.elapsed_s>self.config.return_max_duration_s:
-                self._transition("keep","return_timeout")
-                self._clear_lane_continuity()
-                self.origin_lane_id=current_id
-                self.return_available=False
-                self.last_completed_origin_lane_id=None
-                self.last_completed_target_lane_id=None
             elif self.state=="return" and current_id==self.origin_lane_id:
                 lat=observation.get("target_lateral_error_m")
                 hdg=observation.get("target_heading_error_rad")
@@ -320,6 +311,18 @@ class LC3Maneuver:
                     self.return_available=(completed_origin is not None
                                            and completed_target is not None
                                            and completed_origin!=completed_target)
+        # Evaluate stable completion/return on the current measured frame before
+        # expiring the maneuver. Otherwise the 8th consecutive in-tolerance
+        # frame can be discarded at the deadline (observed at seed 58006).
+        if self.state in ("change_left","change_right") and self.elapsed_s>self.config.max_duration_s:
+            self._transition("return","maneuver_timeout")
+        elif self.state=="return" and self.elapsed_s>self.config.return_max_duration_s:
+            self._transition("keep","return_timeout")
+            self._clear_lane_continuity()
+            self.origin_lane_id=current_id
+            self.return_available=False
+            self.last_completed_origin_lane_id=None
+            self.last_completed_target_lane_id=None
         lateral=observation.get("target_lateral_error_m")
         heading=observation.get("target_heading_error_rad")
         steer=None

@@ -6,6 +6,7 @@ from smoke_hazard_calibration import classify_candidate
 class HazardCalibrationScreenTests(unittest.TestCase):
     def test_collision_regression_rejects_candidate_even_with_better_comfort(self):
         result=classify_candidate({
+            "hazard_applied_steps":5,
             "collision_delta_vs_frozen_baseline":1,
             "out_of_road_delta_vs_frozen_baseline":0,
             "stopped_time_fraction_delta_vs_frozen_baseline":-0.03,
@@ -49,6 +50,20 @@ class HazardCalibrationScreenTests(unittest.TestCase):
         })
         self.assertTrue(result["safety_screen_passed"])
         self.assertFalse(result["comfort_metrics_available"])
+        self.assertFalse(result["comfort_screen_passed"])
+
+
+    def test_zero_intervention_is_not_misclassified_as_safe(self):
+        result=classify_candidate({
+            "hazard_applied_steps":0,
+            "collision_delta_vs_frozen_baseline":0,
+            "out_of_road_delta_vs_frozen_baseline":0,
+            "stopped_time_fraction_delta_vs_frozen_baseline":0,
+            "rms_longitudinal_jerk_delta_mps3_vs_frozen_baseline":0,
+            "route_completion_delta_vs_frozen_baseline":0,
+        })
+        self.assertFalse(result["intervention_observed"])
+        self.assertFalse(result["safety_screen_passed"])
         self.assertFalse(result["comfort_screen_passed"])
 
 

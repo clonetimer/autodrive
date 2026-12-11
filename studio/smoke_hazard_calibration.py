@@ -51,9 +51,12 @@ def _reason_counts(frames):
 
 
 def classify_candidate(result):
-    """Separate a one-seed safety screen from comfort/progress trade-offs."""
+    """Require a measured intervention before screening hazard efficacy."""
+    intervention_observed=(type(result.get("hazard_applied_steps")) is int
+                           and result["hazard_applied_steps"]>0)
     safety_passed=(
-        result["collision_delta_vs_frozen_baseline"]<=0
+        intervention_observed
+        and result["collision_delta_vs_frozen_baseline"]<=0
         and result["out_of_road_delta_vs_frozen_baseline"]<=0
     )
     comfort_values=[
@@ -69,10 +72,11 @@ def classify_candidate(result):
         )
     )
     return {
+        "intervention_observed":intervention_observed,
         "safety_screen_passed":safety_passed,
         "comfort_metrics_available":comfort_available,
         "comfort_degradation_detected":comfort_degraded,
-        "comfort_screen_passed":comfort_available and not comfort_degraded,
+        "comfort_screen_passed":intervention_observed and comfort_available and not comfort_degraded,
     }
 
 
@@ -129,12 +133,14 @@ def main():
             "hazard_applied_steps":candidate["hazard_applied_steps"],
         }
         candidate_results[arm].update(classify_candidate(candidate_results[arm]))
-    for arm in ("reference","candidate_a","candidate_b"):
-        require(summaries[arm]["hazard_applied_steps"]>0,
-                "hazard arm produced no applied actions: "+arm)
     report={
         "schema":"r1_stage_b_hazard_calibration_pilot_v1",
         "classification":"single-seed exploratory paired calibration; not safety acceptance",
+        "hazard_exposure_status":(
+            "intervention_observed" if any(summaries[arm]["hazard_applied_steps"]>0
+                for arm in ("reference","candidate_a","candidate_b"))
+            else "not_exercised_no_measured_conflict"
+        ),
         "scene":SCENE,"model_lineage":"101","model_hashes":check_models(args.models),
         "same_initial_state":True,"frozen_baseline_included":True,
         "lc3_execution_enabled":True,
@@ -156,7 +162,9 @@ def main():
         "comfort_screened_candidates":[arm for arm,result in candidate_results.items()
                                       if result["comfort_screen_passed"]],
         "overall_status":(
-            "no_candidate_passed_safety_screen"
+            "not_exercised_no_measured_conflict"
+            if not any(result["intervention_observed"] for result in candidate_results.values())
+            else "no_candidate_passed_safety_screen"
             if not any(result["safety_screen_passed"] for result in candidate_results.values())
             else "safety_screen_candidate_found_comfort_not_accepted"
             if not any(result["comfort_screen_passed"] for result in candidate_results.values())
