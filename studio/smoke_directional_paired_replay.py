@@ -73,6 +73,13 @@ def _control_trace_summary(applied, state):
     lateral=values(("tracking_errors","lateral_error_m"))
     offsets=values(("lane_offset_m",))
     blends=values(("steering_blend",))
+    pedal_uplifts=[float(item["final_longitudinal"])-float(item["original_longitudinal"])
+                   for item in rows if type(item.get("final_longitudinal")) in (int,float)
+                   and type(item.get("original_longitudinal")) in (int,float)]
+    assist_reasons={}
+    for item in rows:
+        reason=item.get("longitudinal_assist_reason") or "not_recorded"
+        assist_reasons[reason]=assist_reasons.get(reason,0)+1
     return {
         "frames":len(rows),
         "steering_blend":blends[0] if blends and all(abs(x-blends[0])<1e-12 for x in blends) else None,
@@ -82,6 +89,9 @@ def _control_trace_summary(applied, state):
         "lateral_error_start_m":lateral[0] if lateral else None,
         "lateral_error_end_m":lateral[-1] if lateral else None,
         "max_abs_lateral_error_m":max((abs(x) for x in lateral),default=None),
+        "longitudinal_assist_steps":sum(bool(item.get("longitudinal_assist_applied")) for item in rows),
+        "longitudinal_assist_reasons":assist_reasons,
+        "max_longitudinal_pedal_uplift":max(pedal_uplifts,default=0.0),
         "lane_offset_start_m":offsets[0] if offsets else None,
         "lane_offset_end_m":offsets[-1] if offsets else None,
     }
