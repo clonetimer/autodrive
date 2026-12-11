@@ -1,6 +1,6 @@
 import unittest
 
-from smoke_hazard_calibration import classify_candidate
+from smoke_hazard_calibration import classify_candidate, calibration_gate_failure
 
 
 class HazardCalibrationScreenTests(unittest.TestCase):
@@ -55,6 +55,16 @@ class HazardCalibrationScreenTests(unittest.TestCase):
         self.assertFalse(result["comfort_metrics_available"])
         self.assertFalse(result["comfort_screen_passed"])
 
+
+    def test_no_measured_conflict_is_inconclusive_not_ci_failure(self):
+        report={"hazard_exposure_status":"not_exercised_no_measured_conflict",
+                "safety_screened_candidates":[]}
+        self.assertFalse(calibration_gate_failure(report))
+
+    def test_measured_intervention_without_safe_candidate_fails(self):
+        report={"hazard_exposure_status":"intervention_observed",
+                "safety_screened_candidates":[]}
+        self.assertTrue(calibration_gate_failure(report))
 
     def test_zero_intervention_is_not_misclassified_as_safe(self):
         result=classify_candidate({
