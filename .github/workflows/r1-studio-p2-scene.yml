@@ -89,6 +89,7 @@ jobs:
           python -m pip install numpy==1.26.4 opencv-python==4.10.0.84 gymnasium==1.2.3 PyYAML pillow packaging pettingzoo tensorboard external/metadrive_simulator-0.4.3-py3-none-any.whl
           python -m pip check
       - name: Verify official simulator assets
+        id: stage_b_setup
         working-directory: frozen_engine
         run: |
           curl --fail --location --retry 3 --output ../external/assets.zip https://github.com/metadriverse/metadrive/releases/download/MetaDrive-0.4.3/assets.zip
@@ -133,12 +134,15 @@ jobs:
             exit 1
           fi
       - name: Stage B paired hazard comfort calibration pilot
+        if: ${{ !cancelled() && steps.stage_b_setup.outcome == 'success' }}
         run: |
           python studio/smoke_hazard_calibration.py --engine frozen_engine --models studio/models --workspace studio_runs/hazard-calibration --output studio/R1_5_HAZARD_CALIBRATION_PILOT.json
       - name: Stage B predeclared left-right scenario discovery
+        if: ${{ !cancelled() && steps.stage_b_setup.outcome == 'success' }}
         run: |
           python studio/smoke_directional_scenario_discovery.py --engine frozen_engine --models studio/models --workspace studio_runs/directional-discovery --output studio/R1_5_DIRECTIONAL_SCENARIO_DISCOVERY.json
       - name: Stage B paired replay of discovered left-right candidates
+        if: ${{ !cancelled() && steps.stage_b_setup.outcome == 'success' }}
         run: |
           python studio/smoke_directional_paired_replay.py --engine frozen_engine --models studio/models --workspace studio_runs/directional-paired --discovery studio/R1_5_DIRECTIONAL_SCENARIO_DISCOVERY.json --output studio/R1_5_DIRECTIONAL_PAIRED_REPLAY.json
       - uses: actions/upload-artifact@v4
