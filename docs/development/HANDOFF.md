@@ -9,7 +9,7 @@
 Continue Stage B integrated control acceptance on PR #76.
 
 - Branch: `feat/studio-r1.5-stage-b-dynamics`
-- Head: `3a510e7538bfb91692c21c4759eca60ba088ef7c`
+- Code-under-test SHA: `3a510e7538bfb91692c21c4759eca60ba088ef7c` (documentation-only checkpoint follows on this branch; use the latest branch head for the next checkout).
 - PR: https://github.com/clonetimer/autodrive/pull/76 (Draft)
 - Overall latest CI: https://github.com/clonetimer/autodrive/actions/runs/48757045631 (FAIL)
 
