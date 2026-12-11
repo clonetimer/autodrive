@@ -1,8 +1,8 @@
 """Stage B LC-3 maneuver-completion gate over immutable paired smoke receipt.
 
-A green integration smoke proves actions were applied; this separate gate
-requires physically observed target-lane completion and an acceptable return.
-It never modifies gains, thresholds, seeds, or recorded trajectories.
+The enhanced LC-3+hazard arm is the candidate under evaluation. LC-3-only is
+an intentionally unsafe negative control and remains visible in the report,
+but must never veto the enhanced candidate's acceptance result.
 """
 from __future__ import annotations
 import argparse
@@ -13,10 +13,12 @@ from pathlib import Path
 def audit(receipt):
     results=[]
     for pair in receipt["pairs"]:
-        enabled=pair["lc3_enabled"]
         baseline=pair["baseline"]
+        enabled=pair.get("hazard_response")
+        if not isinstance(enabled,dict):
+            raise ValueError("paired receipt missing hazard_response enhanced candidate; refusing LC-3-only fallback")
+        negative_control=pair.get("lc3_enabled") or {}
         events=enabled.get("lc3_transitions") or []
-        reasons=[e["reason"] for e in events]
         attempted=[e for e in events if e["to"] in ("change_left","change_right")]
         completed=[e for e in events if e["reason"]=="target_lane_stable_completion"]
         returned=[e for e in events if e["reason"]=="returned_to_origin_lane"]
@@ -69,8 +71,12 @@ def audit(receipt):
         timeouts=[e for e in events if e["reason"]=="maneuver_timeout"]
         safety_regression=(enabled["collisions"]>baseline["collisions"] or
                            enabled["out_of_road"]>baseline["out_of_road"])
+        negative_control_regression=(
+            negative_control.get("collisions",0)>baseline["collisions"] or
+            negative_control.get("out_of_road",0)>baseline["out_of_road"])
         results.append({
             "scene":pair["request"]["scene"],"seed":enabled["seed"],
+            "evaluated_arm":"hazard_response",
             "applied_steps":enabled["applied_lc3_steps"],
             "attempted":len(attempted),"stable_completions":len(completed),
             "verified_8_frame_completions":len(verified_completed),
@@ -84,6 +90,9 @@ def audit(receipt):
             "timeouts":len(timeouts),
             "tracking_drops":len(dropped),
             "safety_regression":safety_regression,
+            "negative_control_collisions":negative_control.get("collisions"),
+            "negative_control_out_of_road":negative_control.get("out_of_road"),
+            "negative_control_safety_regression":negative_control_regression,
             "transitions":events,
         })
     attempted=sum(x["attempted"] for x in results)
@@ -101,10 +110,10 @@ def audit(receipt):
     right_returns=sum(x["right_stable_returns"] for x in results)
     dropped=sum(x["tracking_drops"] for x in results)
     safety=any(x["safety_regression"] for x in results)
+    negative_control_safety=any(x["negative_control_safety_regression"] for x in results)
     # Stage-B maneuver gate: require a measured stable target-lane completion
     # AND a measured stable return to the recorded origin lane, with no tracking
-    # drops or paired safety regression. Broad left/right coverage and multi-seed
-    # repeatability remain separate acceptance requirements.
+    # drops or paired safety regression in the enhanced candidate arm.
     passed=(attempted>0 and completed>0 and verified_completed>0
             and applied_change_steps>0 and applied_left_steps>0 and applied_right_steps>0
             and safe_returns>0 and verified_returns>0 and applied_return_steps>0
@@ -114,6 +123,8 @@ def audit(receipt):
     return {
         "schema":"r1_studio_lc3_stage_b_completion_audit_v1",
         "classification":"exploratory_stage_b_gate_not_release_acceptance",
+        "evaluated_arm":"hazard_response",
+        "negative_control":"lc3_enabled",
         "passed":passed,"attempted":attempted,
         "stable_completions":completed,"verified_8_frame_completions":verified_completed,
         "safe_returns":safe_returns,"verified_8_frame_returns":verified_returns,
@@ -122,7 +133,9 @@ def audit(receipt):
         "left_stable_completions":left_completions,"right_stable_completions":right_completions,
         "left_stable_returns":left_returns,"right_stable_returns":right_returns,
         "tracking_drops":dropped,
-        "safety_regression":safety,"scenes":results,
+        "safety_regression":safety,
+        "negative_control_safety_regression":negative_control_safety,
+        "scenes":results,
         "limitations":["single fixed three-scene matrix",
                        "right/left coverage and repeatability require separate acceptance",
                        "LC-2 gap/TTC thresholds are research screens, not safety certification"],
