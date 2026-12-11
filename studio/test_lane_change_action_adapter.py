@@ -29,6 +29,33 @@ class MetaDriveActionAdapterTests(unittest.TestCase):
         self.assertEqual(action[1],-.3)
         self.assertAlmostEqual(meta["steering_blend"],.25)
 
+    def test_longitudinal_assist_requires_measured_gap_and_clear_shadow(self):
+        r={**receipt("change_right",-.2),"origin_lane_id":"L0","target_lane_id":"R0",
+           "current_lane_id":"L0","target_gap_acceptable":True,
+           "target_gap_measurements_complete":True,"ego_speed_mps":7.0,
+           "target_speed_mps":10.0,"hazard_clear":True}
+        action,meta=adapt_metadrive_action([-.1,-.3],r,enabled=True,steering_sign=1,
+            steering_blend=.45,longitudinal_assist=True)
+        self.assertAlmostEqual(action[1],.12)
+        self.assertTrue(meta["longitudinal_assist_applied"])
+        for key,value in (("target_gap_acceptable",False),("target_gap_measurements_complete",False),
+                          ("hazard_clear",False)):
+            blocked={**r,key:value}
+            result,provenance=adapt_metadrive_action([-.1,-.3],blocked,enabled=True,
+                steering_sign=1,steering_blend=.45,longitudinal_assist=True)
+            self.assertEqual(result[1],-.3)
+            self.assertFalse(provenance["longitudinal_assist_applied"])
+
+    def test_longitudinal_assist_never_overrides_when_speed_margin_small(self):
+        r={**receipt("return",-.2),"origin_lane_id":"L0","target_lane_id":"L0",
+           "current_lane_id":"L1","target_gap_acceptable":True,
+           "target_gap_measurements_complete":True,"ego_speed_mps":9.5,
+           "target_speed_mps":10.0,"hazard_clear":True}
+        action,meta=adapt_metadrive_action([-.1,-.2],r,enabled=True,steering_sign=1,
+            steering_blend=.45,longitudinal_assist=True)
+        self.assertEqual(action[1],-.2)
+        self.assertFalse(meta["longitudinal_assist_applied"])
+
     def test_invalid_steering_blend_rejected(self):
         for blend in (0,-.1,1.1,float("nan"),True):
             with self.assertRaises(ValueError):
