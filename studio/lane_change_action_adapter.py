@@ -9,7 +9,7 @@ import math
 SCHEMA="r1_studio_lc3_action_adapter_v1"
 ACTIVE={"change_left","change_right","return"}
 
-def adapt_metadrive_action(model_action,lc3_receipt,*,enabled=False,steering_sign=None,steering_blend=0.65):
+def adapt_metadrive_action(model_action,lc3_receipt,*,enabled=False,steering_sign=None,steering_blend=0.65,longitudinal_assist=False):
     """Return (final_action, provenance); default path is byte-for-byte model action.
 
     MetaDrive continuous action is represented here as [steering, longitudinal].
@@ -29,7 +29,7 @@ def adapt_metadrive_action(model_action,lc3_receipt,*,enabled=False,steering_sig
                 "reason":"lc3_disabled","model_action":base,
                 "final_action":base.copy(),"steering_sign":steering_sign,
                 "steering_blend":float(steering_blend),
-                "longitudinal_source":"original_model_action"}
+                "longitudinal_source":"original_model_action","longitudinal_assist_enabled":bool(longitudinal_assist)}
     if not enabled:
         return base,provenance
     if type(steering_sign) is not int or steering_sign not in (-1,1):
@@ -55,7 +55,27 @@ def adapt_metadrive_action(model_action,lc3_receipt,*,enabled=False,steering_sig
     # replacing it. The prior full override drove yaw to ~0.30 rad in the
     # right-lane replay and caused the unchanged longitudinal head to brake.
     steering=max(-0.35,min(0.35,blended))
-    final=[steering,base[1]]
+    longitudinal=base[1]
+    assist_reason="disabled"
+    if longitudinal_assist:
+        current_lane=lc3_receipt.get("current_lane_id")
+        target_lane=lc3_receipt.get("target_lane_id")
+        speed=lc3_receipt.get("ego_speed_mps")
+        target_speed=lc3_receipt.get("target_speed_mps")
+        eligible=(state in ACTIVE and target_lane is not None and current_lane is not None
+                  and target_lane!=current_lane
+                  and lc3_receipt.get("target_gap_acceptable") is True
+                  and lc3_receipt.get("target_gap_measurements_complete") is True
+                  and lc3_receipt.get("hazard_clear") is True
+                  and type(speed) in (int,float) and math.isfinite(speed) and speed>=0
+                  and type(target_speed) in (int,float) and math.isfinite(target_speed) and target_speed>0)
+        if eligible and target_speed-speed>=1.0:
+            support=min(0.12,max(0.0,0.04*(target_speed-speed)))
+            longitudinal=max(longitudinal,support)
+            assist_reason="gap_and_shadow_clear_speed_support"
+        else:
+            assist_reason="not_eligible_or_speed_margin_small"
+    final=[steering,longitudinal]
     provenance.update(applied=True,reason="lc3_candidate_applied",
                       candidate_steering=float(candidate),
                       signed_candidate_steering=signed_candidate,
@@ -63,7 +83,9 @@ def adapt_metadrive_action(model_action,lc3_receipt,*,enabled=False,steering_sig
                       receipt_state=state,
                       receipt_target_lane_id=lc3_receipt.get("target_lane_id"),
                       receipt_origin_lane_id=lc3_receipt.get("origin_lane_id"),
-                      final_action=final.copy())
+                      final_action=final.copy(),original_longitudinal=base[1],
+                      final_longitudinal=longitudinal,longitudinal_assist_reason=assist_reason,
+                      longitudinal_assist_applied=longitudinal!=base[1])
     return final,provenance
 
 
@@ -74,10 +96,11 @@ class LC3PreStepGate:
     after the resulting state has been recorded. Default-disabled behavior
     preserves the original model action unchanged.
     """
-    def __init__(self, *, enabled=False, steering_sign=None, steering_blend=0.65):
+    def __init__(self, *, enabled=False, steering_sign=None, steering_blend=0.65, longitudinal_assist=False):
         self.enabled=bool(enabled)
         self.steering_sign=steering_sign
         self.steering_blend=steering_blend
+        self.longitudinal_assist=bool(longitudinal_assist)
         self.pending_receipt=None
         self.last_provenance=None
 
@@ -89,7 +112,8 @@ class LC3PreStepGate:
         final, provenance=adapt_metadrive_action(
             model_action,self.pending_receipt,
             enabled=self.enabled,steering_sign=self.steering_sign,
-            steering_blend=self.steering_blend)
+            steering_blend=self.steering_blend,
+            longitudinal_assist=self.longitudinal_assist)
         self.last_provenance=provenance
         # Receipts are single-use and cannot be replayed across steps.
         self.pending_receipt=None
