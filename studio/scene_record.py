@@ -10,7 +10,7 @@ from pathlib import Path
 from contract import require,read,write,sha,verify_any_report,SOURCE_COMMIT,SOURCE_TREE
 from live import LIVE_FILE,LIVE_SCHEMA,MAX_TRAIL,live_map_filename
 from lane_change_diagnostics import diagnose_neighbors,diagnose_lane_topology,diagnose_lane_change_candidates,build_lane_change_observation_v5,lane_tracking_error,diagnose_collision_geometry,DynamicCutInMonitor
-from lane_change_policy import decide_lane_change
+from lane_change_policy import decide_lane_change,decide_return_to_origin
 from lane_change_controller import LC3Maneuver,adapt_v5_for_lc3,select_lc3_tracking_reference
 from lane_change_action_adapter import LC3PreStepGate
 from lane_change_hazard_response import HazardConfig,HazardResponse,online_hazard_inputs
@@ -565,10 +565,23 @@ class SceneRecorder:
             "current_native_lane_id":current_native_lane,
             "active_target_lane_id":self.lc3.target_lane_id,
         }
+        return_decision={"action":"keep","target_lane_id":self.lc3.last_completed_origin_lane_id,
+                         "side":None,"reason_codes":["no_completed_pass_return_pending"],
+                         "execution":"not_executed"}
+        tracking_decision_source=decision
+        if self.lc3.state=="keep" and self.lc3.return_available:
+            return_decision=decide_return_to_origin(
+                tactical,self.lc3.last_completed_origin_lane_id)
+            # A pending return obligation blocks unrelated new lane changes.
+            tracking_decision_source=(return_decision if return_decision.get("action")=="return_to_origin"
+                                      else {"schema":"r1_lane_change_decision_lc2_v1",
+                                            "action":"keep","execution":"not_executed",
+                                            "reason_codes":return_decision.get("reason_codes",[])})
+        frame["lc3_return_decision"]=return_decision
         tracking_key,tracking_decision=select_lc3_tracking_reference(
             self.lc3.state,self.lc3.target_lane_id,self.lc3.origin_lane_id,
             (tactical.get("ego") or {}).get("lane_id"),tracking_records,
-            lc2_decision=decision)
+            lc2_decision=tracking_decision_source)
         if tracking_key is None:
             tracking={}
             decision=tracking_decision
@@ -578,9 +591,12 @@ class SceneRecorder:
         active_target=(self.lc3.origin_lane_id if self.lc3.state=="return" else
                        self.lc3.target_lane_id if self.lc3.state in ("change_left","change_right") else None)
         if tactical.get("status")=="measured":
-            adapted=adapt_v5_for_lc3(tactical,decision,tracking,active_target_lane_id=active_target)
+            adapted=adapt_v5_for_lc3(tactical,decision if self.lc3.state!="keep" or not self.lc3.return_available
+                                     else tracking_decision,
+                                     tracking,active_target_lane_id=active_target)
         else:
             adapted={"schema":"r1_lane_change_observation_v5","status":"unavailable","reason":"tactical observation unavailable"}
+        adapted["lc2_return_reference"]=return_decision
         frame["lane_change_lc3_candidate"]=self.lc3.update(adapted,dt=float(self.req.get("simulation_dt_s",0.1)))
         self.lc3_gate.observe(frame["lane_change_lc3_candidate"])
         self.current["frames"].append(frame)
