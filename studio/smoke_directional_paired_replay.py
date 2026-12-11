@@ -169,7 +169,8 @@ def main():
         baseline=run_one(label+"-baseline",False,args,request)
         enabled=run_one(label+"-lc3-hazard",True,args,request,hazard_response=True,
                          steering_blend=DIRECTIONAL_STEERING_BLEND,
-                         lc3_max_duration_s=DIRECTIONAL_MAX_DURATION_S)
+                         lc3_max_duration_s=DIRECTIONAL_MAX_DURATION_S,
+                         lc3_longitudinal_assist=True)
         require(baseline["initial_ego"]==enabled["initial_ego"],
                 "paired initial state mismatch: "+side)
         require(baseline["lc3_enabled"] is False and enabled["lc3_enabled"] is True,
@@ -196,6 +197,7 @@ def main():
         "paired_replay_max_steps":PAIRED_REPLAY_MAX_STEPS,
         "directional_steering_blend":DIRECTIONAL_STEERING_BLEND,
         "directional_max_duration_s":DIRECTIONAL_MAX_DURATION_S,
+        "directional_longitudinal_assist":True,
         "horizon_policy":"paired replay extends the discovered seed to allow a complete maneuver/return window; baseline and candidate use identical request; no acceptance threshold is relaxed",
         "model_hashes":model_hashes,
         "selected_leads":{side:{"scene":row["scene"],"seed":row["seed"],
@@ -207,7 +209,7 @@ def main():
             "discovery uses its fixed 300-step horizon; paired replay extends to 420 steps solely to avoid truncating post-completion return evidence",
             "LC-2 eligibility at discovery time is not proof of safety",
             "LC-3 plus hazard response does not force the requested direction; zero applied steps is a valid negative result",
-            "directional replay uses a predeclared 0.45 blend and 10 s outbound maneuver window; completion and gap thresholds remain unchanged",
+            "directional replay uses a predeclared 0.45 blend, 10 s outbound window and bounded longitudinal progress assist gated by measured target-lane gap and clear cut-in shadow; completion/gap thresholds remain unchanged",
             "transition labels must be cross-checked against applied-action traces and lane identities",
             "collision/off-road non-regression is necessary but not sufficient for safety"
         ],
