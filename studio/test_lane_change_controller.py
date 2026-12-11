@@ -463,6 +463,94 @@ class LC3ConnectedSegmentContinuationTests(unittest.TestCase):
             self.assertFalse(controller.follow_connected_lane(["1S0_0_","2S0_0_","1"]))
 
 
+class LC3ConnectedLanePairTopologyTests(unittest.TestCase):
+    def _observation(self,current_id,current_next,left_id,left_next,right_id=None,right_next=None):
+        return {
+            "schema":"r1_lane_change_observation_v5","status":"measured",
+            "ego":{"lane_id":current_id},
+            "current_lane":{"lane_id":current_id,"connected_next_lane_ids":current_next},
+            "left":{"availability":"candidate" if left_id is not None else "no_adjacent_reference_lane",
+                    "lane_id":left_id,"connected_next_lane_ids":left_next},
+            "right":{"availability":"candidate" if right_id is not None else "no_adjacent_reference_lane",
+                     "lane_id":right_id,"connected_next_lane_ids":right_next},
+        }
+
+    def _old_and_next(self):
+        return (["A","B","2"],["A","B","1"],["B","C","2"],["B","C","1"])
+
+    def test_outbound_continuity_remaps_both_origin_and_target_by_native_links(self):
+        origin,target,origin_next,target_next=self._old_and_next()
+        controller=LC3Maneuver()
+        controller.state="change_left"
+        controller.origin_lane_id=origin
+        controller.target_lane_id=target
+        before=self._observation(origin,[origin_next],target,[target_next])
+        self.assertFalse(controller.follow_connected_lane_topology(origin,before))
+        after=self._observation(origin_next,[["C","D","2"]],target_next,[["C","D","1"]])
+        self.assertTrue(controller.follow_connected_lane_topology(origin_next,after))
+        self.assertEqual(controller.origin_lane_id,origin_next)
+        self.assertEqual(controller.target_lane_id,target_next)
+
+    def test_outbound_continuity_also_works_when_ego_enters_target_successor_first(self):
+        origin,target,origin_next,target_next=self._old_and_next()
+        controller=LC3Maneuver()
+        controller.state="change_left"
+        controller.origin_lane_id=origin
+        controller.target_lane_id=target
+        before=self._observation(origin,[origin_next],target,[target_next])
+        controller.follow_connected_lane_topology(origin,before)
+        after=self._observation(target_next,[["C","D","1"]],origin_next,[["C","D","2"]])
+        self.assertTrue(controller.follow_connected_lane_topology(target_next,after))
+        self.assertEqual(controller.origin_lane_id,origin_next)
+        self.assertEqual(controller.target_lane_id,target_next)
+
+    def test_pending_return_continuity_remaps_recorded_origin_and_occupied_lane(self):
+        origin,target,origin_next,target_next=self._old_and_next()
+        controller=LC3Maneuver()
+        controller.state="keep"
+        controller.return_available=True
+        controller.origin_lane_id=origin
+        controller.last_completed_origin_lane_id=origin
+        controller.last_completed_target_lane_id=target
+        before=self._observation(target,[target_next],origin,[origin_next])
+        self.assertFalse(controller.follow_connected_lane_topology(target,before))
+        after=self._observation(target_next,[["C","D","1"]],origin_next,[["C","D","2"]])
+        self.assertTrue(controller.follow_connected_lane_topology(target_next,after))
+        self.assertEqual(controller.last_completed_origin_lane_id,origin_next)
+        self.assertEqual(controller.last_completed_target_lane_id,target_next)
+        self.assertEqual(controller.origin_lane_id,origin_next)
+
+    def test_active_return_continuity_remaps_return_target_and_occupied_lane(self):
+        origin,target,origin_next,target_next=self._old_and_next()
+        controller=LC3Maneuver()
+        controller.state="return"
+        controller.origin_lane_id=origin
+        controller.target_lane_id=origin
+        controller.last_completed_origin_lane_id=origin
+        controller.last_completed_target_lane_id=target
+        before=self._observation(target,[target_next],origin,[origin_next])
+        controller.follow_connected_lane_topology(target,before)
+        after=self._observation(target_next,[["C","D","1"]],origin_next,[["C","D","2"]])
+        self.assertTrue(controller.follow_connected_lane_topology(target_next,after))
+        self.assertEqual(controller.origin_lane_id,origin_next)
+        self.assertEqual(controller.target_lane_id,origin_next)
+        self.assertEqual(controller.last_completed_origin_lane_id,origin_next)
+        self.assertEqual(controller.last_completed_target_lane_id,target_next)
+
+    def test_ambiguous_or_unobserved_counterpart_fails_closed(self):
+        origin,target,origin_next,target_next=self._old_and_next()
+        controller=LC3Maneuver()
+        controller.state="change_left"
+        controller.origin_lane_id=origin
+        controller.target_lane_id=target
+        before=self._observation(origin,[origin_next],target,[target_next,["B","C","0"]])
+        controller.follow_connected_lane_topology(origin,before)
+        ambiguous=self._observation(origin_next,[],target_next,[],["B","C","0"],[])
+        self.assertFalse(controller.follow_connected_lane_topology(origin_next,ambiguous))
+        self.assertEqual(controller.origin_lane_id,origin)
+        self.assertEqual(controller.target_lane_id,target)
+
+
 class LC3ConnectedSegmentCompletionTests(unittest.TestCase):
     def test_connected_target_completes_after_eight_measured_stable_frames(self):
         controller=LC3Maneuver()
