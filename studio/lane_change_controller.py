@@ -13,7 +13,7 @@ STATES={"keep","change_left","change_right","return"}
 
 @dataclass(frozen=True)
 class LC3Config:
-    max_duration_s: float = 5.0
+    max_duration_s: float = 8.0
     completion_lateral_error_m: float = 0.35
     completion_heading_error_rad: float = 0.12
     completion_stable_frames: int = 8
