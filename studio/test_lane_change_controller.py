@@ -260,6 +260,7 @@ class LC3Tests(unittest.TestCase):
         c.update(obs(lane="L1"))
         c.update(obs(lane="L1"))
         return_obs=obs(lane="L1")
+        return_obs["target_lane"]["lane_id"]="L0"
         return_obs["left"]={"availability":"candidate","route_compatible":True,"lane_id":"L0"}
         return_obs["lc2_return_reference"]={"action":"return_to_origin","side":"left",
                                              "target_lane_id":"L0"}
@@ -274,6 +275,7 @@ class LC3Tests(unittest.TestCase):
         c.update(obs("change_left",lane="L0"))
         c.update(obs(lane="L1"))
         return_obs=obs(lane="L1")
+        return_obs["target_lane"]["lane_id"]="L0"
         return_obs["left"]={"availability":"candidate","route_compatible":True,"lane_id":"L0"}
         return_obs["lc2_return_reference"]={"action":"return_to_origin","side":"left",
                                              "target_lane_id":"L0"}
@@ -300,6 +302,7 @@ class LC3Tests(unittest.TestCase):
         c.update(obs(lane="L1"))
         c.update(obs(lane="L1"))
         return_obs=obs(lane="L1")
+        return_obs["target_lane"]["lane_id"]="L0"
         return_obs["left"]={"availability":"candidate","route_compatible":True,"lane_id":"L0"}
         return_obs["lc2_return_reference"]={"action":"return_to_origin","side":"left",
                                              "target_lane_id":"L0"}
