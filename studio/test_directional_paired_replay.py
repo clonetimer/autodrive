@@ -1,6 +1,6 @@
 import unittest
 
-from smoke_directional_paired_replay import select_directional_leads, summarize_directional_evidence
+from smoke_directional_paired_replay import select_directional_leads, summarize_directional_evidence, extend_replay_request
 
 
 def row(scene,seed,left,right):
@@ -32,6 +32,19 @@ class DirectionalPairedReplayTests(unittest.TestCase):
         self.assertEqual(selected["left"]["scene"],"dense_progress")
         self.assertEqual(selected["left"]["seed"],58003)
         self.assertNotIn("right",selected)
+
+    def test_paired_replay_extends_horizon_without_changing_seed_or_scene(self):
+        from contract import custom_request
+        source=custom_request("101","dense_progress",traffic_density=0.28,
+            target_speed=10.0,max_steps=300,seed_start=58006,episode_count=1)
+        selected={"scene":"dense_progress","seed":58006,"request":source}
+        replay=extend_replay_request(selected)
+        self.assertEqual(replay["scene"],"dense_progress")
+        self.assertEqual(replay["profile"]["seeds"],[58006])
+        self.assertEqual(replay["profile"]["steps"],420)
+        self.assertEqual(replay["parameters"]["traffic_density"],0.28)
+        self.assertEqual(replay["parameters"]["target_speed"],10.0)
+        self.assertEqual(replay["evaluation_class"],"exploratory_noncanonical")
 
     def test_no_eligible_direction_returns_empty_selection(self):
         discovery={"schema":"r1_stage_b_directional_scenario_discovery_v1",
