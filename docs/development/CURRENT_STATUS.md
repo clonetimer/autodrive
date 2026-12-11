@@ -85,6 +85,14 @@ Interpretation: 0.25 is underpowered; 0.65 is too aggressive/unstable in the obs
 
 Implementation changes now thread `lc3_max_duration_s` through worker → SceneRecorder → LC3Config, defaulting to 8.0 s. The directional sensitivity replay explicitly requests 10.0 s and records the value in scene provenance. Frozen default behavior remains unchanged.
 
+## Latest run disposition — 48845431132
+
+- Ubuntu/Windows contracts: PASS.
+- MetaDrive setup/assets, three-scene capture, paired LC-3 smoke, cut-in diagnostic, B5.1 dynamics audit: completed successfully.
+- Hazard calibration pilot: FAILED. The GitHub job continues to directional discovery because later steps are independent; do not interpret this as a hazard pass. Complete artifact is not yet available, so exact failure cause is unconfirmed.
+- Directional discovery: IN PROGRESS.
+- Paired replay and integrated physical completion gate: PENDING.
+
 ## Release/merge guard
 
 PR #76 remains Draft. Do not merge to main, mark ready, or publish a Release until Stage B repeatability, safety and comfort evidence is accepted.

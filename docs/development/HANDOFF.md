@@ -26,7 +26,7 @@ Continue Stage B integrated control acceptance on PR #76.
 1. Read `docs/development/CURRENT_STATUS.md`.
 2. Read `docs/development/STAGE_B_ACCEPTANCE.md`.
 3. Read the 0.25 blend result in STAGE_B_EXPERIMENT_LOG and compare it with 0.65 baseline evidence.
-4. Wait for Run 48845431132 to finish hazard calibration, left/right discovery, paired replay and integrated audit.
+4. Wait for Run 48845431132 to finish left/right discovery, paired replay and integrated audit; hazard calibration already failed and must be diagnosed from the artifact.
 5. Download its artifact and compare assist-applied steps, original/final pedal, yaw, lateral error, speed, target-gap aborts, stable completion and return events against 0.25/0.45/0.65 evidence.
 6. Do not promote 0.45 as default from one selected seed; if it fails, inspect lane geometry and dynamic gap-screen inputs before changing controller gains.
 7. Update CURRENT_STATUS, STAGE_B_EXPERIMENT_LOG and this HANDOFF with the final commit/run/evidence.
