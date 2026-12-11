@@ -35,6 +35,7 @@ def event(to, reason, stable_frames=8, target_lane_id=None, origin_lane_id="L0")
 def directional_row(side,**overrides):
     result={
         "scene":"dense_progress","seed":58005 if side=="left" else 58006,
+        "evaluated_arm":"lc3_plus_hazard_response","applied_hazard_response_steps":5,
         "applied_direction_steps":20,"applied_return_steps":12,
         "verified_stable_completions":1,"verified_stable_returns":1,
         "directional_round_trip_candidate":True,
@@ -66,6 +67,17 @@ class CompletionAuditTests(unittest.TestCase):
         self.assertFalse(report["passed"])
         self.assertTrue(report["directional_coverage"]["left"]["passed"])
         self.assertFalse(report["directional_coverage"]["right"]["passed"])
+
+    def test_integrated_gate_rejects_lc3_only_directional_receipt(self):
+        receipt={"pairs":[pair([])]}
+        left=directional_row("left",evaluated_arm="lc3_only")
+        replay={"schema":"r1_stage_b_directional_paired_replay_v1",
+                "directional_results":{
+                    "left":left,"right":directional_row("right")}}
+        report=audit(receipt,replay)
+        self.assertFalse(report["passed"])
+        self.assertFalse(report["directional_coverage"]["left"]["checks"]["integrated_candidate_arm"])
+        self.assertTrue(report["directional_coverage"]["right"]["passed"])
 
     def test_integrated_gate_fails_on_tracking_drop_even_with_round_trip_labels(self):
         receipt={"pairs":[pair([])]}
