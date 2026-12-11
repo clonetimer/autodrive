@@ -175,6 +175,8 @@ class LC3TrackingReferenceTests(unittest.TestCase):
         self.assertEqual(decision["action"],"keep")
 
 class LC3Tests(unittest.TestCase):
+    def test_default_maneuver_duration_allows_measured_lateral_settling(self):
+        self.assertEqual(LC3Config().max_duration_s,8.0)
     def test_transition_receipt_is_emitted_once_not_repeated_each_frame(self):
         c=LC3Maneuver()
         first=c.update(obs("change_left"))
