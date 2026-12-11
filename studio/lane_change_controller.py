@@ -42,6 +42,9 @@ class LC3Maneuver:
         self.stable_frames=0
         self.target_lane_id=None
         self.origin_lane_id=None
+        self.last_completed_origin_lane_id=None
+        self.last_completed_target_lane_id=None
+        self.return_available=False
         self.reason="initial_keep"
         self.transitions=[]
 
@@ -52,6 +55,8 @@ class LC3Maneuver:
     def reset(self,lane_id=None):
         self.state="keep";self.elapsed_s=0.;self.stable_frames=0
         self.target_lane_id=None;self.origin_lane_id=lane_id
+        self.last_completed_origin_lane_id=None;self.last_completed_target_lane_id=None
+        self.return_available=False
         self.reason="reset";self.transitions=[]
 
     def _transition(self,state,reason,lane_id=None):
@@ -111,28 +116,76 @@ class LC3Maneuver:
         if self.state=="keep" and current_id is not None and self.origin_lane_id is None:
             self.origin_lane_id=current_id
         if status!="measured":
-            if self.state!="keep":self._transition("keep","observation_unavailable")
+            if self.state!="keep":
+                was_return=self.state=="return"
+                self._transition("keep","observation_unavailable")
+                if was_return:
+                    self.origin_lane_id=current_id
+                    self.return_available=False
+                    self.last_completed_origin_lane_id=None
+                    self.last_completed_target_lane_id=None
             return self.receipt(None,None,False,self.transitions[transition_start:])
         self.elapsed_s+=dt
         decision=observation.get("lc2_reference") or {}
         action=decision.get("action","keep")
         if self.state=="keep":
-            if action in ("change_left","change_right"):
+            return_reference=observation.get("lc2_return_reference") or {}
+            if self.return_available:
+                if return_reference.get("action")=="return_to_origin":
+                    desired=self.last_completed_origin_lane_id
+                    candidate_side=return_reference.get("side")
+                    candidate=observation.get(candidate_side) if candidate_side in ("left","right") else None
+                    if (desired is not None and desired==return_reference.get("target_lane_id")
+                            and current_id==self.last_completed_target_lane_id
+                            and isinstance(candidate,dict)
+                            and candidate.get("availability")=="candidate"
+                            and candidate.get("lane_id")==desired
+                            and candidate.get("route_compatible") is True):
+                        self.origin_lane_id=desired
+                        self._transition("return","lc2_return_candidate_selected",desired)
+                        self.return_available=False
+                # While a completed pass still has a pending return obligation,
+                # do not start an unrelated second lane change.
+            elif action in ("change_left","change_right"):
                 side=action.removeprefix("change_")
                 candidate=observation.get(side) or {}
                 if candidate.get("availability")=="candidate" and candidate.get("route_compatible") is True:
                     self.origin_lane_id=current_id
+                    self.last_completed_origin_lane_id=None
+                    self.last_completed_target_lane_id=None
                     self._transition(action,"lc2_candidate_selected",candidate.get("lane_id"))
         else:
             target=observation.get("target_lane") or {}
             if self.state=="return" and target.get("lane_id")!=self.origin_lane_id:
                 self._transition("keep","origin_lane_tracking_unavailable")
+                self.origin_lane_id=current_id
+                self.return_available=False
+                self.last_completed_origin_lane_id=None
+                self.last_completed_target_lane_id=None
             elif target.get("availability")!="candidate" or target.get("route_compatible") is not True:
+                was_return=self.state=="return"
                 self._transition("keep","target_lane_no_longer_available")
+                if was_return:
+                    self.origin_lane_id=current_id
+                    self.return_available=False
+                    self.last_completed_origin_lane_id=None
+                    self.last_completed_target_lane_id=None
             elif target.get("gap_acceptable") is not True:
+                was_return=self.state=="return"
                 self._transition("keep","target_gap_screen_failed")
+                if was_return:
+                    self.origin_lane_id=current_id
+                    self.return_available=False
+                    self.last_completed_origin_lane_id=None
+                    self.last_completed_target_lane_id=None
             elif self.state in ("change_left","change_right") and self.elapsed_s>self.config.max_duration_s:
                 self._transition("return","maneuver_timeout")
+            elif self.state=="return" and self.elapsed_s>self.config.max_duration_s:
+                self._transition("keep","return_timeout")
+                self.origin_lane_id=current_id
+                self.return_available=False
+                self.last_completed_origin_lane_id=None
+                self.last_completed_target_lane_id=None
             elif self.state=="return" and current_id==self.origin_lane_id:
                 lat=observation.get("target_lateral_error_m")
                 hdg=observation.get("target_heading_error_rad")
@@ -141,15 +194,25 @@ class LC3Maneuver:
                 else:self.stable_frames=0
                 if self.stable_frames>=self.config.completion_stable_frames:
                     self._transition("keep","returned_to_origin_lane")
-            elif current_id==self.target_lane_id:
+                    self.origin_lane_id=current_id
+                    self.return_available=False
+                    self.last_completed_origin_lane_id=None
+                    self.last_completed_target_lane_id=None
+            elif self.state in ("change_left","change_right") and current_id==self.target_lane_id:
                 lat=observation.get("target_lateral_error_m")
                 hdg=observation.get("target_heading_error_rad")
                 if self._finite(lat) and self._finite(hdg) and abs(lat)<=self.config.completion_lateral_error_m and abs(hdg)<=self.config.completion_heading_error_rad:
                     self.stable_frames+=1
                 else:self.stable_frames=0
                 if self.stable_frames>=self.config.completion_stable_frames:
+                    completed_origin=self.origin_lane_id
+                    completed_target=self.target_lane_id
                     self._transition("keep","target_lane_stable_completion")
-                    self.origin_lane_id=current_id
+                    self.last_completed_origin_lane_id=completed_origin
+                    self.last_completed_target_lane_id=completed_target
+                    self.return_available=(completed_origin is not None
+                                           and completed_target is not None
+                                           and completed_origin!=completed_target)
         lateral=observation.get("target_lateral_error_m")
         heading=observation.get("target_heading_error_rad")
         steer=None
@@ -303,6 +366,18 @@ def select_lc3_tracking_reference(state, target_lane_id, origin_lane_id, current
     """
     if state=="keep":
         action=(lc2_decision or {}).get("action","keep")
+        if action=="return_to_origin":
+            desired=(lc2_decision or {}).get("target_lane_id")
+            matches=[side for side in ("left","right")
+                     if (tracking_records.get(side) or {}).get("lane_id")==desired]
+            if desired is not None and len(matches)==1:
+                side=matches[0]
+                return side, {"schema":"r1_lane_change_decision_lc2_v1",
+                              "action":"change_"+side,"selected_lane_id":desired,
+                              "execution":"not_executed",
+                              "reason_codes":["lc3_return_to_origin_tracking_target"]}
+            return None, {"schema":"r1_lane_change_decision_lc2_v1","action":"keep",
+                          "execution":"not_executed","reason_codes":["lc3_return_origin_lane_unavailable"]}
         if action in ("change_left","change_right"):
             side=action.removeprefix("change_")
             return side, lc2_decision
