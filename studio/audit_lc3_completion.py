@@ -42,27 +42,26 @@ def audit(receipt):
         right_completions=[]
         left_returns=[]
         right_returns=[]
-        for completion_index,completion in enumerate(events):
-            if completion not in verified_completed:
-                continue
-            side_attempts=[e for e in attempted
-                           if e.get("target_lane_id")==completion.get("target_lane_id")
-                           and e.get("origin_lane_id")==completion.get("origin_lane_id")]
-            side="left" if any(e.get("to")=="change_left" for e in side_attempts) else (
-                 "right" if any(e.get("to")=="change_right" for e in side_attempts) else None)
-            if side is None:
-                continue
-            if side=="left":
-                left_completions.append(completion)
-            else:
-                right_completions.append(completion)
-            next_return=next((event for event in events[completion_index+1:]
-                              if event in verified_returns
-                              and event.get("origin_lane_id")==completion.get("origin_lane_id")
-                              and event.get("target_lane_id")==completion.get("origin_lane_id")
-                              and event.get("from")=="return"),None)
-            if next_return is not None:
-                (left_returns if side=="left" else right_returns).append(next_return)
+        pending_return=None
+        for event in events:
+            if event in verified_completed:
+                side_attempts=[e for e in attempted
+                               if e.get("target_lane_id")==event.get("target_lane_id")
+                               and e.get("origin_lane_id")==event.get("origin_lane_id")]
+                side="left" if any(e.get("to")=="change_left" for e in side_attempts) else (
+                     "right" if any(e.get("to")=="change_right" for e in side_attempts) else None)
+                if side is None:
+                    pending_return=None
+                    continue
+                (left_completions if side=="left" else right_completions).append(event)
+                pending_return=(side,event.get("origin_lane_id"))
+            elif event in verified_returns and pending_return is not None:
+                side,origin_id=pending_return
+                if (event.get("origin_lane_id")==origin_id
+                        and event.get("target_lane_id")==origin_id
+                        and event.get("from")=="return"):
+                    (left_returns if side=="left" else right_returns).append(event)
+                    pending_return=None
         dropped=[e for e in events if e["reason"] in (
             "target_lane_no_longer_available","origin_lane_tracking_unavailable",
             "observation_unavailable","target_gap_screen_failed")]
