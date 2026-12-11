@@ -34,16 +34,34 @@ def audit(receipt):
                           and e.get("origin_lane_id") is not None
                           and e.get("target_lane_id")==e.get("origin_lane_id")
                           and e.get("from")=="return"]
-        left_attempts=[e for e in attempted if e.get("to")=="change_left"]
-        right_attempts=[e for e in attempted if e.get("to")=="change_right"]
-        left_target_ids={e.get("target_lane_id") for e in left_attempts}
-        right_target_ids={e.get("target_lane_id") for e in right_attempts}
-        left_origin_ids={e.get("origin_lane_id") for e in left_attempts}
-        right_origin_ids={e.get("origin_lane_id") for e in right_attempts}
-        left_completions=[e for e in verified_completed if e.get("target_lane_id") in left_target_ids]
-        right_completions=[e for e in verified_completed if e.get("target_lane_id") in right_target_ids]
-        left_returns=[e for e in verified_returns if e.get("origin_lane_id") in left_origin_ids]
-        right_returns=[e for e in verified_returns if e.get("origin_lane_id") in right_origin_ids]
+        # Associate each stable return with the immediately preceding completed
+        # maneuver, not merely with an origin-lane ID. Left and right maneuvers
+        # may share the same origin lane, so set-membership would double-count
+        # one return as proof for both directions.
+        left_completions=[]
+        right_completions=[]
+        left_returns=[]
+        right_returns=[]
+        for completion in verified_completed:
+            side_attempts=[e for e in attempted
+                           if e.get("target_lane_id")==completion.get("target_lane_id")
+                           and e.get("origin_lane_id")==completion.get("origin_lane_id")]
+            side="left" if any(e.get("to")=="change_left" for e in side_attempts) else (
+                 "right" if any(e.get("to")=="change_right" for e in side_attempts) else None)
+            if side is None:
+                continue
+            if side=="left":
+                left_completions.append(completion)
+            else:
+                right_completions.append(completion)
+            completion_index=events.index(completion)
+            next_return=next((event for event in verified_returns[0:]
+                              if events.index(event)>completion_index
+                              and event.get("origin_lane_id")==completion.get("origin_lane_id")
+                              and event.get("target_lane_id")==completion.get("origin_lane_id")
+                              and event.get("from")=="return"),None)
+            if next_return is not None:
+                (left_returns if side=="left" else right_returns).append(next_return)
         dropped=[e for e in events if e["reason"] in (
             "target_lane_no_longer_available","origin_lane_tracking_unavailable",
             "observation_unavailable","target_gap_screen_failed")]
