@@ -479,9 +479,9 @@ def load_scene(folder,req):
 
 class SceneRecorder:
     """Delegation wrapper local to one Studio evaluator process."""
-    def __init__(self,world,folder,req,*,lc3_execution_enabled=False,steering_sign=None,hazard_response_enabled=False,hazard_pedal_floor=-0.1,hazard_pedal_rate_per_s=0.5,hazard_release_s=0.5):
+    def __init__(self,world,folder,req,*,lc3_execution_enabled=False,steering_sign=None,steering_blend=0.65,hazard_response_enabled=False,hazard_pedal_floor=-0.1,hazard_pedal_rate_per_s=0.5,hazard_release_s=0.5):
         self.world=world;self.folder=Path(folder);self.req=req;self.episodes=[];self.current=None
-        self.lc3_gate=LC3PreStepGate(enabled=lc3_execution_enabled,steering_sign=steering_sign)
+        self.lc3_gate=LC3PreStepGate(enabled=lc3_execution_enabled,steering_sign=steering_sign,steering_blend=steering_blend)
         self.lc3_execution_enabled=bool(lc3_execution_enabled)
         self.run_id=self.folder.name
         self.live_map_file=None;self.live_map_sha256=None;self.lc3=LC3Maneuver()
