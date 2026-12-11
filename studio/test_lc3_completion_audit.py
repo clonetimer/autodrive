@@ -1,15 +1,26 @@
-"""Stage B audit distinguishes lane entry from stable completion."""
 import unittest
+
 from audit_lc3_completion import audit
 
 
-def pair(events, applied=5, out=0, applied_states=("change_left","change_right","return","return")):
-    return {"request":{"scene":"dense_progress"},
-            "baseline":{"collisions":0,"out_of_road":0},
-            "lc3_enabled":{"seed":58001,"applied_lc3_steps":applied,
-                           "collisions":0,"out_of_road":out,
-                           "applied_action_trace":[{"lc3_state":state} for state in applied_states],
-                           "lc3_transitions":events}}
+def pair(events, applied=5, out=0,
+         applied_states=("change_left","change_right","return","return"),
+         lc3_collisions=0, hazard_collisions=0, hazard_out=None,
+         include_hazard=True):
+    baseline={"collisions":0,"out_of_road":0}
+    lc3={"seed":58001,"applied_lc3_steps":applied,
+         "collisions":lc3_collisions,"out_of_road":out,
+         "applied_action_trace":[{"lc3_state":state} for state in applied_states],
+         "lc3_transitions":events}
+    candidate={"seed":58001,"applied_lc3_steps":applied,
+               "collisions":hazard_collisions,
+               "out_of_road":out if hazard_out is None else hazard_out,
+               "applied_action_trace":[{"lc3_state":state} for state in applied_states],
+               "lc3_transitions":events}
+    result={"request":{"scene":"dense_progress"},"baseline":baseline,"lc3_enabled":lc3}
+    if include_hazard:
+        result["hazard_response"]=candidate
+    return result
 
 
 def event(to, reason, stable_frames=8, target_lane_id=None, origin_lane_id="L0"):
@@ -45,6 +56,28 @@ class CompletionAuditTests(unittest.TestCase):
         self.assertEqual(report["verified_8_frame_returns"],2)
         self.assertEqual(report["left_stable_completions"],1)
         self.assertEqual(report["right_stable_completions"],1)
+        self.assertEqual(report["evaluated_arm"],"hazard_response")
+
+    def test_lc3_only_negative_control_collision_does_not_veto_safe_enhanced_arm(self):
+        events=[
+            event("change_left","lc2_candidate_selected",target_lane_id="L1",origin_lane_id="L0"),
+            event("keep","target_lane_stable_completion",target_lane_id="L1",origin_lane_id="L0"),
+            event("return","lc2_return_candidate_selected",target_lane_id="L0",origin_lane_id="L0"),
+            event("keep","returned_to_origin_lane",target_lane_id="L0",origin_lane_id="L0"),
+            event("change_right","lc2_candidate_selected",target_lane_id="R1",origin_lane_id="L0"),
+            event("keep","target_lane_stable_completion",target_lane_id="R1",origin_lane_id="L0"),
+            event("return","lc2_return_candidate_selected",target_lane_id="L0",origin_lane_id="L0"),
+            event("keep","returned_to_origin_lane",target_lane_id="L0",origin_lane_id="L0"),
+        ]
+        report=audit({"pairs":[pair(events,lc3_collisions=1,hazard_collisions=0)]})
+        self.assertTrue(report["passed"])
+        self.assertFalse(report["safety_regression"])
+        self.assertTrue(report["negative_control_safety_regression"])
+        self.assertEqual(report["scenes"][0]["negative_control_collisions"],1)
+
+    def test_missing_enhanced_arm_fails_closed(self):
+        with self.assertRaisesRegex(ValueError,"missing hazard_response"):
+            audit({"pairs":[pair([],include_hazard=False)]})
 
     def test_completion_without_eight_measured_stable_frames_fails(self):
         report=audit({"pairs":[pair([event("change_left","lc2_candidate_selected"),
