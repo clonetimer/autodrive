@@ -6,8 +6,92 @@ The steering sign must be calibrated for the pinned MetaDrive build before use.
 from __future__ import annotations
 import math
 
+from lane_change_policy import DEFAULT_SCREENING
+
 SCHEMA="r1_studio_lc3_action_adapter_v1"
 ACTIVE={"change_left","change_right","return"}
+
+def _lane_key(value):
+    if (isinstance(value,(tuple,list)) and len(value)==3
+            and all(type(v) in (str,int) and str(v) for v in value)):
+        return tuple(map(str,value))
+    return None
+
+
+def assist_front_screen(frame, target_lane_id):
+    """Additional veto for pedal support only, evaluated on the preceding frame.
+
+    Exact-lane TTC covers the occupied lane. Use projected actor clearance on
+    verified successors as a conservative veto, never as positive lane evidence.
+    """
+    def blocked(reason):
+        return {"clear":False,"reason":reason}
+
+    def finite(x):
+        return type(x) in (int,float) and math.isfinite(x)
+
+    obs=frame.get("lane_change_observation_v5") or {}
+    current=obs.get("current_lane") or {}
+    target_key=_lane_key(target_lane_id)
+    current_key=_lane_key(current.get("lane_id"))
+    targets=[obs[side] for side in ("left","right")
+             if _lane_key((obs.get(side) or {}).get("lane_id"))==target_key and target_key]
+    if (obs.get("status")!="measured" or not current_key or len(targets)!=1
+            or current_key==target_key):
+        return blocked("lane_identity_unavailable")
+    measured=(frame.get("lane_change_candidates") or {}).get("current") or {}
+    if (measured.get("status")!="measured" or "front" not in measured
+            or _lane_key(measured.get("lane_id"))!=current_key):
+        return blocked("current_front_unavailable")
+    min_gap=DEFAULT_SCREENING["min_front_gap_m"]
+    min_ttc=DEFAULT_SCREENING["min_front_ttc_s"]
+    closing_current=False
+    front=measured["front"]
+    if front is not None:
+        if not isinstance(front,dict):
+            return blocked("current_front_unavailable")
+        gap,closing,ttc=(front.get(k) for k in ("net_gap_m","closing_speed_mps","ttc_s"))
+        if (not finite(gap) or not finite(closing) or (ttc is not None and not finite(ttc))
+                or (closing>1e-6 and ttc is None)):
+            return blocked("current_front_unavailable")
+        if gap<min_gap:
+            return blocked("current_front_gap")
+        if ttc is not None and ttc<min_ttc:
+            return blocked("current_front_ttc")
+        closing_current=closing>1e-6
+
+    successors={}
+    if obs.get("route_end") is not True:
+        for label,lane in (("current",current),("target",targets[0])):
+            ids=lane.get("connected_next_lane_ids")
+            key=_lane_key(ids[0]) if isinstance(ids,list) and len(ids)==1 else None
+            if not key or key in successors:
+                return blocked("successor_identity_unavailable")
+            successors[key]=label
+    actors=(frame.get("dynamic_cut_in_shadow") or {}).get("actors")
+    count=(frame.get("native_traffic_diagnostic") or {}).get("native_traffic_count")
+    if not isinstance(actors,list) or type(count) is not int or len(actors)!=count:
+        return blocked("actor_coverage_unavailable")
+    for actor in actors:
+        key=_lane_key(actor.get("lane_id")) if isinstance(actor,dict) else None
+        if not key:
+            return blocked("actor_lane_unavailable")
+        if key not in successors:
+            continue
+        distance,gap,closing=(actor.get(k) for k in (
+            "longitudinal_m","longitudinal_clearance_m","longitudinal_closing_speed_mps"))
+        if not all(finite(x) for x in (distance,gap,closing)) or distance<=0:
+            return blocked("successor_measurement_unavailable")
+        label=successors[key]
+        if gap<min_gap:
+            return blocked(label+"_successor_gap")
+        if closing>1e-6:
+            if gap/closing<min_ttc:
+                return blocked(label+"_successor_ttc")
+            if label=="current":
+                closing_current=True
+    return {"clear":True,"closing_current":closing_current,"reason":"front_screen_clear"}
+
 
 def adapt_metadrive_action(model_action,lc3_receipt,*,enabled=False,steering_sign=None,steering_blend=0.65,longitudinal_assist=False):
     """Return (final_action, provenance); default path is byte-for-byte model action.
@@ -70,7 +154,14 @@ def adapt_metadrive_action(model_action,lc3_receipt,*,enabled=False,steering_sig
                   and lc3_receipt.get("hazard_clear") is True
                   and type(speed) in (int,float) and math.isfinite(speed) and speed>=0
                   and type(target_speed) in (int,float) and math.isfinite(target_speed) and target_speed>0)
-        if eligible and target_speed-speed>=1.0:
+        screen=lc3_receipt.get("assist_front_screen")
+        if not isinstance(screen,dict) or screen.get("clear") is not True:
+            assist_reason=screen.get("reason","front_screen_unavailable") if isinstance(screen,dict) else "front_screen_unavailable"
+        elif type(screen.get("closing_current")) is not bool:
+            assist_reason="front_screen_unavailable"
+        elif screen["closing_current"] and longitudinal<0:
+            assist_reason="closing_current_preserve_braking"
+        elif eligible and target_speed-speed>=1.0:
             support=min(0.08,max(0.0,0.04*(target_speed-speed)))
             longitudinal=max(longitudinal,support)
             assist_reason="gap_and_shadow_clear_speed_support"
@@ -84,6 +175,8 @@ def adapt_metadrive_action(model_action,lc3_receipt,*,enabled=False,steering_sig
                       receipt_state=state,
                       receipt_target_lane_id=lc3_receipt.get("target_lane_id"),
                       receipt_origin_lane_id=lc3_receipt.get("origin_lane_id"),
+                      hazard_clear=lc3_receipt.get("hazard_clear") is True,
+                      longitudinal_source="lc3_progress_assist" if longitudinal!=base[1] else "original_model_action",
                       final_action=final.copy(),original_longitudinal=base[1],
                       final_longitudinal=longitudinal,longitudinal_assist_reason=assist_reason,
                       longitudinal_assist_applied=longitudinal!=base[1])

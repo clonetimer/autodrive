@@ -10,7 +10,7 @@ import json
 from pathlib import Path
 
 from contract import write, require, check_source, check_models, custom_request
-from smoke_lc3_pre_step import run_one
+from smoke_lc3_pre_step import run_one, experiment_provenance
 
 
 def select_directional_leads(discovery):
@@ -73,6 +73,8 @@ def _control_trace_summary(applied, state):
     lateral=values(("tracking_errors","lateral_error_m"))
     offsets=values(("lane_offset_m",))
     blends=values(("steering_blend",))
+    original=values(("original_longitudinal",))
+    final=values(("final_longitudinal",))
     pedal_uplifts=[float(item["final_longitudinal"])-float(item["original_longitudinal"])
                    for item in rows if type(item.get("final_longitudinal")) in (int,float)
                    and type(item.get("original_longitudinal")) in (int,float)]
@@ -91,7 +93,9 @@ def _control_trace_summary(applied, state):
         "max_abs_lateral_error_m":max((abs(x) for x in lateral),default=None),
         "longitudinal_assist_steps":sum(bool(item.get("longitudinal_assist_applied")) for item in rows),
         "longitudinal_assist_reasons":assist_reasons,
-        "max_longitudinal_pedal_uplift":max(pedal_uplifts,default=0.0),
+        "original_pedal_range":[min(original),max(original)] if original else None,
+        "final_pedal_range":[min(final),max(final)] if final else None,
+        "max_longitudinal_pedal_uplift":max([0.0,*pedal_uplifts]),
         "lane_offset_start_m":offsets[0] if offsets else None,
         "lane_offset_end_m":offsets[-1] if offsets else None,
     }
@@ -181,7 +185,8 @@ def main():
                          steering_blend=DIRECTIONAL_STEERING_BLEND,
                          lc3_max_duration_s=DIRECTIONAL_MAX_DURATION_S,
                          lc3_longitudinal_assist=True)
-        require(baseline["initial_ego"]==enabled["initial_ego"],
+        require(baseline["initial_ego"]==enabled["initial_ego"]
+                and baseline["first_model_action"]==enabled["first_model_action"],
                 "paired initial state mismatch: "+side)
         require(baseline["lc3_enabled"] is False and enabled["lc3_enabled"] is True,
                 "paired execution mode mismatch: "+side)
@@ -193,7 +198,8 @@ def main():
         applied=enabled.get("applied_action_trace") or []
         evidence=summarize_directional_evidence(side,events,applied,baseline,enabled)
         executed[side]={
-            "scene":scene,"seed":seed,
+            "scene":scene,"seed":seed,"provenance":experiment_provenance(request),
+            "arm_scene_sha256":{"baseline":baseline["scene_sha256"],"hazard_response":enabled["scene_sha256"]},
             "evaluated_arm":"lc3_plus_hazard_response",
             "applied_hazard_response_steps":enabled["applied_hazard_response_steps"],
             "discovery_eligible_frames":row["summary"][side+"_eligible_frames"],
@@ -219,7 +225,7 @@ def main():
             "discovery uses its fixed 300-step horizon; paired replay extends to 420 steps solely to avoid truncating post-completion return evidence",
             "LC-2 eligibility at discovery time is not proof of safety",
             "LC-3 plus hazard response does not force the requested direction; zero applied steps is a valid negative result",
-            "directional replay uses a predeclared 0.45 blend, 10 s outbound window and bounded longitudinal progress assist gated by measured target-lane gap and clear cut-in shadow; completion/gap thresholds remain unchanged",
+            "directional replay uses a predeclared 0.45 blend, 10 s outbound window and bounded longitudinal progress assist gated by target gap, occupied-lane front, verified successors and clear cut-in shadow; completion/gap thresholds remain unchanged",
             "transition labels must be cross-checked against applied-action traces and lane identities",
             "collision/off-road non-regression is necessary but not sufficient for safety"
         ],

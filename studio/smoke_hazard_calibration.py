@@ -12,11 +12,12 @@ from pathlib import Path
 
 from contract import custom_request, write, check_source, check_models, require
 from scene_record import SCENE_FILE
-from smoke_lc3_pre_step import run_one
+from smoke_lc3_pre_step import SCENARIOS, run_one, experiment_provenance
 from audit_stage_b_dynamics import summarize_frames
 
-SCENE = {"scene":"dense_progress","seed":58002,"traffic_density":0.28,
-         "target_speed":10.0}
+# Match the entire exploratory smoke request that emitted the step-114 warning.
+SCENE = next(row for row in SCENARIOS
+             if (row["scene"],row["seed"])==("intersection_yield",58002))
 MAX_STEPS = 300
 ARMS = {
     "frozen_baseline": "baseline",
@@ -40,6 +41,11 @@ def load_arm(workspace, label):
         "hazard_applied_steps": sum(bool((frame.get("hazard_response_pre_step") or {}).get("applied"))
                                     for frame in frames),
         "hazard_reason_counts": _reason_counts(frames),
+        "conflict_steps": sum((f.get("hazard_response_pre_step") or {}).get("conflict") is True
+                              for f in frames),
+        "opportunity_steps": sum(h.get("conflict") is True and h.get("rear_clear") is True
+                                 for h in (f.get("hazard_response_pre_step") or {} for f in frames)),
+        "first_model_action": frames[0]["model_action"],
         "initial_ego": {key:frames[0]["ego"][key] for key in ("x","y","yaw","speed")},
     }
 
@@ -84,9 +90,27 @@ def calibration_gate_failure(report):
     # No measured conflict means the intervention was not exercised. Preserve
     # the explicit inconclusive status without turning a non-event into a CI
     # failure or a false safety pass. A measured but unsafe intervention fails.
+    if report.get("same_initial_state") is False:
+        return True
     if report.get("hazard_exposure_status")=="not_exercised_no_measured_conflict":
         return False
     return not bool(report.get("safety_screened_candidates"))
+
+
+def pairing_mismatches(summaries):
+    baseline=summaries["frozen_baseline"]
+    return [arm for arm,summary in summaries.items()
+            if not all(abs(baseline["initial_ego"][key]-summary["initial_ego"][key])<=1e-7
+                       for key in ("x","y","yaw","speed"))
+            or summary["first_model_action"]!=baseline["first_model_action"]]
+
+
+def exposure_status(summaries):
+    if any(row["hazard_applied_steps"] for row in summaries.values()):
+        return "intervention_observed"
+    if any(row["conflict_steps"] for row in summaries.values()):
+        return "measured_conflict_no_intervention"
+    return "not_exercised_no_measured_conflict"
 
 
 def main():
@@ -110,10 +134,33 @@ def main():
         summaries[arm]=load_arm(args.workspace,label)
     reference=summaries["lc3_only"]
     baseline=summaries["frozen_baseline"]
-    baseline_pose=baseline["initial_ego"]
+    mismatches=pairing_mismatches(summaries)
+    report={
+        "schema":"r1_stage_b_hazard_calibration_pilot_v1",
+        "classification":"single-seed exploratory paired calibration; not safety acceptance",
+        "hazard_exposure_status":exposure_status(summaries),
+        "scene":SCENE,
+        "exposure_basis":"intersection_yield/58002, step 114 in the paired smoke of run 48845431132",
+        "provenance":experiment_provenance(request),
+        "model_lineage":"101","model_hashes":check_models(args.models),
+        "same_initial_state":not mismatches,"initial_pair_mismatches":mismatches,
+        "frozen_baseline_included":True,"lc3_execution_enabled":True,
+        "arms":{
+            arm:{
+                "hazard_config":ARMS[arm],
+                "lc3_enabled":arm!="frozen_baseline",
+                "hazard_enabled":arm not in ("frozen_baseline","lc3_only"),
+                **{key:value for key,value in summary.items() if key!="scene"},
+            } for arm,summary in summaries.items()
+        },
+        "training":False,"reserved_access":False,
+    }
+    if mismatches:
+        report.update(overall_status="invalid_initial_pair",safety_screened_candidates=[],
+                      comfort_screened_candidates=[])
+        write(args.output,report)
+        raise SystemExit("paired initial state or first model action mismatch: "+str(mismatches))
     for arm,summary in summaries.items():
-        require(all(abs(baseline_pose[key]-summary["initial_ego"][key])<=1e-7
-                    for key in baseline_pose),"paired initial state mismatch: "+arm)
         expected_hazard=arm not in ("frozen_baseline","lc3_only")
         require(summary["scene"]["hazard_response"]["enabled"] is expected_hazard,
                 "hazard mode mismatch: "+arm)
@@ -142,38 +189,15 @@ def main():
             "hazard_applied_steps":candidate["hazard_applied_steps"],
         }
         candidate_results[arm].update(classify_candidate(candidate_results[arm]))
-    report={
-        "schema":"r1_stage_b_hazard_calibration_pilot_v1",
-        "classification":"single-seed exploratory paired calibration; not safety acceptance",
-        "hazard_exposure_status":(
-            "intervention_observed" if any(summaries[arm]["hazard_applied_steps"]>0
-                for arm in ("reference","candidate_a","candidate_b"))
-            else "not_exercised_no_measured_conflict"
-        ),
-        "scene":SCENE,"exposure_basis":"predeclared dense_progress seed 58002; earlier shadow-only audit observed a candidate warning at step 114; targeted exposure diagnostic, not held-out evaluation",
-        "model_lineage":"101","model_hashes":check_models(args.models),
-        "same_initial_state":True,"frozen_baseline_included":True,
-        "lc3_execution_enabled":True,
-        "arms":{
-            arm:{
-                "hazard_config":ARMS[arm],
-                "lc3_enabled":arm!="frozen_baseline",
-                "hazard_enabled":arm not in ("frozen_baseline","lc3_only"),
-                "collisions":summaries[arm]["collisions"],
-                "out_of_road":summaries[arm]["out_of_road"],
-                "hazard_applied_steps":summaries[arm]["hazard_applied_steps"],
-                "hazard_reason_counts":summaries[arm]["hazard_reason_counts"],
-                "metrics":summaries[arm]["metrics"],
-            } for arm in ARMS
-        },
+    report.update({
         "candidate_deltas_vs_both_controls":candidate_results,
         "safety_screened_candidates":[arm for arm,result in candidate_results.items()
                                      if result["safety_screen_passed"]],
         "comfort_screened_candidates":[arm for arm,result in candidate_results.items()
                                       if result["comfort_screen_passed"]],
         "overall_status":(
-            "not_exercised_no_measured_conflict"
-            if not any(result["intervention_observed"] for result in candidate_results.values())
+            report["hazard_exposure_status"]
+            if report["hazard_exposure_status"]!="intervention_observed"
             else "no_candidate_passed_safety_screen"
             if not any(result["safety_screen_passed"] for result in candidate_results.values())
             else "safety_screen_candidate_found_comfort_not_accepted"
@@ -187,14 +211,13 @@ def main():
             "a candidate with lower jerk is not acceptable if collision or road departure increases",
             "connected-segment actor coverage remains a separate evidence gate"
         ],
-        "training":False,"reserved_access":False,
-    }
+    })
     write(args.output,report)
     print(json.dumps(report,ensure_ascii=False,indent=2,allow_nan=False))
     screened=[arm for arm in ("reference","candidate_a","candidate_b")
               if candidate_results[arm]["safety_screen_passed"]]
     if not screened and calibration_gate_failure(report):
-        raise SystemExit("measured hazard intervention produced no candidate passing the exploratory collision/off-road screen")
+        raise SystemExit("measured hazard conflict produced no candidate passing the exploratory collision/off-road screen")
     if not screened:
         print("Hazard calibration not exercised: no measured conflict; retain inconclusive status")
     comfort=[arm for arm in ("reference","candidate_a","candidate_b")

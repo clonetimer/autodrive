@@ -3,7 +3,8 @@ from test_lane_change_hazard_response import HazardResponseTest
 from lane_change_action_adapter import adapt_metadrive_action, LC3PreStepGate
 
 def receipt(state="change_left",steering=.2):
-    return {"schema":"r1_lane_change_lc3_candidate_v1","state":state,
+    return {"assist_front_screen":{"clear":True,"closing_current":False},
+            "schema":"r1_lane_change_lc3_candidate_v1","state":state,
             "steering_candidate":steering,"actuator_execution":"not_executed"}
 
 class MetaDriveActionAdapterTests(unittest.TestCase):
@@ -39,7 +40,8 @@ class MetaDriveActionAdapterTests(unittest.TestCase):
         self.assertAlmostEqual(action[1],.08)
         self.assertTrue(meta["longitudinal_assist_applied"])
         for key,value in (("target_gap_acceptable",False),("target_gap_measurements_complete",False),
-                          ("hazard_clear",False)):
+                          ("hazard_clear",False),("assist_front_screen",None),
+                          ("assist_front_screen",{"clear":False})):
             blocked={**r,key:value}
             result,provenance=adapt_metadrive_action([-.1,-.3],blocked,enabled=True,
                 steering_sign=1,steering_blend=.45,longitudinal_assist=True)
@@ -85,7 +87,8 @@ class MetaDriveActionAdapterTests(unittest.TestCase):
 
 class LC3PreStepGateTests(unittest.TestCase):
     def valid_receipt(self, steering=-0.2, state="change_left"):
-        return {"schema":"r1_lane_change_lc3_candidate_v1","state":state,
+        return {"assist_front_screen":{"clear":True,"closing_current":False},
+            "schema":"r1_lane_change_lc3_candidate_v1","state":state,
                 "steering_candidate":steering,"actuator_execution":"not_executed",
                 "target_lane_id":["road","section",1],"origin_lane_id":["road","section",0]}
 

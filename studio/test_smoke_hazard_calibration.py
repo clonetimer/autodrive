@@ -1,9 +1,30 @@
 import unittest
 
-from smoke_hazard_calibration import classify_candidate, calibration_gate_failure
+from smoke_hazard_calibration import (classify_candidate, calibration_gate_failure,
+    pairing_mismatches, exposure_status, SCENE, MAX_STEPS)
 
 
 class HazardCalibrationScreenTests(unittest.TestCase):
+    def test_step_114_exposure_uses_the_exact_smoke_profile(self):
+        self.assertEqual(SCENE,{"scene":"intersection_yield","seed":58002,
+                               "traffic_density":0.08,"target_speed":8.5})
+        self.assertEqual(MAX_STEPS,300)
+
+    def test_first_action_and_ego_pairing_are_both_required(self):
+        baseline={"initial_ego":dict(x=5.004458,y=3.5,yaw=0.,speed=.185779),
+                  "first_model_action":[.0023,.667656]}
+        arms={"frozen_baseline":baseline,"matched":dict(baseline),
+              "changed_pedal":{**baseline,"first_model_action":[.0019,.691306]},
+              "changed_speed":{**baseline,"initial_ego":{**baseline["initial_ego"],"speed":.192359}}}
+        self.assertEqual(pairing_mismatches(arms),["changed_pedal","changed_speed"])
+        self.assertTrue(calibration_gate_failure({"same_initial_state":False,
+            "hazard_exposure_status":"not_exercised_no_measured_conflict"}))
+
+    def test_measured_conflict_without_action_is_not_an_empty_scene(self):
+        status=exposure_status({"candidate":{"conflict_steps":2,"hazard_applied_steps":0}})
+        self.assertEqual(status,"measured_conflict_no_intervention")
+        self.assertTrue(calibration_gate_failure({"hazard_exposure_status":status}))
+
     def test_collision_regression_rejects_candidate_even_with_better_comfort(self):
         result=classify_candidate({
             "hazard_applied_steps":5,

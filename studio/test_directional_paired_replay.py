@@ -93,6 +93,8 @@ class DirectionalPairedReplayTests(unittest.TestCase):
         result=summarize_directional_evidence("right",events,applied,base,base)
         self.assertEqual(result["direction_control_trace"]["frames"],2)
         self.assertEqual(result["direction_control_trace"]["longitudinal_assist_steps"],1)
+        self.assertEqual(result["direction_control_trace"]["original_pedal_range"],[-.2,-.2])
+        self.assertEqual(result["direction_control_trace"]["final_pedal_range"],[.08,.08])
         self.assertAlmostEqual(result["direction_control_trace"]["max_longitudinal_pedal_uplift"],.28)
         self.assertAlmostEqual(result["direction_control_trace"]["max_abs_yaw_rad"],.2)
         self.assertAlmostEqual(result["direction_control_trace"]["min_speed_mps"],4.0)

@@ -7,6 +7,8 @@ based on observed performance. This is an integration smoke, not a benchmark.
 from __future__ import annotations
 import argparse
 import collections
+import hashlib
+import os
 import json
 import subprocess
 import sys
@@ -21,6 +23,13 @@ SCENARIOS = (
     {"scene":"intersection_yield","seed":58002,"traffic_density":0.08,"target_speed":8.5},
 )
 MAX_STEPS = 300
+
+
+def experiment_provenance(request):
+    encoded=json.dumps(request,sort_keys=True,separators=(",",":"),allow_nan=False).encode()
+    return {"commit":os.environ.get("GITHUB_SHA"),"run_id":os.environ.get("GITHUB_RUN_ID"),
+            "simulator":"MetaDrive 0.4.3","request_sha256":hashlib.sha256(encoded).hexdigest(),
+            "request":request}
 
 
 def run_one(label, enabled, args, request, hazard_response=False, hazard_config=None, steering_blend=0.65, lc3_max_duration_s=8.0, lc3_longitudinal_assist=False):
@@ -127,7 +136,9 @@ def run_one(label, enabled, args, request, hazard_response=False, hazard_config=
                 "longitudinal_assist_applied":provenance.get("longitudinal_assist_applied",False),
                 "longitudinal_assist_reason":provenance.get("longitudinal_assist_reason"),
                 "original_longitudinal":provenance.get("original_longitudinal"),
-                "final_longitudinal":provenance.get("final_longitudinal"),
+                "pre_hazard_longitudinal":provenance.get("pre_hazard_longitudinal"),
+                "final_longitudinal":frame["action"][1],
+                "longitudinal_source":provenance.get("longitudinal_source"),
                 "hazard_clear":provenance.get("hazard_clear"),
                 "lc3_state":provenance.get("receipt_state"),
                 "origin_lane_id":provenance.get("receipt_origin_lane_id"),
@@ -250,6 +261,7 @@ def run_one(label, enabled, args, request, hazard_response=False, hazard_config=
         "collisions":sum(bool(f.get("collision")) for f in frames),
         "out_of_road":sum(bool(f.get("out_of_road")) for f in frames),
         "scene_sha256":marker["scene_sha256"],"trajectory_sha256":marker["trajectory_sha256"],
+        "first_model_action":frames[0]["model_action"],
         "initial_ego":{k:first[k] for k in ("x","y","yaw","speed")},
     }
 

@@ -12,7 +12,7 @@ from live import LIVE_FILE,LIVE_SCHEMA,MAX_TRAIL,live_map_filename
 from lane_change_diagnostics import diagnose_neighbors,diagnose_lane_topology,diagnose_lane_change_candidates,build_lane_change_observation_v5,lane_tracking_error,diagnose_collision_geometry,DynamicCutInMonitor
 from lane_change_policy import decide_lane_change,decide_return_to_origin
 from lane_change_controller import LC3Maneuver,LC3Config,adapt_v5_for_lc3,select_lc3_tracking_reference
-from lane_change_action_adapter import LC3PreStepGate
+from lane_change_action_adapter import LC3PreStepGate, assist_front_screen
 from lane_change_hazard_response import HazardConfig,HazardResponse,online_hazard_inputs
 
 SCENE_FILE="scene_record.json"
@@ -542,6 +542,11 @@ class SceneRecorder:
             applied_action=model_action
             applied_actions["agent0"]=actions["agent0"]
         action_provenance["final_action"]=applied_action
+        if action_provenance["applied"]:
+            action_provenance["pre_hazard_longitudinal"]=action_provenance["final_longitudinal"]
+            action_provenance["final_longitudinal"]=applied_action[1]
+            if hazard_provenance["applied"]:
+                action_provenance["longitudinal_source"]="hazard_response"
         result=self.world.step(applied_actions)
         frame=capture_frame(self.world,result[4]["agent0"],applied_action,result[2]["agent0"],result[3]["agent0"],self.req["profile"]["speed"])
         frame["model_action"]=model_action
@@ -612,6 +617,8 @@ class SceneRecorder:
             target_speed_mps=float(self.req["profile"]["speed"]),
             hazard_clear=hazard_clear,
         )
+        if self.lc3_gate.longitudinal_assist and lc3_receipt["steering_candidate"] is not None:
+            lc3_receipt["assist_front_screen"]=assist_front_screen(frame,lc3_receipt["target_lane_id"])
         frame["lane_change_lc3_candidate"]=lc3_receipt
         self.lc3_gate.observe(lc3_receipt)
         self.current["frames"].append(frame)
