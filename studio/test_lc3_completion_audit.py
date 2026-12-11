@@ -85,6 +85,20 @@ class CompletionAuditTests(unittest.TestCase):
         self.assertEqual(report["left_stable_returns"],1)
         self.assertEqual(report["right_stable_returns"],1)
 
+    def test_single_return_is_consumed_once_after_latest_completion(self):
+        events=[
+            event("change_left","lc2_candidate_selected",target_lane_id="L1",origin_lane_id="L0"),
+            event("keep","target_lane_stable_completion",target_lane_id="L1",origin_lane_id="L0"),
+            event("change_right","lc2_candidate_selected",target_lane_id="R1",origin_lane_id="L0"),
+            event("keep","target_lane_stable_completion",target_lane_id="R1",origin_lane_id="L0"),
+            event("return","maneuver_timeout",target_lane_id="L0",origin_lane_id="L0"),
+            event("keep","returned_to_origin_lane",target_lane_id="L0",origin_lane_id="L0"),
+        ]
+        report=audit({"pairs":[pair(events)]})
+        self.assertFalse(report["passed"])
+        self.assertEqual(report["left_stable_returns"],0)
+        self.assertEqual(report["right_stable_returns"],1)
+
     def test_one_shared_origin_return_cannot_satisfy_both_directions(self):
         events=[
             event("change_left","lc2_candidate_selected",target_lane_id="L1",origin_lane_id="L0"),
