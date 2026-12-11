@@ -4,8 +4,8 @@
 **Current stage:** B — integrated control acceptance  
 **Current PR:** #76, Draft  
 **Current branch:** `feat/studio-r1.5-stage-b-dynamics`  
-**Code-under-test SHA:** `94e1dc5fbf5f6123760d86bc5293672a06167ecf` (previous sensitivity implementation)  
-**Latest implementation checkpoint:** `1bd9e054ff7e0e9c5ca21f4df2f226fc3dfa421a`
+**Code-under-test SHA:** `05e573af5679dc36ced6e51798bef99860aa0e04`  
+**Latest implementation checkpoint:** `05e573af5679dc36ced6e51798bef99860aa0e04`
 
 ## Source-of-truth pointers
 
@@ -15,7 +15,8 @@
 - Stage B integrated acceptance: PR #76.
 - Previous failed evidence: [Run 48757045631](https://github.com/clonetimer/autodrive/actions/runs/48757045631).
 - Completed 0.25 steering-blend sensitivity: [Run 48793397555](https://github.com/clonetimer/autodrive/actions/runs/48793397555) (FAIL at maneuver gate; artifact reviewed).
-- Next controlled midpoint experiment: 0.45 blend, same discovered left/right seed pair, 420 steps, same model and acceptance thresholds.
+- 0.45 midpoint sensitivity implementation: commit `05e573af5679dc36ced6e51798bef99860aa0e04`.
+- Real MetaDrive workflow: [Run 48797492929](https://github.com/clonetimer/autodrive/actions/runs/48797492929), currently in the hazard calibration pilot step; directional discovery/replay and integrated audit are still pending.
 
 ## Latest CI disposition
 
