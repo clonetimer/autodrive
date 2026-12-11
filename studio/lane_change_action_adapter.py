@@ -19,7 +19,7 @@ def _lane_key(value):
 
 
 def assist_front_screen(frame, target_lane_id):
-    """Additional veto for pedal support only, evaluated on the preceding frame.
+    """Additional veto for return initiation and optional pedal support.
 
     Exact-lane TTC covers the occupied lane. Use projected actor clearance on
     verified successors as a conservative veto, never as positive lane evidence.
@@ -130,6 +130,9 @@ def adapt_metadrive_action(model_action,lc3_receipt,*,enabled=False,steering_sig
     candidate=lc3_receipt.get("steering_candidate")
     if state not in ACTIVE:
         provenance["reason"]="lc3_not_in_active_maneuver"
+        return base,provenance
+    if state=="return" and candidate is None and lc3_receipt.get("reason")=="maneuver_timeout":
+        provenance["reason"]="awaiting_origin_tracking"
         return base,provenance
     if type(candidate) not in (int,float) or not math.isfinite(candidate) or abs(candidate)>0.35:
         provenance["reason"]="lc3_candidate_invalid"

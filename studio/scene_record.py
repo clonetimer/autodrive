@@ -564,6 +564,14 @@ class SceneRecorder:
             frame["ego"],frame["traffic"],native_diag.get("ego_lane_id"),
             actor_lane_ids,float(self.req.get("simulation_dt_s",0.1)))
         self.previous_hazard_shadow=frame["dynamic_cut_in_shadow"]
+        self._observe_maneuver(frame,hazard_clear)
+        self.current["frames"].append(frame)
+        if frame["step"]%3==0 or frame.get("terminated") or frame.get("truncated"):
+            self.publish_live(frame,final=bool(frame.get("terminated") or frame.get("truncated")))
+        return result
+
+    def _observe_maneuver(self,frame,hazard_clear):
+        """Publish a single-use candidate for the next step from this snapshot."""
         tactical=frame.get("lane_change_observation_v5",{})
         decision=frame.get("lane_change_decision_lc2",{})
         tracking_records=frame.get("lane_tracking_errors") or {}
@@ -583,6 +591,13 @@ class SceneRecorder:
         if self.lc3.state=="keep" and self.lc3.return_available:
             return_decision=decide_return_to_origin(
                 tactical,self.lc3.last_completed_origin_lane_id)
+            return_decision["pending_return"]=True
+            if return_decision["action"]=="return_to_origin":
+                screen=assist_front_screen(frame,self.lc3.last_completed_origin_lane_id)
+                return_decision["front_screen"]=screen
+                if not screen["clear"]:
+                    # Keep the original lane pair and defer starting the timer.
+                    return_decision.update(action="keep",reason_codes=[screen["reason"]])
             # A pending return obligation blocks unrelated new lane changes.
             tracking_decision_source=(return_decision if return_decision.get("action")=="return_to_origin"
                                       else {"schema":"r1_lane_change_decision_lc2_v1",
@@ -593,26 +608,22 @@ class SceneRecorder:
             self.lc3.state,self.lc3.target_lane_id,self.lc3.origin_lane_id,
             (tactical.get("ego") or {}).get("lane_id"),tracking_records,
             lc2_decision=tracking_decision_source)
-        if tracking_key is None:
-            tracking={}
-            decision=tracking_decision
-        else:
-            tracking=tracking_records.get(tracking_key,{})
-            decision=tracking_decision
+        tracking=tracking_records.get(tracking_key,{}) if tracking_key is not None else {}
         active_target=(self.lc3.origin_lane_id if self.lc3.state=="return" else
                        self.lc3.target_lane_id if self.lc3.state in ("change_left","change_right") else None)
         if tactical.get("status")=="measured":
-            adapted=adapt_v5_for_lc3(tactical,decision if self.lc3.state!="keep" or not self.lc3.return_available
-                                     else tracking_decision,
-                                     tracking,active_target_lane_id=active_target)
+            adapted=adapt_v5_for_lc3(tactical,tracking_decision,tracking,active_target_lane_id=active_target)
         else:
             adapted={"schema":"r1_lane_change_observation_v5","status":"unavailable","reason":"tactical observation unavailable"}
         adapted["lc2_return_reference"]=return_decision
         lc3_receipt=self.lc3.update(adapted,dt=float(self.req.get("simulation_dt_s",0.1)))
+        measured_target=adapted.get("target_lane") or {}
+        if measured_target.get("lane_id")!=lc3_receipt["target_lane_id"]:
+            measured_target={}
         lc3_receipt.update(
             current_lane_id=(adapted.get("current_lane") or {}).get("lane_id"),
-            target_gap_acceptable=(adapted.get("target_lane") or {}).get("gap_acceptable") is True,
-            target_gap_measurements_complete=(adapted.get("target_lane") or {}).get("gap_measurements_complete") is True,
+            target_gap_acceptable=measured_target.get("gap_acceptable") is True,
+            target_gap_measurements_complete=measured_target.get("gap_measurements_complete") is True,
             ego_speed_mps=float(frame["ego"]["speed"]),
             target_speed_mps=float(self.req["profile"]["speed"]),
             hazard_clear=hazard_clear,
@@ -621,10 +632,7 @@ class SceneRecorder:
             lc3_receipt["assist_front_screen"]=assist_front_screen(frame,lc3_receipt["target_lane_id"])
         frame["lane_change_lc3_candidate"]=lc3_receipt
         self.lc3_gate.observe(lc3_receipt)
-        self.current["frames"].append(frame)
-        if frame["step"]%3==0 or frame.get("terminated") or frame.get("truncated"):
-            self.publish_live(frame,final=bool(frame.get("terminated") or frame.get("truncated")))
-        return result
+
     def close(self):
         try:
             if (self.folder/"evaluation.complete.json").is_file():

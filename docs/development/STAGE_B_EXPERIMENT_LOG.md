@@ -20,6 +20,16 @@ This is an index of decision-relevant results. Raw JSON/JSONL, traces and CI art
 | 48756890138 | Horizon-extension contract/workflow trigger | See linked Actions before use | Triggered to validate 420-step paired replay request preservation; do not infer result from trigger alone. |
 | 48757045631 | `3a510e7538bfb91692c21c4759eca60ba088ef7c` | **FAIL** | Ubuntu and Windows contracts passed; real setup, scene capture, paired smoke, discovery and replay steps completed; integrated physical lane-change completion gate failed. Inspect artifacts for exact failed predicates. |
 
+## Predeclared follow-up to 48881320580
+
+Compare the following two distinct state transitions with the prior guarded run. Keep all 18 discovery combinations, deterministic selection, identical 420-step paired requests, 0.45 steering blend, 10 s outbound, 5 s return, +0.08 optional support, five-arm hazard pilot and acceptance criteria unchanged.
+
+1. **Outbound timeout.** Archive the expired target measurement on its event. Withhold the next LC-3 override until a fresh observation measures the origin. Count the fallback step and keep any abort recovery separate from a completed round trip.
+2. **Return after stable completion.** Keep the pending obligation while the existing occupied-lane and successor front screen blocks. Recheck native topology, exact gaps and TTC before starting the return timer. Report deferrals, start step, actual applied steps and outcome. Require consecutive occupancy and unique measured successor links across segment changes.
+3. **Steering diagnosis only.** Compare sign-calibrated LC-3, model and applied steering per phase. Verify conflict intervals against trajectory, native lane error and heading. No authority or gain change in this run.
+
+On the fixed inputs from 48881320580, right step 181 was the sole changed right action. Left return would wait 34 frames until 298. A new closed-loop trajectory can diverge after the first changed action.
+
 ## Predeclared follow-up to 48845431132
 
 - Directional experiment retains the full discovery matrix, deterministic ranking, same-request baseline, 420 steps, blend 0.45, 10 s outbound, 5 s return, +0.08 maximum support and all acceptance thresholds. No model or steering changes. Only the optional pedal support gets an additional veto. Preserve braking for a closing occupied-lane lead, apply the existing 15 m / 2.5 s front screen on the occupied lane and on geometrically verified unique successors of both lanes. Missing evidence blocks support. Record final pedal after hazard response. Check collision/off-road deltas, reasons, stable occupancy, return and dynamics.

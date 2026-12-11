@@ -18,6 +18,67 @@ def fixtures():
     d={"schema":SCHEMA,"source_commit":SOURCE_COMMIT,"request":req,"backend":"metadrive","training":False,"reserved_access":False,
        "vehicle_source":"post_step_snapshot_active_BaseVehicle","episodes":[{"seed":s,"map":copy.deepcopy(m),"frames":[copy.deepcopy(f)]} for s in req["profile"]["seeds"]]}
     return req,d,ts
+class ReturnTimingTest(unittest.TestCase):
+    def setUp(self):
+        self.origin=["a","b","2"]
+        self.occupied=["a","b","1"]
+        self.recorder=SceneRecorder(None,Path("."),{"profile":{"speed":10.0}},
+                                    lc3_execution_enabled=True,steering_sign=1)
+        c=self.recorder.lc3
+        c.return_available=True
+        c.last_completed_origin_lane_id=c.origin_lane_id=self.origin
+        c.last_completed_target_lane_id=self.occupied
+
+    def observe(self,gap=11.68,closing=1.92,successor=True,exact_rear=None):
+        c=self.recorder.lc3
+        current=c.last_completed_target_lane_id
+        origin=c.last_completed_origin_lane_id
+        adj={"lane_id":origin,"availability":"candidate","route_compatible":True,
+             "field_validity":{"front":False,"rear":exact_rear is not None},
+             "rear_gap_m":exact_rear,"connected_next_lane_ids":[["b","c","2"]] if successor else None}
+        frame={"ego":{"speed":4.0},
+               "lane_change_observation_v5":{
+                   "schema":"r1_lane_change_observation_v5","status":"measured",
+                   "ego":{"lane_id":current},"route_end":False,
+                   "current_lane":{"lane_id":current,"connected_next_lane_ids":[["b","c","1"]]},
+                   "left":{},"right":adj},
+               "lane_change_decision_lc2":{"action":"change_left"},
+               "lane_change_candidates":{"current":{"status":"measured","lane_id":current,"front":None}},
+               "native_traffic_diagnostic":{"native_traffic_count":1},
+               "dynamic_cut_in_shadow":{"actors":[{"lane_id":["b","c",2],"longitudinal_m":gap+4.5,
+                   "longitudinal_clearance_m":gap,"longitudinal_closing_speed_mps":closing}]},
+               "lane_tracking_errors":{
+                   "current":{"status":"measured","lane_id":current,"lateral_error_m":0.,"heading_error_rad":0.},
+                   "right":{"status":"measured","lane_id":origin,"lateral_error_m":-3.5,"heading_error_rad":0.}}}
+        self.recorder._observe_maneuver(frame,hazard_clear=True)
+        action,meta=self.recorder.lc3_gate.prepare([.02,-.1])
+        return frame["lc3_return_decision"],frame["lane_change_lc3_candidate"],meta
+
+    def test_delay_preserves_obligation_without_spending_return_window(self):
+        for _ in range(60):
+            decision,receipt,meta=self.observe()
+            self.assertEqual(decision["action"],"keep")
+            self.assertEqual(decision["reason_codes"],["target_successor_gap"])
+            self.assertEqual(receipt["state"],"keep")
+            self.assertTrue(self.recorder.lc3.return_available)
+            self.assertFalse(meta["applied"])
+        decision,receipt,meta=self.observe(gap=15.,closing=6.)
+        self.assertEqual(decision["action"],"return_to_origin")
+        self.assertEqual(receipt["elapsed_s"],0.)
+        self.assertEqual(receipt["target_lane_id"],self.origin)
+        self.assertTrue(meta["applied"])
+        self.assertFalse(self.recorder.lc3.return_available)
+
+    def test_missing_link_short_ttc_and_exact_rear_gap_each_block_return(self):
+        for opts,reason in (({"successor":False},"successor_identity_unavailable"),
+                            ({"gap":20.,"closing":10.},"target_successor_ttc"),
+                            ({"gap":20.,"exact_rear":14.9},"rear_gap_below_return_screen")):
+            decision,receipt,meta=self.observe(**opts)
+            self.assertIn(reason,decision["reason_codes"])
+            self.assertFalse(meta["applied"])
+            self.assertTrue(self.recorder.lc3.return_available)
+
+
 class SceneTest(unittest.TestCase):
     def test_alignment(self):
         req,d,ts=fixtures();r=validate_scene(d,req,ts)

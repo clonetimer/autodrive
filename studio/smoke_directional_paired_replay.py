@@ -7,8 +7,10 @@ The report is exploratory and cannot certify maneuver safety.
 from __future__ import annotations
 import argparse
 import json
+import math
 from pathlib import Path
 
+from audit_lc3_completion import matches_completed_origin
 from contract import write, require, check_source, check_models, custom_request
 from smoke_lc3_pre_step import run_one, experiment_provenance
 
@@ -74,16 +76,31 @@ def _control_trace_summary(applied, state):
     offsets=values(("lane_offset_m",))
     blends=values(("steering_blend",))
     original=values(("original_longitudinal",))
-    final=values(("final_longitudinal",))
+    final_pedals=values(("final_longitudinal",))
     pedal_uplifts=[float(item["final_longitudinal"])-float(item["original_longitudinal"])
                    for item in rows if type(item.get("final_longitudinal")) in (int,float)
                    and type(item.get("original_longitudinal")) in (int,float)]
+    signed_steps=model_opposed=applied_opposed=0
+    for item in rows:
+        signed=item.get("signed_candidate_steering")
+        model=item.get("model_action")
+        final=item.get("applied_action")
+        if not (isinstance(model,(tuple,list)) and model and isinstance(final,(tuple,list)) and final):
+            continue
+        if not all(type(x) in (int,float) and math.isfinite(x) for x in (signed,model[0],final[0])) or signed==0:
+            continue
+        signed_steps+=1
+        model_opposed+=int(signed*model[0]<0)
+        applied_opposed+=int(signed*final[0]<0)
     assist_reasons={}
     for item in rows:
         reason=item.get("longitudinal_assist_reason") or "not_recorded"
         assist_reasons[reason]=assist_reasons.get(reason,0)+1
     return {
         "frames":len(rows),
+        "signed_steering_steps":signed_steps,
+        "model_opposes_candidate_steps":model_opposed,
+        "applied_opposes_candidate_steps":applied_opposed,
         "steering_blend":blends[0] if blends and all(abs(x-blends[0])<1e-12 for x in blends) else None,
         "max_abs_yaw_rad":max((abs(x) for x in yaws),default=None),
         "min_speed_mps":min(speeds,default=None),
@@ -94,7 +111,7 @@ def _control_trace_summary(applied, state):
         "longitudinal_assist_steps":sum(bool(item.get("longitudinal_assist_applied")) for item in rows),
         "longitudinal_assist_reasons":assist_reasons,
         "original_pedal_range":[min(original),max(original)] if original else None,
-        "final_pedal_range":[min(final),max(final)] if final else None,
+        "final_pedal_range":[min(final_pedals),max(final_pedals)] if final_pedals else None,
         "max_longitudinal_pedal_uplift":max([0.0,*pedal_uplifts]),
         "lane_offset_start_m":offsets[0] if offsets else None,
         "lane_offset_end_m":offsets[-1] if offsets else None,
@@ -130,12 +147,10 @@ def summarize_directional_evidence(side, events, applied, baseline, enabled):
         elif event in completions:
             if pending_side==side:
                 directional_completions.append(event)
-                pending_return=(side,event.get("origin_lane_id"))
+                pending_return=event
             pending_side=None
         elif event in returns and pending_return is not None:
-            pending_side_for_return,origin_id=pending_return
-            if (pending_side_for_return==side
-                    and event.get("origin_lane_id")==origin_id):
+            if matches_completed_origin(pending_return,event,enabled.get("lc3_target_continuations") or []):
                 directional_returns.append(event)
                 pending_return=None
     regression=(enabled["collisions"]>baseline["collisions"]
@@ -156,6 +171,9 @@ def summarize_directional_evidence(side, events, applied, baseline, enabled):
         "safety_regression_vs_baseline":regression,
         "direction_control_trace":_control_trace_summary(applied,state),
         "return_control_trace":_control_trace_summary(applied,"return"),
+        "return_deferral_reasons":enabled.get("return_deferral_reasons",{}),
+        "origin_tracking_fallback_steps":enabled.get("origin_tracking_fallback_steps",[]),
+        "lane_pair_continuations":enabled.get("lc3_target_continuations",[]),
         "transitions":events,
     }
 
@@ -173,7 +191,6 @@ def main():
     discovery=json.loads(args.discovery.read_text(encoding="utf-8"))
     selected=select_directional_leads(discovery)
     require(bool(selected),"no eligible directional scenario lead found; retain discovery negatives")
-    paired={}
     executed={}
     for side,row in selected.items():
         request=extend_replay_request(row)
@@ -205,7 +222,6 @@ def main():
             "discovery_eligible_frames":row["summary"][side+"_eligible_frames"],
             **evidence,
         }
-        paired[side]={"baseline":baseline,"hazard_response":enabled}
     report={
         "schema":"r1_stage_b_directional_paired_replay_v1",
         "classification":"selected-seed exploratory paired replay of LC3 plus hazard response; not maneuver or release acceptance",

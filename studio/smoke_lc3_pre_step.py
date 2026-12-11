@@ -124,6 +124,14 @@ def run_one(label, enabled, args, request, hazard_response=False, hazard_config=
         for side in ("left","right"):
             item = observation.get(side) or {}
             candidate_availability[side+":"+str(item.get("availability","missing"))] += 1
+    def measured_errors(receipt):
+        # The last applied outbound action still has an outbound measurement,
+        # even when the following candidate is withheld on timeout.
+        for event in receipt.get("transitions") or []:
+            if event.get("reason")=="maneuver_timeout":
+                return event.get("tracking_errors")
+        return receipt.get("tracking_errors")
+
     applied_trace=[]
     for frame in frames:
         pre=frame.get("lc3_pre_step") or {}
@@ -133,6 +141,7 @@ def run_one(label, enabled, args, request, hazard_response=False, hazard_config=
                 "step":frame.get("step"),"time":frame.get("time"),
                 "model_action":frame.get("model_action"),"applied_action":frame.get("action"),
                 "steering_blend":provenance.get("steering_blend"),"candidate_steering":provenance.get("candidate_steering"),
+                "signed_candidate_steering":provenance.get("signed_candidate_steering"),
                 "longitudinal_assist_applied":provenance.get("longitudinal_assist_applied",False),
                 "longitudinal_assist_reason":provenance.get("longitudinal_assist_reason"),
                 "original_longitudinal":provenance.get("original_longitudinal"),
@@ -146,7 +155,7 @@ def run_one(label, enabled, args, request, hazard_response=False, hazard_config=
                 "ego":frame.get("ego"),"lane_index":frame.get("lane_index"),
                 "lane_offset_m":frame.get("lane_offset_m"),
                 "road_offset_m":frame.get("road_offset_m"),
-                "tracking_errors":(frame.get("lane_change_lc3_candidate") or {}).get("tracking_errors"),
+                "tracking_errors":measured_errors(frame.get("lane_change_lc3_candidate") or {}),
                 "out_of_road":bool(frame.get("out_of_road")),
             })
     collision_actor_ids=set()
@@ -223,11 +232,23 @@ def run_one(label, enabled, args, request, hazard_response=False, hazard_config=
         require(applied == 0, "baseline unexpectedly applied LC-3")
     transitions=[]
     continuations=[]
-    for frame in frames:
+    deferred=collections.Counter()
+    for index,frame in enumerate(frames):
         receipt=frame.get("lane_change_lc3_candidate") or {}
+        decision=frame.get("lc3_return_decision") or {}
+        if decision.get("action")=="keep" and decision.get("pending_return") is True:
+            deferred.update(decision.get("reason_codes") or ["unknown"])
         continuation=frame.get("lc3_target_continuation") or {}
         if continuation.get("applied"):
-            continuations.append({"step":frame["step"],"time":frame["time"],**continuation})
+            previous=frames[index-1].get("lane_change_observation_v5") if index else None
+            links=[]
+            if previous and previous.get("status")=="measured" and frames[index-1]["step"]+1==frame["step"]:
+                for name in ("current_lane","left","right"):
+                    lane=previous.get(name) or {}
+                    if lane.get("lane_id") is not None:
+                        links.append({key:lane.get(key) for key in ("lane_id","connected_next_lane_ids")})
+            continuations.append({"step":frame["step"],"time":frame["time"],
+                                  "previous_lane_links":links,**continuation})
         for event in receipt.get("transitions") or []:
             transitions.append({
                 "step":frame["step"],"time":frame["time"],
@@ -236,7 +257,7 @@ def run_one(label, enabled, args, request, hazard_response=False, hazard_config=
                 "target_lane_id":event.get("target_lane_id"),
                 "observed_lane_id":(frame.get("lane_change_observation_v5") or {}).get("ego",{}).get("lane_id"),
                 "lane_index":frame.get("lane_index"),
-                "tracking_errors":receipt.get("tracking_errors"),
+                "tracking_errors":measured_errors(receipt),
                 "stable_frames":event.get("stable_frames",receipt.get("stable_frames")),
                 "maneuver_elapsed_s":event.get("elapsed_s"),
                 "origin_lane_id":event.get("origin_lane_id"),
@@ -256,6 +277,9 @@ def run_one(label, enabled, args, request, hazard_response=False, hazard_config=
             (f.get("lane_change_lc3_candidate") or {}).get("state","missing") for f in frames)),
         "applied_action_trace":applied_trace,"terminal_trace":terminal_trace,
         "adjacent_cut_in_shadow_trace":cut_in_samples,
+        "return_deferral_reasons":dict(deferred),
+        "origin_tracking_fallback_steps":[f["step"] for f in frames
+            if f["lc3_pre_step"]["provenance"]["reason"]=="awaiting_origin_tracking"],
         "lc3_transitions":transitions,"lc3_target_continuations":continuations,
         "safety_event_trace":safety_events,"collision_actor_traces":collision_actor_traces,
         "collisions":sum(bool(f.get("collision")) for f in frames),

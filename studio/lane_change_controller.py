@@ -283,6 +283,10 @@ class LC3Maneuver:
                     self.return_available=False
                     self.last_completed_origin_lane_id=None
                     self.last_completed_target_lane_id=None
+            elif current_id!=self.target_lane_id:
+                # Occupancy must be consecutive even if the vehicle leaves and
+                # re-enters the same lane with otherwise in-tolerance geometry.
+                self.stable_frames=0
             elif self.state=="return" and current_id==self.origin_lane_id:
                 lat=observation.get("target_lateral_error_m")
                 hdg=observation.get("target_heading_error_rad")
@@ -316,6 +320,14 @@ class LC3Maneuver:
         # frame can be discarded at the deadline (observed at seed 58006).
         if self.state in ("change_left","change_right") and self.elapsed_s>self.config.max_duration_s:
             self._transition("return","maneuver_timeout")
+            # This observation still measures the expired outbound lane. Retain
+            # those errors on its event only. The next post-step observation
+            # must independently measure the origin before LC-3 can resume.
+            self.transitions[-1]["tracking_errors"]={
+                "lateral_error_m":observation.get("target_lateral_error_m"),
+                "heading_error_rad":observation.get("target_heading_error_rad"),
+            }
+            return self.receipt(None,None,False,self.transitions[transition_start:])
         elif self.state=="return" and self.elapsed_s>self.config.return_max_duration_s:
             self._transition("keep","return_timeout")
             self._clear_lane_continuity()

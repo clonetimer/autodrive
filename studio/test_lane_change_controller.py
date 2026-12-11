@@ -213,6 +213,56 @@ class LC3Tests(unittest.TestCase):
         c=LC3Maneuver();c.update(obs("change_left"));r=c.update(obs(gap=False));self.assertEqual(r["state"],"keep");self.assertEqual(r["reason"],"target_gap_screen_failed")
     def test_timeout_enters_return(self):
         c=LC3Maneuver(LC3Config(max_duration_s=.15));c.update(obs("change_left"));r=c.update(obs(),.1);r=c.update(obs(),.1);self.assertEqual(r["state"],"return");self.assertEqual(r["reason"],"maneuver_timeout")
+    def test_timeout_does_not_apply_outbound_error_to_origin(self):
+        from lane_change_action_adapter import LC3PreStepGate
+        for side,target,lat in (("left","L1",2.01),("right","R1",-2.01)):
+            with self.subTest(side=side):
+                controller=LC3Maneuver(LC3Config(max_duration_s=.15))
+                controller.update(obs("change_"+side,lat=lat))
+                outbound=obs(lat=lat,hdg=-.019)
+                outbound["target_lane"]["lane_id"]=target
+                controller.update(outbound)
+                timeout=controller.update(outbound)
+                self.assertEqual(timeout["target_lane_id"],"L0")
+                self.assertEqual(timeout["state"],"return")
+                self.assertIsNone(timeout["steering_candidate"])
+                self.assertIsNone(timeout["tracking_errors"])
+                event=timeout["transitions"][0]
+                self.assertEqual(event["reason"],"maneuver_timeout")
+                self.assertEqual(event["target_lane_id"],target)
+                self.assertEqual(event["tracking_errors"]["lateral_error_m"],lat)
+                gate=LC3PreStepGate(enabled=True,steering_sign=1,steering_blend=.45)
+                gate.observe(timeout)
+                action,meta=gate.prepare([.2294,-.18])
+                self.assertEqual(action,[.2294,-.18])
+                self.assertFalse(meta["applied"])
+                self.assertEqual(meta["reason"],"awaiting_origin_tracking")
+                fresh=controller.update(obs(lane="L0",lat=-lat/2))
+                gate.observe(fresh)
+                _,meta=gate.prepare([.2294,-.18])
+                self.assertTrue(meta["applied"])
+                self.assertEqual(meta["receipt_target_lane_id"],"L0")
+                self.assertLess(meta["candidate_steering"]*lat,0)
+
+    def test_lane_exit_breaks_consecutive_hold_in_both_directions(self):
+        c=LC3Maneuver(LC3Config(completion_stable_frames=2))
+        c.update(obs("change_left"))
+        c.update(obs(lane="L1"))
+        away=obs(lane="L0")
+        away["target_lane"]["lane_id"]="L1"
+        self.assertEqual(c.update(away)["stable_frames"],0)
+        self.assertEqual(c.update(obs(lane="L1"))["state"],"change_left")
+        c.update(obs(lane="L1"))
+        request=obs(lane="L1")
+        request["right"]["lane_id"]="L0"
+        request["target_lane"]["lane_id"]="L0"
+        request["lc2_return_reference"]={"action":"return_to_origin","target_lane_id":"L0","side":"right"}
+        self.assertEqual(c.update(request)["state"],"return")
+        c.update(obs(lane="L0"))
+        self.assertEqual(c.update(request)["stable_frames"],0)
+        self.assertEqual(c.update(obs(lane="L0"))["state"],"return")
+        self.assertEqual(c.update(obs(lane="L0"))["reason"],"returned_to_origin_lane")
+
     def test_stable_completion_on_deadline_frame_wins_over_timeout(self):
         c=LC3Maneuver(LC3Config(max_duration_s=.15,completion_stable_frames=2))
         c.update(obs("change_left"))

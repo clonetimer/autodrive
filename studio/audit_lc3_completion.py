@@ -10,6 +10,37 @@ import json
 from pathlib import Path
 
 
+def matches_completed_origin(completion, returned, continuations):
+    """Carry a completed lane pair through time-ordered native successor evidence."""
+    origin=completion["origin_lane_id"]
+    target=completion["target_lane_id"]
+    start,end=completion.get("step"),returned.get("step")
+    if continuations and (type(start) is not int or type(end) is not int or end<=start):
+        return False
+    last=start
+    for link in continuations:
+        if not isinstance(link,dict) or type(link.get("step")) is not int:
+            return False
+        if not start<link["step"]<=end:
+            continue
+        new_origin=link.get("last_completed_origin_lane_id")
+        new_target=link.get("last_completed_target_lane_id")
+        if (link.get("applied") is not True or link["step"]<=last
+                or not new_origin or not new_target or new_origin==new_target
+                or link.get("current_native_lane_id") not in (new_origin,new_target)):
+            return False
+        lanes=link.get("previous_lane_links")
+        if not isinstance(lanes,list):
+            return False
+        for old,new in ((origin,new_origin),(target,new_target)):
+            matches=[lane.get("connected_next_lane_ids") for lane in lanes
+                     if isinstance(lane,dict) and lane.get("lane_id")==old]
+            if matches!=[[new]]:
+                return False
+        origin,target,last=new_origin,new_target,link["step"]
+    return returned.get("origin_lane_id")==origin==returned.get("target_lane_id")
+
+
 def audit(receipt,directional_replay=None):
     results=[]
     for pair in receipt["pairs"]:
@@ -60,13 +91,11 @@ def audit(receipt,directional_replay=None):
                     pending_return=None
                     continue
                 (left_completions if side=="left" else right_completions).append(event)
-                pending_return=(side,event.get("origin_lane_id"))
+                pending_return=(side,event)
                 pending_side=None
             elif event in verified_returns and pending_return is not None:
-                side,origin_id=pending_return
-                if (event.get("origin_lane_id")==origin_id
-                        and event.get("target_lane_id")==origin_id
-                        and event.get("from")=="return"):
+                side,completion=pending_return
+                if matches_completed_origin(completion,event,enabled.get("lc3_target_continuations") or []):
                     (left_returns if side=="left" else right_returns).append(event)
                     pending_return=None
         dropped=[e for e in events if e["reason"] in (

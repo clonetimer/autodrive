@@ -156,6 +156,41 @@ class DirectionalPairedReplayTests(unittest.TestCase):
         self.assertFalse(result["directional_round_trip_candidate"])
         self.assertEqual(result["verified_stable_completions"],0)
 
+    def test_only_verified_lane_pair_links_can_rebind_a_pending_return(self):
+        origin,target=["A","B","2"],["A","B","1"]
+        next_origin,next_target=["B","C","1"],["B","C","0"]
+        events=[attempt("left",origin,target),
+                {"reason":"target_lane_stable_completion","step":263,"stable_frames":8,
+                 "origin_lane_id":origin,"target_lane_id":target},
+                {"reason":"returned_to_origin_lane","step":360,"from":"return","stable_frames":8,
+                 "origin_lane_id":next_origin,"target_lane_id":next_origin}]
+        applied=[{"lc3_state":"change_left"},{"lc3_state":"return"}]
+        link={"step":301,"applied":True,"last_completed_origin_lane_id":next_origin,
+              "last_completed_target_lane_id":next_target,"current_native_lane_id":next_target,
+              "previous_lane_links":[{"lane_id":origin,"connected_next_lane_ids":[next_origin]},
+                                     {"lane_id":target,"connected_next_lane_ids":[next_target]}]}
+        base={"collisions":0,"out_of_road":0}
+        def matches(links):
+            candidate={**base,"lc3_target_continuations":links}
+            return summarize_directional_evidence("left",events,applied,base,candidate)["directional_round_trip_candidate"]
+        self.assertTrue(matches([link]))
+        for invalid in ([],[{**link,"step":260}],[{**link,"step":361}],
+                        [{**link,"applied":False}],[{**link,"current_native_lane_id":["wrong"]}],
+                        [{**link,"previous_lane_links":link["previous_lane_links"][:1]}],
+                        [{**link,"previous_lane_links":[link["previous_lane_links"][1],
+                          {"lane_id":origin,"connected_next_lane_ids":[next_origin,next_target]}]}]):
+            self.assertFalse(matches(invalid))
+
+    def test_signed_steering_diagnostic_ignores_neutral_or_missing_sign(self):
+        base={"collisions":0,"out_of_road":0}
+        applied=[{"lc3_state":"change_right","signed_candidate_steering":signed,
+                  "model_action":[model,0.],"applied_action":[final,0.]}
+                 for signed,model,final in [(-.22,.25,.037),(.1,-.02,.034),(.0,-.2,-.1),(None,.3,-.1)]]
+        trace=summarize_directional_evidence("right",[],applied,base,base)["direction_control_trace"]
+        self.assertEqual(trace["signed_steering_steps"],2)
+        self.assertEqual(trace["model_opposes_candidate_steps"],2)
+        self.assertEqual(trace["applied_opposes_candidate_steps"],1)
+
     def test_collision_regression_is_reported(self):
         base={"collisions":0,"out_of_road":0}
         candidate={"collisions":1,"out_of_road":0}
