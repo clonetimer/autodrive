@@ -3,7 +3,7 @@ import unittest
 from audit_lc3_completion import audit
 
 
-def pair(events, applied=5, out=0, applied_states=("change_left","change_right","return")):
+def pair(events, applied=5, out=0, applied_states=("change_left","change_right","return","return")):
     return {"request":{"scene":"dense_progress"},
             "baseline":{"collisions":0,"out_of_road":0},
             "lc3_enabled":{"seed":58001,"applied_lc3_steps":applied,
@@ -112,6 +112,23 @@ class CompletionAuditTests(unittest.TestCase):
         self.assertFalse(report["passed"])
         self.assertEqual(report["left_stable_returns"],1)
         self.assertEqual(report["right_stable_returns"],0)
+
+    def test_two_direction_returns_require_two_applied_return_steps(self):
+        events=[
+            event("change_left","lc2_candidate_selected",target_lane_id="L1",origin_lane_id="L0"),
+            event("keep","target_lane_stable_completion",target_lane_id="L1",origin_lane_id="L0"),
+            event("return","lc2_return_candidate_selected",target_lane_id="L0",origin_lane_id="L0"),
+            event("keep","returned_to_origin_lane",target_lane_id="L0",origin_lane_id="L0"),
+            event("change_right","lc2_candidate_selected",target_lane_id="R1",origin_lane_id="L0"),
+            event("keep","target_lane_stable_completion",target_lane_id="R1",origin_lane_id="L0"),
+            event("return","lc2_return_candidate_selected",target_lane_id="L0",origin_lane_id="L0"),
+            event("keep","returned_to_origin_lane",target_lane_id="L0",origin_lane_id="L0"),
+        ]
+        report=audit({"pairs":[pair(events,applied_states=("change_left","change_right","return"))]})
+        self.assertFalse(report["passed"])
+        self.assertEqual(report["left_stable_returns"],1)
+        self.assertEqual(report["right_stable_returns"],1)
+        self.assertEqual(report["applied_return_steps"],1)
 
     def test_left_round_trip_without_right_round_trip_fails(self):
         report=audit({"pairs":[pair([
