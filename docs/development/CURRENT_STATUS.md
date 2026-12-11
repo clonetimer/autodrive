@@ -4,8 +4,8 @@
 **Current stage:** B — integrated control acceptance  
 **Current PR:** #76, Draft  
 **Current branch:** `feat/studio-r1.5-stage-b-dynamics`  
-**Code-under-test SHA:** `eb8bd71cef213a72475093fda55d2c0f79d063db`  
-**Latest implementation checkpoint:** `eb8bd71cef213a72475093fda55d2c0f79d063db`
+**Code-under-test SHA:** `b2795147d4f73e825375f3d8cccf95dfd1534833`  
+**Latest implementation checkpoint:** `b2795147d4f73e825375f3d8cccf95dfd1534833`
 
 ## Source-of-truth pointers
 
@@ -17,7 +17,8 @@
 - Completed 0.25 steering-blend sensitivity: [Run 48793397555](https://github.com/clonetimer/autodrive/actions/runs/48793397555) (FAIL at maneuver gate; artifact reviewed).
 - 0.45 midpoint sensitivity implementation: commit `05e573af5679dc36ced6e51798bef99860aa0e04`.
 - Completed 0.45 experiment: [Run 48797492929](https://github.com/clonetimer/autodrive/actions/runs/48797492929), integrated gate FAIL; artifact reviewed.
-- New 0.45 / 10 s outbound-window experiment: [Run 48814160167](https://github.com/clonetimer/autodrive/actions/runs/48814160167), real MetaDrive job running on implementation SHA `5d594cd3844d9fc53e01ae942b01088b8961fa7f`; documentation/provenance checkpoint `eb8bd71cef213a72475093fda55d2c0f79d063db`.
+- Completed 0.45 / 10 s outbound-window experiment: [Run 48814160167](https://github.com/clonetimer/autodrive/actions/runs/48814160167), integrated gate FAIL; artifact reviewed.
+- New opt-in gap-gated longitudinal progress assist: [Run 48843403040](https://github.com/clonetimer/autodrive/actions/runs/48843403040), Ubuntu/Windows contracts PASS; real MetaDrive run in progress on code SHA `b2795147d4f73e825375f3d8cccf95dfd1534833`.
 
 ## Latest CI disposition
 
@@ -55,7 +56,23 @@ Overall workflow conclusion: FAILURE. Do not describe Stage B as passed.
 
 Interpretation: 0.45 reduces yaw relative to 0.65 but remains insufficient for right-lane lateral convergence. The left run reached the lateral tolerance but narrowly missed heading tolerance at the 8 s timeout. This supports testing a longer outbound settling window without changing completion or gap thresholds.
 
-## Latest diagnostic and controlled follow-up
+## 0.45 blend / 10 s outbound-window result (Run 48814160167)
+
+- Integrated Stage B gate: FAIL.
+- Directional replay selected dense_progress seeds 58006 (left) and 58007 (right).
+- Left: 90 applied outbound steering steps; stable 8-frame target-lane completion at step 263 (9.0 s maneuver elapsed); lateral error 3.307 m → 0.003 m; max |yaw| 0.212 rad. Return then applied 51 steering steps but timed out at 5.1 s; lateral error remained about -3.521 m → -3.446 m.
+- Right: two outbound attempts, 202 applied steering steps total; no stable target-lane completion. Lateral error changed about -3.456 m → -3.147 m; max |yaw| 0.130 rad. Both attempts timed out; subsequent origin-lane stabilization events are aborted returns, not successful round trips.
+- Paired collisions/off-road: no regression. Hazard calibration still `not_exercised_no_measured_conflict` with zero applied intervention steps.
+
+### New root-cause evidence: longitudinal model action suppresses lateral progress
+
+Per-frame scene records show the frozen model's longitudinal action becomes strongly negative during LC-3 maneuvers while speed collapses. Example right outbound: model pedal begins around -0.289 and reaches about -0.459; speed falls from 7.28 m/s toward 0.06–0.10 m/s. Example left return: model pedal falls from +0.121 into about -0.239; speed approaches 0.067 m/s while lateral error barely changes. Steering was being applied. Thus the failure is not solely steering authority or timeout; the unchanged longitudinal head can brake through the maneuver and starve lateral displacement.
+
+### Controlled longitudinal-support experiment
+
+Added opt-in `--lc3-longitudinal-assist`, disabled by default and restricted to isolated custom runs with both LC-3 execution and hazard-response monitoring. It applies a bounded positive pedal floor (max 0.12) only when: an active maneuver targets a lane different from the occupied lane; target-lane gap measurements are complete and accepted; measured speed is at least 1 m/s below target; and the previous-frame cut-in shadow explicitly reports no conflict with rear clearance. Missing/unsafe evidence leaves the original model pedal unchanged. Hazard response executes after this support and retains braking priority. Per-frame provenance records original/final pedal and assist reason.
+
+Current real MetaDrive run 48843403040 is running on code SHA `b2795147d4f73e825375f3d8cccf95dfd1534833`. Ubuntu and Windows contract suites passed. This is an exploratory candidate, not a safety-approved controller or a default behavior change.
 
 Run 48757045631 artifacts show a strong steering-authority/yaw-coupling hypothesis: with blend 0.65, the right candidate's first applied step saturated at -0.35 (final steering about -0.233), yaw reached about -0.326 rad and lateral acceleration about -2.16 m/s²; speed collapsed toward 0.1 m/s while the paired baseline remained moving. The left return also applied steering but lateral error barely changed before timeout. These observations do not yet prove causality.
 
