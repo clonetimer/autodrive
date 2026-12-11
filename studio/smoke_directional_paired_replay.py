@@ -9,7 +9,7 @@ import argparse
 import json
 from pathlib import Path
 
-from contract import write, require, check_source, check_models
+from contract import write, require, check_source, check_models, custom_request
 from smoke_lc3_pre_step import run_one
 
 
@@ -29,6 +29,20 @@ def select_directional_leads(discovery):
         if eligible:
             selected[side]=eligible[0]
     return selected
+
+
+
+PAIRED_REPLAY_MAX_STEPS = 420
+
+
+def extend_replay_request(row, max_steps=PAIRED_REPLAY_MAX_STEPS):
+    \"\"\"Extend only the paired replay horizon; preserve scene, seed and all other parameters.\"\"\"
+    source = row[\"request\"]
+    params = dict(source[\"parameters\"])
+    require(type(max_steps) is int and max_steps > params[\"max_steps\"] and max_steps <= 1500,
+            \"paired replay horizon must extend discovery without exceeding the request contract\")
+    params[\"max_steps\"] = max_steps
+    return custom_request(source[\"lineage\"], row[\"scene\"], **params)
 
 
 def _control_trace_summary(applied, state):
@@ -142,8 +156,7 @@ def main():
     paired={}
     executed={}
     for side,row in selected.items():
-        profile=row["request"]["profile"]
-        request=row["request"]
+        request=extend_replay_request(row)
         scene=row["scene"]
         seed=row["seed"]
         label=f"direction-paired-{side}-{scene}-{seed}"
@@ -172,6 +185,8 @@ def main():
         "schema":"r1_stage_b_directional_paired_replay_v1",
         "classification":"selected-seed exploratory paired replay of LC3 plus hazard response; not maneuver or release acceptance",
         "selection_rule":"maximum predeclared LC-2 eligible-frame count per direction; tie-break by scene then seed",
+        "paired_replay_max_steps":PAIRED_REPLAY_MAX_STEPS,
+        "horizon_policy":"paired replay extends the discovered seed to allow a complete maneuver/return window; baseline and candidate use identical request; no acceptance threshold is relaxed",
         "model_hashes":model_hashes,
         "selected_leads":{side:{"scene":row["scene"],"seed":row["seed"],
                                 "eligible_frames":row["summary"][side+"_eligible_frames"]}
@@ -179,6 +194,7 @@ def main():
         "directional_results":executed,
         "limitations":[
             "at most one seed selected per direction; no repeatability claim",
+            "discovery uses its fixed 300-step horizon; paired replay extends to 420 steps solely to avoid truncating post-completion return evidence",
             "LC-2 eligibility at discovery time is not proof of safety",
             "LC-3 plus hazard response does not force the requested direction; zero applied steps is a valid negative result",
             "transition labels must be cross-checked against applied-action traces and lane identities",
