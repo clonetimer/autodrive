@@ -1,6 +1,6 @@
 import unittest
 
-from lane_change_policy import decide_lane_change
+from lane_change_policy import decide_lane_change, decide_return_to_origin
 
 
 def observation(left=None, right=None):
@@ -113,6 +113,57 @@ class LaneChangePolicyEvidenceTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             decide_lane_change(observation(left=candidate("L1")),
                                screening={"min_front_gap_m":-1.0})
+
+
+class ReturnToOriginPolicyTests(unittest.TestCase):
+    def observation(self,left=None,right=None):
+        return {"schema":"r1_lane_change_observation_v5","status":"measured",
+                "left":left or {"availability":"none"},
+                "right":right or {"availability":"none"}}
+
+    def return_candidate(self,lane_id,front_present=False,rear_present=False,
+                         front_gap=None,rear_gap=None,front_ttc=None,rear_ttc=None,
+                         route=True):
+        return {"availability":"candidate","lane_id":lane_id,"route_compatible":route,
+                "front_gap_m":front_gap,"rear_gap_m":rear_gap,
+                "front_ttc_s":front_ttc,"rear_ttc_s":rear_ttc,
+                "field_validity":{"front":front_present,"rear":rear_present}}
+
+    def test_returns_to_origin_when_original_lane_has_clear_measured_gaps(self):
+        result=decide_return_to_origin(
+            self.observation(left=self.return_candidate("L0",rear_present=True,rear_gap=25.0,rear_ttc=8.0)),
+            "L0")
+        self.assertEqual(result["action"],"return_to_origin")
+        self.assertEqual(result["side"],"left")
+
+    def test_unknown_original_lane_actor_presence_keeps_current_lane(self):
+        item=self.return_candidate("L0")
+        item.pop("field_validity")
+        result=decide_return_to_origin(self.observation(left=item),"L0")
+        self.assertEqual(result["action"],"keep")
+        self.assertIn("return_actor_presence_unknown",result["reason_codes"])
+
+    def test_close_rear_vehicle_blocks_return(self):
+        result=decide_return_to_origin(
+            self.observation(left=self.return_candidate("L0",rear_present=True,
+                                                       rear_gap=8.0,rear_ttc=2.0)),
+            "L0")
+        self.assertEqual(result["action"],"keep")
+        self.assertIn("rear_gap_below_return_screen",result["reason_codes"])
+        self.assertIn("rear_ttc_below_return_screen",result["reason_codes"])
+
+    def test_original_lane_must_be_adjacent_and_connected(self):
+        result=decide_return_to_origin(
+            self.observation(left=self.return_candidate("L0",route=False)),"L0")
+        self.assertEqual(result["action"],"keep")
+        self.assertIn("return_route_continuity_not_confirmed",result["reason_codes"])
+        absent=decide_return_to_origin(self.observation(),"L0")
+        self.assertIn("origin_lane_not_adjacent",absent["reason_codes"])
+
+    def test_invalid_return_threshold_rejected(self):
+        with self.assertRaises(ValueError):
+            decide_return_to_origin(self.observation(),"L0",
+                                    screening={"min_rear_gap_m":float("nan")})
 
 
 if __name__=="__main__":
