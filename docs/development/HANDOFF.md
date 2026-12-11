@@ -9,12 +9,13 @@
 Continue Stage B integrated control acceptance on PR #76.
 
 - Branch: `feat/studio-r1.5-stage-b-dynamics`
-- Current implementation SHA: `05e573af5679dc36ced6e51798bef99860aa0e04`.
-- Current experiment: 0.45 midpoint steering-blend sensitivity.
+- Current implementation SHA: `eb8bd71cef213a72475093fda55d2c0f79d063db`.
+- Current experiment: 0.45 blend with 10 s outbound maneuver window.
 - PR: https://github.com/clonetimer/autodrive/pull/76 (Draft)
 - Previous integrated gate: https://github.com/clonetimer/autodrive/actions/runs/48757045631 (FAIL)
 - 0.25 sensitivity: https://github.com/clonetimer/autodrive/actions/runs/48793397555 (FAIL; artifact reviewed)
-- Current real MetaDrive run: https://github.com/clonetimer/autodrive/actions/runs/48797492929 (hazard calibration pilot running; discovery/replay/audit pending).
+- Completed 0.45 / 8 s run: https://github.com/clonetimer/autodrive/actions/runs/48797492929 (FAIL; artifact reviewed).
+- Current 0.45 / 10 s run: https://github.com/clonetimer/autodrive/actions/runs/48814160167 (real MetaDrive running).
 
 ## First actions
 
