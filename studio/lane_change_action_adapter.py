@@ -13,8 +13,9 @@ def adapt_metadrive_action(model_action,lc3_receipt,*,enabled=False,steering_sig
     """Return (final_action, provenance); default path is byte-for-byte model action.
 
     MetaDrive continuous action is represented here as [steering, longitudinal].
-    This adapter blends steering for an explicitly enabled, finite LC-3
-    candidate. It preserves the model's longitudinal command unchanged.
+    This adapter blends steering for an explicitly enabled, finite LC-3 candidate.
+    Optional longitudinal progress support is separately gated by measured target
+    gap, measured speed margin and a clear adjacent cut-in shadow.
     """
     if type(steering_blend) not in (int,float) or not math.isfinite(steering_blend) or not 0.0<steering_blend<=1.0:
         raise ValueError("steering_blend must be finite and in (0,1]")
@@ -108,9 +109,12 @@ class LC3PreStepGate:
         self.pending_receipt=None
         self.last_provenance=None
 
-    def prepare(self, model_action):
+    def prepare(self, model_action, *, hazard_clear=False):
+        receipt=dict(self.pending_receipt) if isinstance(self.pending_receipt,dict) else self.pending_receipt
+        if isinstance(receipt,dict):
+            receipt["hazard_clear"]=(hazard_clear is True)
         final, provenance=adapt_metadrive_action(
-            model_action,self.pending_receipt,
+            model_action,receipt,
             enabled=self.enabled,steering_sign=self.steering_sign,
             steering_blend=self.steering_blend,
             longitudinal_assist=self.longitudinal_assist)
