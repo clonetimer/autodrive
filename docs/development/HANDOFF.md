@@ -8,15 +8,16 @@
 
 Continue Stage B integrated control acceptance on [Draft PR #76](https://github.com/clonetimer/autodrive/pull/76), branch `feat/studio-r1.5-stage-b-dynamics` based on the isolated PR #75 branch.
 
-- **NOT PASSED.** [2f7bc91](https://github.com/clonetimer/autodrive/commit/2f7bc9106dae74678d1f4d4225229c43d5f3b41d) corrected the timeout handoff and the timing of return selection. [Push 48887519853](https://github.com/clonetimer/autodrive/actions/runs/48887519853) and [PR 48887538328](https://github.com/clonetimer/autodrive/actions/runs/48887538328) confirmed both behaviors. Neither produced a round trip.
-- Left 58006 stable at 263, all 157 remaining observations blocked a normal return. Right 58007 timed out at 180, used the model at 181 and recovered to the origin at 207. Applied steering opposed the requested direction at steps 96–180. Both paired directions had zero collision/off-road frames. The hazard reference comfort screen varied across runs.
-- Next experiment predeclared separately. Keep 0.45 as the only gate arm. Compare 0.55 on both directional leads against the same frozen controls, preserving all failures.
+- **NOT PASSED.** The tested implementation is [9e05e4a](https://github.com/clonetimer/autodrive/commit/9e05e4a0adcdb304ed9207d1276521f1faac34c0). [Push 48890344863](https://github.com/clonetimer/autodrive/actions/runs/48890344863) and [PR 48890350734](https://github.com/clonetimer/autodrive/actions/runs/48890350734) are complete and reviewed. Both failed integrated physical completion. [Primary artifact](https://github.com/clonetimer/autodrive/actions/runs/48890344863/artifacts/16578070965) includes the separate comparison under `studio_runs/directional-paired/steering_sensitivity.json`. No rerun of unchanged code is needed.
+- [2f7bc91](https://github.com/clonetimer/autodrive/commit/2f7bc9106dae74678d1f4d4225229c43d5f3b41d) corrected the timeout handoff and return timing. Right 58007 timed out at 180 and used the model at 181 with both blends. Later origin stability was abort recovery. Left 58006 stabilized at 263 with 0.45 or 245 with 0.55. Every remaining observation blocked return. Preserve the pending obligation and thresholds.
+- 0.45 remains the integrated arm. The isolated 0.55 probe reduced applied right conflicts from 85 to 51 of 101 steps. It reached the native target at 167 but missed both error limits at 180, with worse jerk than baseline. Neither arm achieved a round trip. No collision or off-road frames on these pairs. The hazard pilot exercised all candidates with 0/3 comfort/progress passes. Do not promote 0.55.
 
 ## First actions
 
 1. Read [CURRENT_STATUS](CURRENT_STATUS.md), [STAGE_B_ACCEPTANCE](STAGE_B_ACCEPTANCE.md) and the latest rows in [STAGE_B_EXPERIMENT_LOG](STAGE_B_EXPERIMENT_LOG.md).
-2. Review the new run's primary receipt and separate `studio_runs/directional-paired/steering_sensitivity.json`. Verify initial pairing, conflicts, transitions, native stability, return timing, safety and dynamics from the corresponding scenes. A repeated workflow over the same leads cannot satisfy B6.
-3. Update the three development records. Keep the PR Draft.
+2. Isolate pre-crossing steering opposition from post-crossing stabilization. In the 0.55 right probe inspect steps 118–167, the model steering change at 167→168 and the final heading error. Check the previous observation against the next applied command. A sign disagreement can occur during legitimate heading correction. Avoid optimizing sign counts alone.
+3. Before another live change, predeclare a single hypothesis against both directions and frozen controls. Preserve 18 discovery combinations, identical paired requests, 420 steps, 10 s / 5 s deadlines, guarded +0.08 and native acceptance criteria. Separately assess whether a left return opportunity ever opens in predeclared traffic. Do not force return or count recovery after timeout. Repeated leads cannot satisfy B6.
+4. Update the three development records after the next unit. Keep the PR Draft.
 
 ## Frozen constraints
 

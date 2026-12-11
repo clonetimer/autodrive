@@ -4,6 +4,26 @@
 
 [PR #76](https://github.com/clonetimer/autodrive/pull/76) stays Draft on `feat/studio-r1.5-stage-b-dynamics`, based on the isolated PR #75 branch. R1.4 landed via PR #73 at `05aa51bd55e73f3b153e3936a781d1488c2630d1`. Issue #74 tracks R1.5. The [acceptance contract](STAGE_B_ACCEPTANCE.md) and [experiment ledger](STAGE_B_EXPERIMENT_LOG.md) define the gates and retain earlier failures.
 
+## Latest paired steering comparison
+
+[9e05e4a](https://github.com/clonetimer/autodrive/commit/9e05e4a0adcdb304ed9207d1276521f1faac34c0) retains 0.45 for integrated acceptance. A separate 0.55 probe follows the primary receipt on both selected leads. It shares the frozen baseline, model, request, timing and longitudinal settings. No default change. [Push 48890344863](https://github.com/clonetimer/autodrive/actions/runs/48890344863) and [PR 48890350734](https://github.com/clonetimer/autodrive/actions/runs/48890350734) passed Windows and Ubuntu contracts, the pilot and directional replay steps. **Both failed integrated physical completion** and skipped browser packaging. All four [adapter and calibration jobs](https://github.com/clonetimer/autodrive/actions/runs/48890350745) passed. The local P2 commands reported 207 test executions across 14 suites including imports, plus 11 calibration and sign checks.
+
+The [push artifact](https://github.com/clonetimer/autodrive/actions/runs/48890344863/artifacts/16578070965) matched SHA-256 `b0f1c6560be681cc91f589b4fa6af1a31c79aba16980e72e92cfdbff543a20c6`. The [PR artifact](https://github.com/clonetimer/autodrive/actions/runs/48890350734/artifacts/16577841628) matched `8a09528671a0f51ded5e4c5dc6f56b533756e4dc62f9a5db2d6d46c8da3baa4e`. Verified all 18 discovery summaries, paired initial actions and poses, request and scene hashes, native stability, control provenance, raw safety events and dynamics. Both runs agreed on directional and hazard results and integrated checks. Count the seeds once. All six directional episodes in each run had zero native collision and off-road frames.
+
+| dense_progress | Applied steering opposed LC-3 / outbound actions | Stable target | Progress | Stopped fraction | RMS jerk (m/s³) | Peak outbound yaw magnitude (rad) |
+|---|---:|---|---:|---:|---:|---:|
+| 58006 baseline | — | — | 0.57579 | 0.05728 | 7.41 | — |
+| 58006 left 0.45 | 8 / 90 | 256–263 | 0.60244 | 0.08831 | 8.69 | 0.212 |
+| 58006 left 0.55 | 5 / 72 | 238–245 | 0.61921 | 0.06444 | 8.58 | 0.227 |
+| 58007 baseline | — | — | 0.95142 | 0.04570 | 4.82 | — |
+| 58007 right 0.45 | 85 / 101 | None | 0.95185 | 0.03970 | 3.78 | 0.130 |
+| 58007 right 0.55 | 51 / 101 | None | 0.95247 | 0.03817 | 5.50 | 0.191 |
+
+- **Return timing.** The first different action between blends was left 174 and right 80. Left 0.55 completed 18 steps earlier. Its return was deferred at 246–263 for front gap, 264–305 for successor gap, 306–365 for front gap, 366–381 for rear gap and 382–420 for front gap. Some observations also failed TTC. The 0.45 arm deferred at 264–420. Neither started its return timer. Right timeout in both arms withheld the override at 181. Verified origin holds at 200–207 and 215–222 respectively were recoveries. No verified round trips.
+- **Right conflict.** The 0.45 arm stayed in lane 0. With 0.55, applied steering still opposed LC-3 at 118–167 and 179. During 118–167 mean model / signed / applied steering was +0.258 / −0.167 / +0.024. At 150 the model gave +0.262 and the candidate −0.156, so their cancellation point moved to 0.627. Fixed-input sign arithmetic did not predict the closed-loop trajectory. The vehicle entered lane 1 on step 167. Model steering changed from +0.280 to −0.104 at 167→168, signed LC-3 stayed near −0.132 and the applied action changed from +0.053 to −0.119. These observations establish timing only.
+- **Stability.** Despite 14 native lane-1 observations in the outbound phase, lateral error at 180 was −0.894 m (0.45 arm −2.010 m) and heading error −0.189 rad (0.45 arm −0.019 rad). Both probe errors exceeded 0.35 m / 0.12 rad. Crossing alone cannot satisfy eight consecutive in-tolerance frames. Peak yaw rose and the right probe's longitudinal jerk exceeded both controls. Keep 0.55 experimental.
+- **Hazard and remaining gates.** The five paired intersection_yield/58002 arms matched. Three opportunities per enabled candidate yielded 10/7/8 interventions, 3/3 collision/off-road screens and 0/3 combined comfort/progress passes. B2 right, B3 and B5 remain blocked. B4 exposure is limited to one pilot. B6 remains open.
+
 ## State transitions and return timing
 
 [2f7bc91](https://github.com/clonetimer/autodrive/commit/2f7bc9106dae74678d1f4d4225229c43d5f3b41d) records the expired outbound error only on the timeout event. The adapter leaves steering with the model until a fresh origin measurement is available. Lane loss breaks the stable-frame streak. Normal return selection rechecks the existing front screen on both lanes and their verified successors, plus the LC-2 front and rear gaps and TTC. A blocked return remains pending without spending the return window. The audit follows the completed origin across uniquely measured lane continuations.
@@ -13,8 +33,6 @@
 - **Left 58006.** Stable at 256–263, pending at 264–420. On the push run 57 observations failed on the successor gap, starting at 11.68 m. The direct front gap / TTC and rear gap / TTC failed on 86 / 45 / 22 / 6 observations respectively, with overlap. The lane pair continued at 321. No return started. The old fixed-input estimate of clearance at 298 did not hold after the trajectory changed. Progress rose from 0.53168 in 48881320580 to 0.60171. Stopped fraction fell from 0.19332 to 0.09069 and RMS jerk from 9.53 to 8.59 m/s³, still above the frozen 0.05728 and 7.41.
 - **Right 58007.** Timeout at 180, model steering +0.2294 at 181, 26 recovery actions at 182–207. Origin stability at 200–207 followed a failed outbound maneuver. Progress was 0.95185 vs baseline 0.95142 and RMS jerk 3.78 vs 4.82 m/s³. The model opposed the signed candidate on 99/101 outbound steps. Final steering opposed it on 85/101 (96–180), all before reaching the target. Their mean model / signed / applied values were +0.23770 / −0.23474 / +0.0251. Offset peaked at 1.490 m and lateral error was −2.010 m at timeout. Left had 8/90 applied conflicts.
 - **Repeatability.** Initial measurements matched within each pair. Small differences appeared across runs. PR actions first changed from 48881320580 at left 265 and right 181, whereas the push differed at step 1. The five-arm pilot on intersection_yield/58002 reproduced 3 opportunities per candidate, 10/7/8 applied steps and 3/3 safety screens. Only the push reference passed comfort/progress (jerk delta −0.42464 m/s³ vs PR +0.20370). No promotion or B6 claim.
-
-A separate 0.55 sensitivity run is predeclared in the ledger. The integrated audit continues to consume only the 0.45 arm.
 
 ## Guarded support before the timing changes
 
