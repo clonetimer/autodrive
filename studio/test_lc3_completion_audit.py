@@ -33,11 +33,11 @@ class CompletionAuditTests(unittest.TestCase):
         report=audit({"pairs":[pair([
             event("change_left","lc2_candidate_selected",target_lane_id="L1",origin_lane_id="L0"),
             event("keep","target_lane_stable_completion",target_lane_id="L1",origin_lane_id="L0"),
-            event("return","maneuver_timeout",target_lane_id="L0",origin_lane_id="L0"),
+            event("return","lc2_return_candidate_selected",target_lane_id="L0",origin_lane_id="L0"),
             event("keep","returned_to_origin_lane",target_lane_id="L0",origin_lane_id="L0"),
             event("change_right","lc2_candidate_selected",target_lane_id="R1",origin_lane_id="L0"),
             event("keep","target_lane_stable_completion",target_lane_id="R1",origin_lane_id="L0"),
-            event("return","maneuver_timeout",target_lane_id="L0",origin_lane_id="L0"),
+            event("return","lc2_return_candidate_selected",target_lane_id="L0",origin_lane_id="L0"),
             event("keep","returned_to_origin_lane",target_lane_id="L0",origin_lane_id="L0"),
         ])]})
         self.assertTrue(report["passed"])
@@ -63,7 +63,7 @@ class CompletionAuditTests(unittest.TestCase):
     def test_return_to_wrong_lane_id_is_not_verified(self):
         report=audit({"pairs":[pair([event("change_left","lc2_candidate_selected"),
                                       event("keep","target_lane_stable_completion"),
-                                      event("return","maneuver_timeout"),
+                                      event("return","lc2_return_candidate_selected"),
                                       event("keep","returned_to_origin_lane",target_lane_id="L2")])]})
         self.assertFalse(report["passed"])
         self.assertEqual(report["safe_returns"],1)
@@ -73,11 +73,11 @@ class CompletionAuditTests(unittest.TestCase):
         events=[
             event("change_left","lc2_candidate_selected",target_lane_id="L1",origin_lane_id="L0"),
             event("keep","target_lane_stable_completion",target_lane_id="L1",origin_lane_id="L0"),
-            event("return","maneuver_timeout",target_lane_id="L0",origin_lane_id="L0"),
+            event("return","lc2_return_candidate_selected",target_lane_id="L0",origin_lane_id="L0"),
             event("keep","returned_to_origin_lane",target_lane_id="L0",origin_lane_id="L0"),
             event("change_right","lc2_candidate_selected",target_lane_id="R1",origin_lane_id="L0"),
             event("keep","target_lane_stable_completion",target_lane_id="R1",origin_lane_id="L0"),
-            event("return","maneuver_timeout",target_lane_id="L0",origin_lane_id="L0"),
+            event("return","lc2_return_candidate_selected",target_lane_id="L0",origin_lane_id="L0"),
             event("keep","returned_to_origin_lane",target_lane_id="L0",origin_lane_id="L0"),
         ]
         report=audit({"pairs":[pair(events)]})
@@ -91,7 +91,7 @@ class CompletionAuditTests(unittest.TestCase):
             event("keep","target_lane_stable_completion",target_lane_id="L1",origin_lane_id="L0"),
             event("change_right","lc2_candidate_selected",target_lane_id="R1",origin_lane_id="L0"),
             event("keep","target_lane_stable_completion",target_lane_id="R1",origin_lane_id="L0"),
-            event("return","maneuver_timeout",target_lane_id="L0",origin_lane_id="L0"),
+            event("return","lc2_return_candidate_selected",target_lane_id="L0",origin_lane_id="L0"),
             event("keep","returned_to_origin_lane",target_lane_id="L0",origin_lane_id="L0"),
         ]
         report=audit({"pairs":[pair(events)]})
@@ -103,7 +103,7 @@ class CompletionAuditTests(unittest.TestCase):
         events=[
             event("change_left","lc2_candidate_selected",target_lane_id="L1",origin_lane_id="L0"),
             event("keep","target_lane_stable_completion",target_lane_id="L1",origin_lane_id="L0"),
-            event("return","maneuver_timeout",target_lane_id="L0",origin_lane_id="L0"),
+            event("return","lc2_return_candidate_selected",target_lane_id="L0",origin_lane_id="L0"),
             event("keep","returned_to_origin_lane",target_lane_id="L0",origin_lane_id="L0"),
             event("change_right","lc2_candidate_selected",target_lane_id="R1",origin_lane_id="L0"),
             event("keep","target_lane_stable_completion",target_lane_id="R1",origin_lane_id="L0"),
@@ -134,7 +134,7 @@ class CompletionAuditTests(unittest.TestCase):
         report=audit({"pairs":[pair([
             event("change_left","lc2_candidate_selected",target_lane_id="L1",origin_lane_id="L0"),
             event("keep","target_lane_stable_completion",target_lane_id="L1",origin_lane_id="L0"),
-            event("return","maneuver_timeout",target_lane_id="L0",origin_lane_id="L0"),
+            event("return","lc2_return_candidate_selected",target_lane_id="L0",origin_lane_id="L0"),
             event("keep","returned_to_origin_lane",target_lane_id="L0",origin_lane_id="L0"),
         ])]})
         self.assertFalse(report["passed"])
@@ -144,7 +144,7 @@ class CompletionAuditTests(unittest.TestCase):
     def test_transition_without_applied_return_steering_fails(self):
         report=audit({"pairs":[pair([event("change_left","lc2_candidate_selected"),
                                       event("keep","target_lane_stable_completion"),
-                                      event("return","maneuver_timeout"),
+                                      event("return","lc2_return_candidate_selected"),
                                       event("keep","returned_to_origin_lane")],
                                      applied_states=("change_left",))]})
         self.assertFalse(report["passed"])
@@ -153,7 +153,7 @@ class CompletionAuditTests(unittest.TestCase):
 
     def test_safe_return_does_not_count_as_target_completion(self):
         report=audit({"pairs":[pair([event("change_right","lc2_candidate_selected"),
-                                      event("return","maneuver_timeout"),
+                                      event("return","lc2_return_candidate_selected"),
                                       event("keep","returned_to_origin_lane")])]})
         self.assertFalse(report["passed"])
         self.assertEqual(report["scenes"][0]["safe_returns"],1)
