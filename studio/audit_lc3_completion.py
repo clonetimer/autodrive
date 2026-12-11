@@ -21,8 +21,9 @@ def audit(receipt):
         completed=[e for e in events if e["reason"]=="target_lane_stable_completion"]
         returned=[e for e in events if e["reason"]=="returned_to_origin_lane"]
         applied_trace=enabled.get("applied_action_trace") or []
-        applied_change=[x for x in applied_trace
-                        if x.get("lc3_state") in ("change_left","change_right")]
+        applied_left=[x for x in applied_trace if x.get("lc3_state")=="change_left"]
+        applied_right=[x for x in applied_trace if x.get("lc3_state")=="change_right"]
+        applied_change=applied_left+applied_right
         applied_return=[x for x in applied_trace if x.get("lc3_state")=="return"]
         verified_completed=[e for e in completed if type(e.get("stable_frames")) is int
                             and e["stable_frames"]>=8
@@ -64,7 +65,7 @@ def audit(receipt):
                     pending_return=None
         dropped=[e for e in events if e["reason"] in (
             "target_lane_no_longer_available","origin_lane_tracking_unavailable",
-            "observation_unavailable","target_gap_screen_failed")]
+            "observation_unavailable","target_gap_screen_failed","return_timeout")]
         timeouts=[e for e in events if e["reason"]=="maneuver_timeout"]
         safety_regression=(enabled["collisions"]>baseline["collisions"] or
                            enabled["out_of_road"]>baseline["out_of_road"])
@@ -74,6 +75,7 @@ def audit(receipt):
             "attempted":len(attempted),"stable_completions":len(completed),
             "verified_8_frame_completions":len(verified_completed),
             "applied_change_steps":len(applied_change),
+            "applied_left_steps":len(applied_left),"applied_right_steps":len(applied_right),
             "left_stable_completions":len(left_completions),
             "right_stable_completions":len(right_completions),
             "safe_returns":len(returned),"verified_8_frame_returns":len(verified_returns),
@@ -90,6 +92,8 @@ def audit(receipt):
     safe_returns=sum(x["safe_returns"] for x in results)
     verified_returns=sum(x["verified_8_frame_returns"] for x in results)
     applied_change_steps=sum(x["applied_change_steps"] for x in results)
+    applied_left_steps=sum(x["applied_left_steps"] for x in results)
+    applied_right_steps=sum(x["applied_right_steps"] for x in results)
     applied_return_steps=sum(x["applied_return_steps"] for x in results)
     left_completions=sum(x["left_stable_completions"] for x in results)
     right_completions=sum(x["right_stable_completions"] for x in results)
@@ -102,8 +106,9 @@ def audit(receipt):
     # drops or paired safety regression. Broad left/right coverage and multi-seed
     # repeatability remain separate acceptance requirements.
     passed=(attempted>0 and completed>0 and verified_completed>0
-            and applied_change_steps>0 and safe_returns>0 and verified_returns>0
-            and applied_return_steps>0 and left_completions>0 and right_completions>0
+            and applied_change_steps>0 and applied_left_steps>0 and applied_right_steps>0
+            and safe_returns>0 and verified_returns>0 and applied_return_steps>0
+            and left_completions>0 and right_completions>0
             and left_returns>0 and right_returns>0 and dropped==0 and not safety)
     return {
         "schema":"r1_studio_lc3_stage_b_completion_audit_v1",
@@ -111,7 +116,8 @@ def audit(receipt):
         "passed":passed,"attempted":attempted,
         "stable_completions":completed,"verified_8_frame_completions":verified_completed,
         "safe_returns":safe_returns,"verified_8_frame_returns":verified_returns,
-        "applied_change_steps":applied_change_steps,"applied_return_steps":applied_return_steps,
+        "applied_change_steps":applied_change_steps,"applied_left_steps":applied_left_steps,
+        "applied_right_steps":applied_right_steps,"applied_return_steps":applied_return_steps,
         "left_stable_completions":left_completions,"right_stable_completions":right_completions,
         "left_stable_returns":left_returns,"right_stable_returns":right_returns,
         "tracking_drops":dropped,
