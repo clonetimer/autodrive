@@ -108,6 +108,7 @@ def audit(receipt):
     passed=(attempted>0 and completed>0 and verified_completed>0
             and applied_change_steps>0 and applied_left_steps>0 and applied_right_steps>0
             and safe_returns>0 and verified_returns>0 and applied_return_steps>0
+            and applied_return_steps>=(left_returns+right_returns)
             and left_completions>0 and right_completions>0
             and left_returns>0 and right_returns>0 and dropped==0 and not safety)
     return {
