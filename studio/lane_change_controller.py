@@ -140,7 +140,11 @@ class LC3Maneuver:
                             and isinstance(candidate,dict)
                             and candidate.get("availability")=="candidate"
                             and candidate.get("lane_id")==desired
-                            and candidate.get("route_compatible") is True):
+                            and candidate.get("route_compatible") is True
+                            and (observation.get("target_lane") or {}).get("availability")=="candidate"
+                            and (observation.get("target_lane") or {}).get("route_compatible") is True
+                            and (observation.get("target_lane") or {}).get("gap_acceptable") is True
+                            and (observation.get("target_lane") or {}).get("gap_measurements_complete") is True):
                         self.origin_lane_id=desired
                         self._transition("return","lc2_return_candidate_selected",desired)
                         self.return_available=False
