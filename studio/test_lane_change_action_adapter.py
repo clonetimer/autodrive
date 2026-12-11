@@ -13,7 +13,7 @@ class MetaDriveActionAdapterTests(unittest.TestCase):
         self.assertEqual(meta["reason"],"lc3_disabled")
     def test_enabled_path_replaces_steering_only_and_preserves_longitudinal(self):
         action,meta=adapt_metadrive_action([.1,.4],receipt(),enabled=True,steering_sign=-1,steering_blend=1.0)
-        self.assertEqual(action,[-.2,.4]);self.assertTrue(meta["applied"])
+        self.assertAlmostEqual(action[0],-.2);self.assertEqual(action[1],.4);self.assertTrue(meta["applied"])
         self.assertEqual(meta["longitudinal_source"],"original_model_action")
     def test_default_blend_preserves_part_of_model_steering(self):
         action,meta=adapt_metadrive_action([.1,.4],receipt(),enabled=True,steering_sign=-1)
