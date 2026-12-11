@@ -106,6 +106,22 @@ class LC3PreStepGateTests(unittest.TestCase):
         self.assertEqual(third,[0.05,0.5])
         self.assertFalse(meta["applied"])
 
+    def test_gate_requires_current_hazard_clear_signal_for_longitudinal_assist(self):
+        gate=LC3PreStepGate(enabled=True,steering_sign=1,steering_blend=.45,
+                            longitudinal_assist=True)
+        r={**self.valid_receipt(),"current_lane_id":["road","section",0],
+           "target_lane_id":["road","section",1],"target_gap_acceptable":True,
+           "target_gap_measurements_complete":True,"ego_speed_mps":7.0,
+           "target_speed_mps":10.0}
+        gate.observe(r)
+        action,meta=gate.prepare([0.0,-.3],hazard_clear=True)
+        self.assertAlmostEqual(action[1],.12)
+        self.assertTrue(meta["longitudinal_assist_applied"])
+        gate.observe(r)
+        blocked,meta=gate.prepare([0.0,-.3],hazard_clear=False)
+        self.assertEqual(blocked[1],-.3)
+        self.assertFalse(meta["longitudinal_assist_applied"])
+
     def test_disabled_gate_never_applies_candidate(self):
         gate=LC3PreStepGate(enabled=False,steering_sign=1)
         gate.observe(self.valid_receipt())
