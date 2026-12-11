@@ -5,8 +5,11 @@ from lane_change_diagnostics import diagnose_lane_topology, _lane_local_neighbor
 
 
 class Lane:
-    def __init__(self, index):
+    def __init__(self, index, start=None, end=None):
         self.index = index
+        lane_offset=float(index[-1])*4.0
+        self.start=start if start is not None else (0.0,lane_offset)
+        self.end=end if end is not None else (10.0,lane_offset)
 
     def local_coordinates(self, position):
         return float(position[0]), float(position[1])
@@ -15,7 +18,7 @@ class Lane:
         return 0.0
 
     def is_previous_lane_of(self, other):
-        return self.index[1]==other.index[0] and self.index[2]==other.index[2]
+        return ((self.end[0]-other.start[0])**2+(self.end[1]-other.start[1])**2)**0.5 < 0.1
 
 
 class Vehicle:
@@ -83,7 +86,8 @@ class LaneIdentityTests(unittest.TestCase):
         self.ego.navigation.next_ref_lanes=[next_left,next_current,next_right]
         class RoadNetwork:
             def has_connection(self,left,right):
-                return left[1]==right[0] and left[2]==right[2]
+                # Road-level connectivity deliberately ignores lane index.
+                return left[1]==right[0]
         class Map:
             road_network=RoadNetwork()
         self.ego.navigation.map=Map()
@@ -92,6 +96,20 @@ class LaneIdentityTests(unittest.TestCase):
         self.assertEqual(result["current_lane"]["connected_next_lane_ids"],[["section","next","1"]])
         self.assertEqual(result["left"]["connected_next_lane_ids"],[["section","next","0"]])
         self.assertEqual(result["right"]["connected_next_lane_ids"],[["section","next","2"]])
+
+    def test_lane_successor_uses_geometric_continuity_not_road_level_connection(self):
+        next_merge=Lane(("section","next",0),start=(10.0,4.0),end=(20.0,4.0))
+        self.ego.navigation.next_ref_lanes=[next_merge]
+        class RoadNetwork:
+            def has_connection(self,left,right):
+                return left[1]==right[0]
+        class Map:
+            road_network=RoadNetwork()
+        self.ego.navigation.map=Map()
+        result=build_lane_change_observation_v5(self.ego,[],target_speed_mps=12.0)
+        # Current lane index 1 geometrically continues as next-road lane index 0.
+        self.assertEqual(result["current_lane"]["connected_next_lane_ids"],[["section","next","0"]])
+        self.assertTrue(result["left"]["route_connectivity_known"])
 
 
 class CollisionGeometryTests(unittest.TestCase):
