@@ -284,6 +284,19 @@ class LC3Tests(unittest.TestCase):
         self.assertEqual(result["state"],"keep")
         self.assertTrue(c.return_available)
 
+    def test_explicit_return_rejects_tracking_for_wrong_lane_id(self):
+        c=LC3Maneuver(LC3Config(completion_stable_frames=1))
+        c.update(obs("change_left",lane="L0"))
+        c.update(obs(lane="L1"))
+        return_obs=obs(lane="L1")
+        return_obs["target_lane"]["lane_id"]="WRONG"
+        return_obs["left"]={"availability":"candidate","route_compatible":True,"lane_id":"L0"}
+        return_obs["lc2_return_reference"]={"action":"return_to_origin","side":"left",
+                                             "target_lane_id":"L0"}
+        result=c.update(return_obs)
+        self.assertEqual(result["state"],"keep")
+        self.assertTrue(c.return_available)
+
     def test_explicit_return_requires_recorded_origin_lane_identity(self):
         c=LC3Maneuver(LC3Config(completion_stable_frames=1))
         c.update(obs("change_left",lane="L0"))
