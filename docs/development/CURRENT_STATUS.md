@@ -4,8 +4,8 @@
 **Current stage:** B — integrated control acceptance  
 **Current PR:** #76, Draft  
 **Current branch:** `feat/studio-r1.5-stage-b-dynamics`  
-**Code-under-test SHA:** `3a510e7538bfb91692c21c4759eca60ba088ef7c`  
-**Documentation checkpoint:** `b65fa7e5a5f948615d949f126d23c3808b4c7ec0` (docs-only; branch head)
+**Code-under-test SHA:** `1bd9e054ff7e0e9c5ca21f4df2f226fc3dfa421a`  
+**Latest implementation checkpoint:** `1bd9e054ff7e0e9c5ca21f4df2f226fc3dfa421a`
 
 ## Source-of-truth pointers
 
@@ -13,7 +13,8 @@
 - R1.5 plan: Issue #74.
 - Execution adapter: PR #75.
 - Stage B integrated acceptance: PR #76.
-- Latest verified workflow: [Run 48757045631](https://github.com/clonetimer/autodrive/actions/runs/48757045631).
+- Previous failed evidence: [Run 48757045631](https://github.com/clonetimer/autodrive/actions/runs/48757045631).
+- Current controlled steering-blend sensitivity: [Run 48793397555](https://github.com/clonetimer/autodrive/actions/runs/48793397555), real MetaDrive job in progress; duplicate run [48793383888](https://github.com/clonetimer/autodrive/actions/runs/48793383888) also in progress.
 
 ## Latest CI disposition
 
@@ -41,9 +42,13 @@ Overall workflow conclusion: FAILURE. Do not describe Stage B as passed.
 - Hazard calibration with zero applied interventions is an exposure gap and remains inconclusive.
 - Latest head has corrected the replay-horizon helper syntax and both platform contract suites pass. Real-runtime integrated gate still fails.
 
-## Immediate next action
+## Latest diagnostic and controlled follow-up
 
-Inspect the artifacts from Run 48757045631 and identify the exact failed predicates in the integrated completion audit. Fix only the demonstrated root cause. Preserve the paired baseline, scene/seed identity, thresholds and failed traces. Re-run the real MetaDrive gate after the targeted correction.
+Run 48757045631 artifacts show a strong steering-authority/yaw-coupling hypothesis: with blend 0.65, the right candidate's first applied step saturated at -0.35 (final steering about -0.233), yaw reached about -0.326 rad and lateral acceleration about -2.16 m/s²; speed collapsed toward 0.1 m/s while the paired baseline remained moving. The left return also applied steering but lateral error barely changed before timeout. These observations do not yet prove causality.
+
+A controlled, predeclared 0.25 steering-blend sensitivity arm has been added for the same discovered left/right scene-seed pairs. The default remains 0.65; longitudinal model action, paired scene/seed, 420-step replay horizon and acceptance thresholds remain unchanged. Adapter and directional contract tests pass on Ubuntu and Windows.
+
+Current real MetaDrive runs: 48793397555 and 48793383888 are in progress. Wait for the paired replay receipt and integrated audit. Compare applied steering, yaw, lateral error, speed and completion/return events against the previous 0.65 evidence. Do not promote 0.25 as a new default based on one seed.
 
 ## Release/merge guard
 
