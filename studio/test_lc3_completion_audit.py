@@ -35,10 +35,10 @@ class CompletionAuditTests(unittest.TestCase):
             event("keep","target_lane_stable_completion",target_lane_id="L1",origin_lane_id="L0"),
             event("return","maneuver_timeout",target_lane_id="L0",origin_lane_id="L0"),
             event("keep","returned_to_origin_lane",target_lane_id="L0",origin_lane_id="L0"),
-            event("change_right","lc2_candidate_selected",target_lane_id="R1",origin_lane_id="R0"),
-            event("keep","target_lane_stable_completion",target_lane_id="R1",origin_lane_id="R0"),
-            event("return","maneuver_timeout",target_lane_id="R0",origin_lane_id="R0"),
-            event("keep","returned_to_origin_lane",target_lane_id="R0",origin_lane_id="R0"),
+            event("change_right","lc2_candidate_selected",target_lane_id="R1",origin_lane_id="L0"),
+            event("keep","target_lane_stable_completion",target_lane_id="R1",origin_lane_id="L0"),
+            event("return","maneuver_timeout",target_lane_id="L0",origin_lane_id="L0"),
+            event("keep","returned_to_origin_lane",target_lane_id="L0",origin_lane_id="L0"),
         ])]})
         self.assertTrue(report["passed"])
         self.assertEqual(report["stable_completions"],2)
@@ -68,6 +68,36 @@ class CompletionAuditTests(unittest.TestCase):
         self.assertFalse(report["passed"])
         self.assertEqual(report["safe_returns"],1)
         self.assertEqual(report["verified_8_frame_returns"],0)
+
+    def test_shared_origin_lane_return_is_paired_by_direction_and_order(self):
+        events=[
+            event("change_left","lc2_candidate_selected",target_lane_id="L1",origin_lane_id="L0"),
+            event("keep","target_lane_stable_completion",target_lane_id="L1",origin_lane_id="L0"),
+            event("return","maneuver_timeout",target_lane_id="L0",origin_lane_id="L0"),
+            event("keep","returned_to_origin_lane",target_lane_id="L0",origin_lane_id="L0"),
+            event("change_right","lc2_candidate_selected",target_lane_id="R1",origin_lane_id="L0"),
+            event("keep","target_lane_stable_completion",target_lane_id="R1",origin_lane_id="L0"),
+            event("return","maneuver_timeout",target_lane_id="L0",origin_lane_id="L0"),
+            event("keep","returned_to_origin_lane",target_lane_id="L0",origin_lane_id="L0"),
+        ]
+        report=audit({"pairs":[pair(events)]})
+        self.assertTrue(report["passed"])
+        self.assertEqual(report["left_stable_returns"],1)
+        self.assertEqual(report["right_stable_returns"],1)
+
+    def test_one_shared_origin_return_cannot_satisfy_both_directions(self):
+        events=[
+            event("change_left","lc2_candidate_selected",target_lane_id="L1",origin_lane_id="L0"),
+            event("keep","target_lane_stable_completion",target_lane_id="L1",origin_lane_id="L0"),
+            event("return","maneuver_timeout",target_lane_id="L0",origin_lane_id="L0"),
+            event("keep","returned_to_origin_lane",target_lane_id="L0",origin_lane_id="L0"),
+            event("change_right","lc2_candidate_selected",target_lane_id="R1",origin_lane_id="L0"),
+            event("keep","target_lane_stable_completion",target_lane_id="R1",origin_lane_id="L0"),
+        ]
+        report=audit({"pairs":[pair(events)]})
+        self.assertFalse(report["passed"])
+        self.assertEqual(report["left_stable_returns"],1)
+        self.assertEqual(report["right_stable_returns"],0)
 
     def test_left_round_trip_without_right_round_trip_fails(self):
         report=audit({"pairs":[pair([
