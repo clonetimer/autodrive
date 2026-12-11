@@ -1,0 +1,118 @@
+"""Paired replay of predeclared directional discovery leads.
+
+Selects at most one strongest eligible seed per direction, deterministically.
+Runs same-seed frozen baseline and opt-in LC-3 arms; never forces a lane choice.
+The report is exploratory and cannot certify maneuver safety.
+"""
+from __future__ import annotations
+import argparse
+import json
+from pathlib import Path
+
+from contract import write, require, check_source, check_models
+from smoke_lc3_pre_step import run_one
+
+
+def select_directional_leads(discovery):
+    require(discovery.get("schema")=="r1_stage_b_directional_scenario_discovery_v1",
+            "unexpected directional discovery schema")
+    runs=discovery.get("runs")
+    require(isinstance(runs,list) and runs,"directional discovery contains no runs")
+    selected={}
+    for side in ("left","right"):
+        eligible=[row for row in runs
+                  if isinstance(row.get("summary"),dict)
+                  and type(row["summary"].get(side+"_eligible_frames")) is int
+                  and row["summary"][side+"_eligible_frames"]>0]
+        eligible.sort(key=lambda row:(-row["summary"][side+"_eligible_frames"],
+                                      row["scene"],row["seed"]))
+        if eligible:
+            selected[side]=eligible[0]
+    return selected
+
+
+def main():
+    parser=argparse.ArgumentParser()
+    parser.add_argument("--engine",type=Path,required=True)
+    parser.add_argument("--models",type=Path,required=True)
+    parser.add_argument("--workspace",type=Path,required=True)
+    parser.add_argument("--discovery",type=Path,required=True)
+    parser.add_argument("--output",type=Path,required=True)
+    args=parser.parse_args()
+    check_source(args.engine)
+    model_hashes=check_models(args.models)
+    discovery=json.loads(args.discovery.read_text(encoding="utf-8"))
+    selected=select_directional_leads(discovery)
+    require(bool(selected),"no eligible directional scenario lead found; retain discovery negatives")
+    paired={}
+    executed={}
+    for side,row in selected.items():
+        profile=row["request"]["profile"]
+        request=row["request"]
+        scene=row["scene"]
+        seed=row["seed"]
+        label=f"direction-paired-{side}-{scene}-{seed}"
+        baseline=run_one(label+"-baseline",False,args,request)
+        enabled=run_one(label+"-lc3",True,args,request)
+        require(baseline["initial_ego"]==enabled["initial_ego"],
+                "paired initial state mismatch: "+side)
+        require(baseline["lc3_enabled"] is False and enabled["lc3_enabled"] is True,
+                "paired execution mode mismatch: "+side)
+        require(baseline["applied_lc3_steps"]==0,
+                "frozen baseline unexpectedly applied LC-3: "+side)
+        events=enabled.get("lc3_transitions") or []
+        applied=enabled.get("applied_action_trace") or []
+        state= "change_"+side
+        change_steps=sum(1 for item in applied if item.get("lc3_state")==state)
+        return_steps=sum(1 for item in applied if item.get("lc3_state")=="return")
+        completions=[event for event in events
+                     if event.get("reason")=="target_lane_stable_completion"
+                     and type(event.get("stable_frames")) is int
+                     and event["stable_frames"]>=8]
+        returns=[event for event in events
+                 if event.get("reason")=="returned_to_origin_lane"
+                 and type(event.get("stable_frames")) is int
+                 and event["stable_frames"]>=8]
+        baseline_regression=(enabled["collisions"]>baseline["collisions"]
+                             or enabled["out_of_road"]>baseline["out_of_road"])
+        executed[side]={
+            "scene":scene,"seed":seed,
+            "discovery_eligible_frames":row["summary"][side+"_eligible_frames"],
+            "applied_direction_steps":change_steps,
+            "applied_return_steps":return_steps,
+            "verified_stable_completions":len(completions),
+            "verified_stable_returns":len(returns),
+            "collisions_baseline":baseline["collisions"],
+            "collisions_lc3":enabled["collisions"],
+            "out_of_road_baseline":baseline["out_of_road"],
+            "out_of_road_lc3":enabled["out_of_road"],
+            "safety_regression_vs_baseline":baseline_regression,
+            "transitions":events,
+        }
+        paired[side]={"baseline":baseline,"lc3":enabled}
+    report={
+        "schema":"r1_stage_b_directional_paired_replay_v1",
+        "classification":"selected-seed exploratory paired replay; not maneuver or release acceptance",
+        "selection_rule":"maximum predeclared LC-2 eligible-frame count per direction; tie-break by scene then seed",
+        "model_hashes":model_hashes,
+        "selected_leads":{side:{"scene":row["scene"],"seed":row["seed"],
+                                "eligible_frames":row["summary"][side+"_eligible_frames"]}
+                         for side,row in selected.items()},
+        "directional_results":executed,
+        "limitations":[
+            "at most one seed selected per direction; no repeatability claim",
+            "LC-2 eligibility at discovery time is not proof of safety",
+            "LC-3 does not force the requested direction; zero applied steps is a valid negative result",
+            "transition labels must be cross-checked against applied-action traces and lane identities",
+            "collision/off-road non-regression is necessary but not sufficient for safety"
+        ],
+        "training":False,"reserved_access":False,
+    }
+    write(args.output,report)
+    print(json.dumps(report,ensure_ascii=False,indent=2,allow_nan=False))
+    if any(row["safety_regression_vs_baseline"] for row in executed.values()):
+        raise SystemExit("directional paired replay detected collision/off-road regression")
+
+
+if __name__=="__main__":
+    main()
