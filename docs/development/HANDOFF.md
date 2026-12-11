@@ -9,22 +9,22 @@
 Continue Stage B integrated control acceptance on PR #76.
 
 - Branch: `feat/studio-r1.5-stage-b-dynamics`
-- Previous sensitivity implementation SHA: `1bd9e054ff7e0e9c5ca21f4df2f226fc3dfa421a`.
-- Next implementation: 0.45 midpoint steering-blend sensitivity.
+- Current implementation SHA: `05e573af5679dc36ced6e51798bef99860aa0e04`.
+- Current experiment: 0.45 midpoint steering-blend sensitivity.
 - PR: https://github.com/clonetimer/autodrive/pull/76 (Draft)
 - Previous integrated gate: https://github.com/clonetimer/autodrive/actions/runs/48757045631 (FAIL)
 - 0.25 sensitivity: https://github.com/clonetimer/autodrive/actions/runs/48793397555 (FAIL; artifact reviewed)
-- Next experiment: predeclared 0.45 midpoint sensitivity, same left/right scene-seed pairs.
+- Current real MetaDrive run: https://github.com/clonetimer/autodrive/actions/runs/48797492929 (hazard calibration pilot running; discovery/replay/audit pending).
 
 ## First actions
 
 1. Read `docs/development/CURRENT_STATUS.md`.
 2. Read `docs/development/STAGE_B_ACCEPTANCE.md`.
 3. Read the 0.25 blend result in STAGE_B_EXPERIMENT_LOG and compare it with 0.65 baseline evidence.
-4. Run the 0.45 midpoint sensitivity on the same predeclared left/right scene-seed pairs.
-5. Compare yaw, lateral error, speed, target-gap aborts, stable completion and return events; do not promote a default from one seed.
-6. If 0.45 still fails, inspect lane geometry and dynamic gap-screen inputs before changing controller gains.
-7. Update CURRENT_STATUS, STAGE_B_EXPERIMENT_LOG and this HANDOFF with the new commit/run/evidence.
+4. Wait for Run 48797492929 to finish hazard calibration, left/right discovery, paired replay and integrated audit.
+5. Download the run artifact and compare yaw, lateral error, speed, target-gap aborts, stable completion and return events against 0.25/0.65.
+6. Do not promote 0.45 as default from one selected seed; if it fails, inspect lane geometry and dynamic gap-screen inputs before changing controller gains.
+7. Update CURRENT_STATUS, STAGE_B_EXPERIMENT_LOG and this HANDOFF with the final commit/run/evidence.
 
 ## Frozen constraints
 
