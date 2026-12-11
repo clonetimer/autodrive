@@ -214,6 +214,16 @@ class LC3Tests(unittest.TestCase):
         r=c.update(wrong,.1)
         self.assertEqual(r["state"],"keep")
         self.assertEqual(r["reason"],"origin_lane_tracking_unavailable")
+    def test_return_has_independent_bounded_timeout(self):
+        c=LC3Maneuver(LC3Config(max_duration_s=.15,return_max_duration_s=.25,completion_stable_frames=2))
+        c.update(obs("change_left"))
+        c.update(obs(),.1)
+        c.update(obs(),.1)
+        for _ in range(3):
+            r=c.update(obs(lane="L0",lat=.8),.1)
+        self.assertEqual(r["state"],"keep")
+        self.assertEqual(r["reason"],"return_timeout")
+
     def test_return_requires_stable_origin_lane(self):
         c=LC3Maneuver(LC3Config(max_duration_s=.15,completion_stable_frames=2))
         c.update(obs("change_left"))
