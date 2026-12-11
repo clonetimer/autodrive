@@ -108,11 +108,13 @@ def main():
         seed=row["seed"]
         label=f"direction-paired-{side}-{scene}-{seed}"
         baseline=run_one(label+"-baseline",False,args,request)
-        enabled=run_one(label+"-lc3",True,args,request)
+        enabled=run_one(label+"-lc3-hazard",True,args,request,hazard_response=True)
         require(baseline["initial_ego"]==enabled["initial_ego"],
                 "paired initial state mismatch: "+side)
         require(baseline["lc3_enabled"] is False and enabled["lc3_enabled"] is True,
                 "paired execution mode mismatch: "+side)
+        require(enabled["applied_hazard_response_steps"]>=0,
+                "hazard-response telemetry missing from integrated candidate: "+side)
         require(baseline["applied_lc3_steps"]==0,
                 "frozen baseline unexpectedly applied LC-3: "+side)
         events=enabled.get("lc3_transitions") or []
@@ -120,13 +122,15 @@ def main():
         evidence=summarize_directional_evidence(side,events,applied,baseline,enabled)
         executed[side]={
             "scene":scene,"seed":seed,
+            "evaluated_arm":"lc3_plus_hazard_response",
+            "applied_hazard_response_steps":enabled["applied_hazard_response_steps"],
             "discovery_eligible_frames":row["summary"][side+"_eligible_frames"],
             **evidence,
         }
-        paired[side]={"baseline":baseline,"lc3":enabled}
+        paired[side]={"baseline":baseline,"hazard_response":enabled}
     report={
         "schema":"r1_stage_b_directional_paired_replay_v1",
-        "classification":"selected-seed exploratory paired replay; not maneuver or release acceptance",
+        "classification":"selected-seed exploratory paired replay of LC3 plus hazard response; not maneuver or release acceptance",
         "selection_rule":"maximum predeclared LC-2 eligible-frame count per direction; tie-break by scene then seed",
         "model_hashes":model_hashes,
         "selected_leads":{side:{"scene":row["scene"],"seed":row["seed"],
@@ -136,7 +140,7 @@ def main():
         "limitations":[
             "at most one seed selected per direction; no repeatability claim",
             "LC-2 eligibility at discovery time is not proof of safety",
-            "LC-3 does not force the requested direction; zero applied steps is a valid negative result",
+            "LC-3 plus hazard response does not force the requested direction; zero applied steps is a valid negative result",
             "transition labels must be cross-checked against applied-action traces and lane identities",
             "collision/off-road non-regression is necessary but not sufficient for safety"
         ],
