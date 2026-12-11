@@ -82,7 +82,9 @@ class DirectionalPairedReplayTests(unittest.TestCase):
              "tracking_errors":{"lateral_error_m":-3.0},"lane_offset_m":.5},
             {"lc3_state":"change_right","steering_blend":.65,
              "applied_action":[-.1,.4],"ego":{"yaw":-.2,"speed":4.0},
-             "tracking_errors":{"lateral_error_m":-2.0},"lane_offset_m":1.5},
+             "tracking_errors":{"lateral_error_m":-2.0},"lane_offset_m":1.5,
+             "longitudinal_assist_applied":True,"longitudinal_assist_reason":"gap_and_shadow_clear_speed_support",
+             "original_longitudinal":-.2,"final_longitudinal":.08},
             {"lc3_state":"return","steering_blend":.65,
              "applied_action":[.1,.4],"ego":{"yaw":.05,"speed":5.0},
              "tracking_errors":{"lateral_error_m":.2},"lane_offset_m":.1},
@@ -90,6 +92,8 @@ class DirectionalPairedReplayTests(unittest.TestCase):
         base={"collisions":0,"out_of_road":0}
         result=summarize_directional_evidence("right",events,applied,base,base)
         self.assertEqual(result["direction_control_trace"]["frames"],2)
+        self.assertEqual(result["direction_control_trace"]["longitudinal_assist_steps"],1)
+        self.assertAlmostEqual(result["direction_control_trace"]["max_longitudinal_pedal_uplift"],.28)
         self.assertAlmostEqual(result["direction_control_trace"]["max_abs_yaw_rad"],.2)
         self.assertAlmostEqual(result["direction_control_trace"]["min_speed_mps"],4.0)
         self.assertAlmostEqual(result["direction_control_trace"]["lateral_error_end_m"],-2.0)
