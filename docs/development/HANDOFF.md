@@ -9,20 +9,20 @@
 Continue Stage B integrated control acceptance on PR #76.
 
 - Branch: `feat/studio-r1.5-stage-b-dynamics`
-- Code-under-test SHA: `3a510e7538bfb91692c21c4759eca60ba088ef7c` (documentation-only checkpoint follows on this branch; use the latest branch head for the next checkout).
+- Current implementation SHA: `1bd9e054ff7e0e9c5ca21f4df2f226fc3dfa421a`.
 - PR: https://github.com/clonetimer/autodrive/pull/76 (Draft)
-- Overall latest CI: https://github.com/clonetimer/autodrive/actions/runs/48757045631 (FAIL)
+- Previous integrated gate: https://github.com/clonetimer/autodrive/actions/runs/48757045631 (FAIL)
+- Current sensitivity run: https://github.com/clonetimer/autodrive/actions/runs/48793397555 (real MetaDrive in progress); duplicate same-head run: https://github.com/clonetimer/autodrive/actions/runs/48793383888.
 
 ## First actions
 
 1. Read `docs/development/CURRENT_STATUS.md`.
 2. Read `docs/development/STAGE_B_ACCEPTANCE.md`.
-3. Read the latest failed integrated audit receipt from Run 48757045631 artifacts.
-4. Inspect only the code and trace fields implicated by the failed predicates.
-5. Form one root-cause hypothesis and add/adjust a regression test.
-6. Implement the smallest correction; keep thresholds and paired experiment identity unchanged.
-7. Run focused contract tests, then real MetaDrive 0.4.3 paired gate.
-8. Update CURRENT_STATUS, STAGE_B_EXPERIMENT_LOG and this HANDOFF with the new commit/run/evidence.
+3. Read the diagnostic summary for Run 48757045631 and the new 0.25-blend sensitivity receipt from Run 48793397555.
+4. Compare right/left applied steering, yaw, lateral error, speed, route progress and stable events against the prior 0.65 evidence.
+5. Decide whether the lower blend reduces yaw/braking without sacrificing lane-change progress; do not promote it from one selected seed.
+6. If the sensitivity hypothesis is unsupported, inspect controller geometry/feedback and propose the next single controlled test.
+7. Update CURRENT_STATUS, STAGE_B_EXPERIMENT_LOG and this HANDOFF with the new commit/run/evidence.
 
 ## Frozen constraints
 
