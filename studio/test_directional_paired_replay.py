@@ -1,7 +1,7 @@
 import unittest
 
 from smoke_directional_paired_replay import (select_directional_leads, summarize_directional_evidence,
-    extend_replay_request, DIRECTIONAL_STEERING_BLEND)
+    extend_replay_request, DIRECTIONAL_STEERING_BLEND, DIRECTIONAL_MAX_DURATION_S)
 
 
 def row(scene,seed,left,right):
@@ -36,6 +36,7 @@ class DirectionalPairedReplayTests(unittest.TestCase):
 
     def test_directional_sensitivity_blend_is_predeclared_and_bounded(self):
         self.assertEqual(DIRECTIONAL_STEERING_BLEND,0.45)
+        self.assertEqual(DIRECTIONAL_MAX_DURATION_S,10.0)
         self.assertGreater(DIRECTIONAL_STEERING_BLEND,0.0)
         self.assertLessEqual(DIRECTIONAL_STEERING_BLEND,1.0)
 
