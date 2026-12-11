@@ -55,6 +55,7 @@ jobs:
       - run: python -m unittest discover -s studio -p 'test_lane_change_diagnostics_identity.py' -v
       - run: python -m unittest discover -s studio -p 'test_lane_change_controller.py' -v
       - run: python -m unittest discover -s studio -p 'test_lane_change_hazard_response.py' -v
+      - run: python -m unittest discover -s studio -p 'test_smoke_hazard_calibration.py' -v
       - run: python -m unittest discover -s studio -p 'test_lane_change_policy.py' -v
       - run: python -m unittest discover -s studio -p 'test_directional_scenario_discovery.py' -v
       - run: python -m unittest discover -s studio -p 'test_directional_paired_replay.py' -v
