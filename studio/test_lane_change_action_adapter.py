@@ -12,9 +12,21 @@ class MetaDriveActionAdapterTests(unittest.TestCase):
         self.assertEqual(action,[.1,.4]);self.assertFalse(meta["applied"])
         self.assertEqual(meta["reason"],"lc3_disabled")
     def test_enabled_path_replaces_steering_only_and_preserves_longitudinal(self):
-        action,meta=adapt_metadrive_action([.1,.4],receipt(),enabled=True,steering_sign=-1)
+        action,meta=adapt_metadrive_action([.1,.4],receipt(),enabled=True,steering_sign=-1,steering_blend=1.0)
         self.assertEqual(action,[-.2,.4]);self.assertTrue(meta["applied"])
         self.assertEqual(meta["longitudinal_source"],"original_model_action")
+    def test_default_blend_preserves_part_of_model_steering(self):
+        action,meta=adapt_metadrive_action([.1,.4],receipt(),enabled=True,steering_sign=-1)
+        self.assertAlmostEqual(action[0],-.095)
+        self.assertEqual(action[1],.4)
+        self.assertAlmostEqual(meta["steering_blend"],.65)
+        self.assertAlmostEqual(meta["signed_candidate_steering"],-.2)
+
+    def test_invalid_steering_blend_rejected(self):
+        for blend in (0,-.1,1.1,float("nan"),True):
+            with self.assertRaises(ValueError):
+                adapt_metadrive_action([.1,.4],receipt(),enabled=True,steering_sign=1,steering_blend=blend)
+
     def test_no_sign_calibration_falls_back_to_model(self):
         action,meta=adapt_metadrive_action([.1,.4],receipt(),enabled=True)
         self.assertEqual(action,[.1,.4]);self.assertEqual(meta["reason"],"steering_sign_not_calibrated")
@@ -50,7 +62,9 @@ class LC3PreStepGateTests(unittest.TestCase):
         self.assertFalse(meta["applied"])
         gate.observe(self.valid_receipt())
         second,meta=gate.prepare([0.15,0.4])
-        self.assertEqual(second,[-0.2,0.4])
+        self.assertAlmostEqual(second[0],-.0775)
+        self.assertEqual(second[1],0.4)
+        self.assertAlmostEqual(meta["steering_blend"],.65)
         self.assertTrue(meta["applied"])
         self.assertEqual(meta["receipt_state"],"change_left")
         self.assertEqual(meta["receipt_target_lane_id"],["road","section",1])
