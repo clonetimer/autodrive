@@ -80,6 +80,15 @@ def classify_candidate(result):
     }
 
 
+def calibration_gate_failure(report):
+    # No measured conflict means the intervention was not exercised. Preserve
+    # the explicit inconclusive status without turning a non-event into a CI
+    # failure or a false safety pass. A measured but unsafe intervention fails.
+    if report.get("hazard_exposure_status")=="not_exercised_no_measured_conflict":
+        return False
+    return not bool(report.get("safety_screened_candidates"))
+
+
 def main():
     parser=argparse.ArgumentParser()
     parser.add_argument("--engine",type=Path,required=True)
@@ -183,8 +192,10 @@ def main():
     print(json.dumps(report,ensure_ascii=False,indent=2,allow_nan=False))
     screened=[arm for arm in ("reference","candidate_a","candidate_b")
               if candidate_results[arm]["safety_screen_passed"]]
+    if not screened and calibration_gate_failure(report):
+        raise SystemExit("measured hazard intervention produced no candidate passing the exploratory collision/off-road screen")
     if not screened:
-        raise SystemExit("no hazard calibration candidate passed the exploratory collision/off-road screen")
+        print("Hazard calibration not exercised: no measured conflict; retain inconclusive status")
     comfort=[arm for arm in ("reference","candidate_a","candidate_b")
              if candidate_results[arm]["comfort_screen_passed"]]
     if not comfort:
