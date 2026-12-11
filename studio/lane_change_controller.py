@@ -20,12 +20,13 @@ class LC3Config:
     lateral_kp: float = 0.12
     heading_kp: float = 0.65
     max_steering_candidate: float = 0.35
+    return_max_duration_s: float = 5.0
 
     def validate(self):
         values=asdict(self)
         if any(not math.isfinite(v) for v in values.values()):
             raise ValueError("LC-3 config values must be finite")
-        if self.max_duration_s<=0 or self.completion_lateral_error_m<=0 or self.completion_heading_error_rad<=0:
+        if self.max_duration_s<=0 or self.return_max_duration_s<=0 or self.completion_lateral_error_m<=0 or self.completion_heading_error_rad<=0:
             raise ValueError("LC-3 timing and completion tolerances must be positive")
         if type(self.completion_stable_frames) is not int or self.completion_stable_frames<1:
             raise ValueError("completion_stable_frames must be a positive integer")
@@ -185,7 +186,7 @@ class LC3Maneuver:
                     self.last_completed_target_lane_id=None
             elif self.state in ("change_left","change_right") and self.elapsed_s>self.config.max_duration_s:
                 self._transition("return","maneuver_timeout")
-            elif self.state=="return" and self.elapsed_s>self.config.max_duration_s:
+            elif self.state=="return" and self.elapsed_s>self.config.return_max_duration_s:
                 self._transition("keep","return_timeout")
                 self.origin_lane_id=current_id
                 self.return_available=False
