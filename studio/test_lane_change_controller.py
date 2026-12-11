@@ -241,6 +241,64 @@ class LC3Tests(unittest.TestCase):
         c=LC3Maneuver(LC3Config(completion_stable_frames=2));c.update(obs("change_left"));c.update(obs(lane="L1"));r=c.update(obs(lane="L1"));self.assertEqual(r["state"],"keep");self.assertEqual(r["reason"],"target_lane_stable_completion")
     def test_bad_dt_rejected(self):
         with self.assertRaises(ValueError):LC3Maneuver().update(obs(),2)
+
+    def test_stable_completion_retains_origin_for_later_return(self):
+        c=LC3Maneuver(LC3Config(completion_stable_frames=2))
+        c.update(obs("change_left",lane="L0"))
+        c.update(obs(lane="L1"))
+        result=c.update(obs(lane="L1"))
+        self.assertEqual(result["state"],"keep")
+        self.assertTrue(c.return_available)
+        self.assertEqual(c.last_completed_origin_lane_id,"L0")
+        self.assertEqual(c.last_completed_target_lane_id,"L1")
+        self.assertEqual(c.origin_lane_id,"L0")
+
+    def test_explicit_safe_return_starts_after_completed_pass(self):
+        c=LC3Maneuver(LC3Config(completion_stable_frames=2))
+        c.update(obs("change_left",lane="L0"))
+        c.update(obs(lane="L1"))
+        c.update(obs(lane="L1"))
+        return_obs=obs(lane="L1")
+        return_obs["left"]={"availability":"candidate","route_compatible":True,"lane_id":"L0"}
+        return_obs["lc2_return_reference"]={"action":"return_to_origin","side":"left",
+                                             "target_lane_id":"L0"}
+        result=c.update(return_obs)
+        self.assertEqual(result["state"],"return")
+        self.assertEqual(result["reason"],"lc2_return_candidate_selected")
+        self.assertEqual(c.target_lane_id,"L0")
+        self.assertFalse(c.return_available)
+
+    def test_explicit_return_requires_recorded_origin_lane_identity(self):
+        c=LC3Maneuver(LC3Config(completion_stable_frames=1))
+        c.update(obs("change_left",lane="L0"))
+        c.update(obs(lane="L1"))
+        return_obs=obs(lane="L1")
+        return_obs["left"]={"availability":"candidate","route_compatible":True,"lane_id":"WRONG"}
+        return_obs["lc2_return_reference"]={"action":"return_to_origin","side":"left",
+                                             "target_lane_id":"L0"}
+        result=c.update(return_obs)
+        self.assertEqual(result["state"],"keep")
+        self.assertTrue(c.return_available)
+
+    def test_explicit_return_completes_only_after_stable_origin_hold(self):
+        c=LC3Maneuver(LC3Config(completion_stable_frames=2))
+        c.update(obs("change_left",lane="L0"))
+        c.update(obs(lane="L1"))
+        c.update(obs(lane="L1"))
+        return_obs=obs(lane="L1")
+        return_obs["left"]={"availability":"candidate","route_compatible":True,"lane_id":"L0"}
+        return_obs["lc2_return_reference"]={"action":"return_to_origin","side":"left",
+                                             "target_lane_id":"L0"}
+        c.update(return_obs)
+        origin=obs(lane="L0")
+        origin["target_lane"]={"availability":"candidate","lane_id":"L0",
+                               "route_compatible":True,"gap_acceptable":True}
+        c.update(origin)
+        result=c.update(origin)
+        self.assertEqual(result["state"],"keep")
+        self.assertEqual(result["reason"],"returned_to_origin_lane")
+        self.assertFalse(c.return_available)
+
 class LC3IdleDecisionHandoffTests(unittest.TestCase):
     def test_fresh_lc2_left_decision_initializes_tracking_target(self):
         decision={"schema":"r1_lane_change_decision_lc2_v1","action":"change_left",
