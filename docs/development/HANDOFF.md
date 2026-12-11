@@ -9,14 +9,16 @@
 Continue Stage B integrated control acceptance on PR #76.
 
 - Branch: `feat/studio-r1.5-stage-b-dynamics`
-- Current implementation SHA: `b2795147d4f73e825375f3d8cccf95dfd1534833`.
-- Current experiment: 0.45 blend / 10 s outbound window plus opt-in gap-gated longitudinal progress assist.
+- Current implementation SHA: `e3e5676380a32401db669b64739b6082f348a735`.
+- Current experiment: 0.45 blend / 10 s outbound window plus opt-in gap-gated longitudinal progress assist capped at 0.08.
 - PR: https://github.com/clonetimer/autodrive/pull/76 (Draft)
 - Previous integrated gate: https://github.com/clonetimer/autodrive/actions/runs/48757045631 (FAIL)
 - 0.25 sensitivity: https://github.com/clonetimer/autodrive/actions/runs/48793397555 (FAIL; artifact reviewed)
 - Completed 0.45 / 8 s run: https://github.com/clonetimer/autodrive/actions/runs/48797492929 (FAIL; artifact reviewed).
 - Completed 0.45 / 10 s run: https://github.com/clonetimer/autodrive/actions/runs/48814160167 (FAIL; artifact reviewed).
-- Current longitudinal-assist run: https://github.com/clonetimer/autodrive/actions/runs/48843403040 (real MetaDrive running; Ubuntu/Windows contracts pass).
+- Initial 0.12-cap run: https://github.com/clonetimer/autodrive/actions/runs/48843403040 (still running; earlier code snapshot).
+- Current 0.08-cap real Stage B run: https://github.com/clonetimer/autodrive/actions/runs/48844131691 (queued after Ubuntu/Windows contracts pass).
+- Current low-pedal calibration: https://github.com/clonetimer/autodrive/actions/runs/48844131002 (running; probes include 0.08 and 0.12).
 
 ## First actions
 
