@@ -9,7 +9,8 @@ def obs(action="keep",lane="L0",target=None,available=True,gap=True,lat=0.,hdg=0
             "left":{"availability":"candidate","route_compatible":available,"lane_id":"L1"},
             "right":{"availability":"candidate","route_compatible":available,"lane_id":"R1"},
             "target_lane":{"availability":"candidate" if available else "none",
-                           "lane_id":lane,"route_compatible":available,"gap_acceptable":gap},
+                           "lane_id":lane,"route_compatible":available,"gap_acceptable":gap,
+                           "gap_measurements_complete":available},
             "target_lateral_error_m":lat,"target_heading_error_rad":hdg}
 
 class FakeLane:
@@ -267,6 +268,19 @@ class LC3Tests(unittest.TestCase):
         self.assertEqual(result["reason"],"lc2_return_candidate_selected")
         self.assertEqual(c.target_lane_id,"L0")
         self.assertFalse(c.return_available)
+
+    def test_explicit_return_rejects_incomplete_target_gap_evidence(self):
+        c=LC3Maneuver(LC3Config(completion_stable_frames=1))
+        c.update(obs("change_left",lane="L0"))
+        c.update(obs(lane="L1"))
+        return_obs=obs(lane="L1")
+        return_obs["left"]={"availability":"candidate","route_compatible":True,"lane_id":"L0"}
+        return_obs["lc2_return_reference"]={"action":"return_to_origin","side":"left",
+                                             "target_lane_id":"L0"}
+        return_obs["target_lane"]["gap_measurements_complete"]=False
+        result=c.update(return_obs)
+        self.assertEqual(result["state"],"keep")
+        self.assertTrue(c.return_available)
 
     def test_explicit_return_requires_recorded_origin_lane_identity(self):
         c=LC3Maneuver(LC3Config(completion_stable_frames=1))
