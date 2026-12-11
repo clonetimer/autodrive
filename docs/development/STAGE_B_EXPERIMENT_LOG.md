@@ -4,6 +4,7 @@ This is an index of decision-relevant results. Raw JSON/JSONL, traces and CI art
 
 | Workflow run | Commit / context | Result | Decision-relevant evidence |
 |---|---|---|---|
+| 48797492929 | `05e573af5679dc36ced6e51798bef99860aa0e04` | IN PROGRESS | 0.45 midpoint sensitivity. Ubuntu/Windows contracts PASS; MetaDrive setup/assets, scene capture, paired LC-3 smoke, cut-in diagnostic and B5.1 dynamics audit PASS as completed steps. Hazard calibration pilot currently running; discovery/replay/integrated gate pending. |
 | 48793397555 | `1bd9e054ff7e0e9c5ca21f4df2f226fc3dfa421a` | **FAIL** | 0.25 blend reduced yaw/steering but underpowered lateral progress: left 3.31→2.30 m then timeout; right -3.45→-3.01 m then target-gap abort. Left later returned to origin for 8 frames, but without stable outbound completion it is not a round trip. No collision/off-road regression; hazard pilot unexercised. |
 | 48734233910 | Earlier PR #76 integrated head | Real-runtime evidence reviewed | Left reached 7 stable target frames; right timed out before stable target completion; 51 applied steering steps each; no paired collision/off-road regression; hazard intervention count zero. Not a round-trip pass. |
 | 48742517170 | PR #76 follow-up | Real-runtime evidence reviewed | Left reached 8 stable target frames but no stable return; return began at step 264 of 300, leaving only 36 frames against a 5 s return window. Right had no stable outbound completion. Hazard calibration had no measured conflict. |
