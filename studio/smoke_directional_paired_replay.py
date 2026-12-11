@@ -49,15 +49,34 @@ def summarize_directional_evidence(side, events, applied, baseline, enabled):
              and event.get("from")=="return"
              and event.get("origin_lane_id") is not None
              and event.get("target_lane_id")==event.get("origin_lane_id")]
+    directional_completions=[]
+    directional_returns=[]
+    pending_return=None
+    pending_side=None
+    for event in events:
+        if event.get("to") in ("change_left","change_right"):
+            pending_side=event["to"].removeprefix("change_")
+            pending_return=None
+        elif event in completions:
+            if pending_side==side:
+                directional_completions.append(event)
+                pending_return=(side,event.get("origin_lane_id"))
+            pending_side=None
+        elif event in returns and pending_return is not None:
+            pending_side_for_return,origin_id=pending_return
+            if (pending_side_for_return==side
+                    and event.get("origin_lane_id")==origin_id):
+                directional_returns.append(event)
+                pending_return=None
     regression=(enabled["collisions"]>baseline["collisions"]
                 or enabled["out_of_road"]>baseline["out_of_road"])
     return {
         "applied_direction_steps":change_steps,
         "applied_return_steps":return_steps,
-        "verified_stable_completions":len(completions),
-        "verified_stable_returns":len(returns),
+        "verified_stable_completions":len(directional_completions),
+        "verified_stable_returns":len(directional_returns),
         "directional_round_trip_candidate":bool(change_steps>0 and return_steps>0
-            and completions and returns),
+            and directional_completions and directional_returns),
         "collisions_baseline":baseline["collisions"],
         "collisions_lc3":enabled["collisions"],
         "out_of_road_baseline":baseline["out_of_road"],
