@@ -9,6 +9,8 @@ on:
       - 'studio/test_cut_in_shadow_audit.py'
       - 'studio/smoke_lc3_pre_step.py'
       - 'studio/smoke_hazard_calibration.py'
+      - 'studio/smoke_directional_scenario_discovery.py'
+      - 'studio/test_directional_scenario_discovery.py'
       - 'studio/audit_lc3_completion.py'
       - 'studio/test_lc3_completion_audit.py'
       - 'studio/audit_stage_b_dynamics.py'
@@ -48,6 +50,7 @@ jobs:
       - run: python -m unittest discover -s studio -p 'test_lane_change_controller.py' -v
       - run: python -m unittest discover -s studio -p 'test_lane_change_hazard_response.py' -v
       - run: python -m unittest discover -s studio -p 'test_lane_change_policy.py' -v
+      - run: python -m unittest discover -s studio -p 'test_directional_scenario_discovery.py' -v
       - run: python -m unittest discover -s studio -p 'test_lc3_completion_audit.py' -v
       - run: python -m unittest discover -s studio -p 'test_stage_b_dynamics.py' -v
       - run: python -m unittest discover -s studio -p 'test_cut_in_shadow_audit.py' -v
@@ -129,6 +132,9 @@ jobs:
       - name: Stage B paired hazard comfort calibration pilot
         run: |
           python studio/smoke_hazard_calibration.py --engine frozen_engine --models studio/models --workspace studio_runs/hazard-calibration --output studio/R1_5_HAZARD_CALIBRATION_PILOT.json
+      - name: Stage B predeclared left-right scenario discovery
+        run: |
+          python studio/smoke_directional_scenario_discovery.py --engine frozen_engine --models studio/models --workspace studio_runs/directional-discovery --output studio/R1_5_DIRECTIONAL_SCENARIO_DISCOVERY.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -141,6 +147,8 @@ jobs:
             studio/R1_5_CUT_IN_SHADOW_AUDIT.json
             studio/R1_5_STAGE_B_DYNAMICS_AUDIT.json
             studio/R1_5_HAZARD_CALIBRATION_PILOT.json
+            studio/R1_5_DIRECTIONAL_SCENARIO_DISCOVERY.json
+            studio_runs/directional-discovery/
             studio_runs/hazard-calibration/
           retention-days: 90
       - uses: actions/upload-artifact@v4
