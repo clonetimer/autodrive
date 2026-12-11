@@ -479,9 +479,9 @@ def load_scene(folder,req):
 
 class SceneRecorder:
     """Delegation wrapper local to one Studio evaluator process."""
-    def __init__(self,world,folder,req,*,lc3_execution_enabled=False,steering_sign=None,steering_blend=0.65,lc3_max_duration_s=8.0,hazard_response_enabled=False,hazard_pedal_floor=-0.1,hazard_pedal_rate_per_s=0.5,hazard_release_s=0.5):
+    def __init__(self,world,folder,req,*,lc3_execution_enabled=False,steering_sign=None,steering_blend=0.65,lc3_max_duration_s=8.0,lc3_longitudinal_assist=False,hazard_response_enabled=False,hazard_pedal_floor=-0.1,hazard_pedal_rate_per_s=0.5,hazard_release_s=0.5):
         self.world=world;self.folder=Path(folder);self.req=req;self.episodes=[];self.current=None
-        self.lc3_gate=LC3PreStepGate(enabled=lc3_execution_enabled,steering_sign=steering_sign,steering_blend=steering_blend)
+        self.lc3_gate=LC3PreStepGate(enabled=lc3_execution_enabled,steering_sign=steering_sign,steering_blend=steering_blend,longitudinal_assist=lc3_longitudinal_assist)
         self.lc3_execution_enabled=bool(lc3_execution_enabled)
         self.run_id=self.folder.name
         self.live_map_file=None;self.live_map_sha256=None;self.lc3=LC3Maneuver(LC3Config(max_duration_s=float(lc3_max_duration_s)))
@@ -522,11 +522,14 @@ class SceneRecorder:
     def step(self,actions):
         import numpy as np
         model_action=[float(x) for x in actions["agent0"]]
-        final_action,action_provenance=self.lc3_gate.prepare(model_action)
+        pre_conflict,pre_rear_clear=(online_hazard_inputs(self.previous_hazard_shadow)
+            if self.hazard_response_enabled and self.previous_hazard_shadow is not None else (None,None))
+        hazard_clear=(pre_conflict is False and pre_rear_clear is True)
+        final_action,action_provenance=self.lc3_gate.prepare(model_action,hazard_clear=hazard_clear)
         applied_actions=dict(actions)
         hazard_provenance={"enabled":self.hazard_response_enabled,"applied":False,"reason":"disabled","original_longitudinal":float(final_action[1]),"final_longitudinal":float(final_action[1])}
         if self.hazard_response_enabled:
-            conflict,rear_clear=online_hazard_inputs(self.previous_hazard_shadow) if self.previous_hazard_shadow is not None else (None,None)
+            conflict,rear_clear=pre_conflict,pre_rear_clear
             pedal,reason=self.hazard_response.update(float(final_action[1]),conflict=conflict,rear_clear=rear_clear,dt=float(self.req.get("simulation_dt_s",0.1)))
             hazard_provenance.update(reason=reason,conflict=conflict,rear_clear=rear_clear,final_longitudinal=float(pedal),applied=bool(pedal!=float(final_action[1])))
             final_action=[float(final_action[0]),float(pedal)]
@@ -600,8 +603,17 @@ class SceneRecorder:
         else:
             adapted={"schema":"r1_lane_change_observation_v5","status":"unavailable","reason":"tactical observation unavailable"}
         adapted["lc2_return_reference"]=return_decision
-        frame["lane_change_lc3_candidate"]=self.lc3.update(adapted,dt=float(self.req.get("simulation_dt_s",0.1)))
-        self.lc3_gate.observe(frame["lane_change_lc3_candidate"])
+        lc3_receipt=self.lc3.update(adapted,dt=float(self.req.get("simulation_dt_s",0.1)))
+        lc3_receipt.update(
+            current_lane_id=(adapted.get("current_lane") or {}).get("lane_id"),
+            target_gap_acceptable=(adapted.get("target_lane") or {}).get("gap_acceptable") is True,
+            target_gap_measurements_complete=(adapted.get("target_lane") or {}).get("gap_measurements_complete") is True,
+            ego_speed_mps=float(frame["ego"]["speed"]),
+            target_speed_mps=float(self.req["profile"]["speed"]),
+            hazard_clear=hazard_clear,
+        )
+        frame["lane_change_lc3_candidate"]=lc3_receipt
+        self.lc3_gate.observe(lc3_receipt)
         self.current["frames"].append(frame)
         if frame["step"]%3==0 or frame.get("terminated") or frame.get("truncated"):
             self.publish_live(frame,final=bool(frame.get("terminated") or frame.get("truncated")))
@@ -611,7 +623,7 @@ class SceneRecorder:
             if (self.folder/"evaluation.complete.json").is_file():
                 verify_any_report(self.folder,self.req)
                 d={"schema":SCHEMA,"source_commit":SOURCE_COMMIT,"request":self.req,"backend":"metadrive",
-                   "training":False,"reserved_access":False,"vehicle_source":"post_step_snapshot_active_BaseVehicle","lc3_execution":{"enabled":self.lc3_execution_enabled,"steering_sign":self.lc3_gate.steering_sign,"steering_blend":self.lc3_gate.steering_blend,"max_duration_s":self.lc3.config.max_duration_s,"timing":"previous_post_step_observation_applied_before_next_world_step"},"hazard_response":{"enabled":self.hazard_response_enabled,"source":"previous_post_step_dynamic_cut_in_shadow","pedal_floor":self.hazard_pedal_floor,"pedal_rate_per_s":self.hazard_pedal_rate_per_s,"release_s":self.hazard_release_s},"episodes":self.episodes}
+                   "training":False,"reserved_access":False,"vehicle_source":"post_step_snapshot_active_BaseVehicle","lc3_execution":{"enabled":self.lc3_execution_enabled,"steering_sign":self.lc3_gate.steering_sign,"steering_blend":self.lc3_gate.steering_blend,"max_duration_s":self.lc3.config.max_duration_s,"longitudinal_assist":self.lc3_gate.longitudinal_assist,"timing":"previous_post_step_observation_applied_before_next_world_step"},"hazard_response":{"enabled":self.hazard_response_enabled,"source":"previous_post_step_dynamic_cut_in_shadow","pedal_floor":self.hazard_pedal_floor,"pedal_rate_per_s":self.hazard_pedal_rate_per_s,"release_s":self.hazard_release_s},"episodes":self.episodes}
                 summary=validate_scene(d,self.req,read(self.folder/"trajectories.json"))
                 blob=json.dumps(d,ensure_ascii=False,separators=(",",":"),allow_nan=False).encode("utf-8")
                 require(len(blob)<=MAX_BYTES,"scene archive too large")
