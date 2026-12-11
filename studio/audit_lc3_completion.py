@@ -10,7 +10,7 @@ import json
 from pathlib import Path
 
 
-def audit(receipt):
+def audit(receipt,directional_replay=None):
     results=[]
     for pair in receipt["pairs"]:
         baseline=pair["baseline"]
@@ -124,7 +124,7 @@ def audit(receipt):
             and applied_return_steps>=(left_returns+right_returns)
             and left_completions>0 and right_completions>0
             and left_returns>0 and right_returns>0 and dropped==0 and not safety)
-    return {
+    report = {
         "schema":"r1_studio_lc3_stage_b_completion_audit_v1",
         "classification":"exploratory_stage_b_gate_not_release_acceptance",
         "evaluated_arm":"hazard_response",
@@ -144,17 +144,71 @@ def audit(receipt):
                        "right/left coverage and repeatability require separate acceptance",
                        "LC-2 gap/TTC thresholds are research screens, not safety certification"],
     }
+    if directional_replay is not None:
+        if directional_replay.get("schema")!="r1_stage_b_directional_paired_replay_v1":
+            raise ValueError("unexpected directional paired replay schema")
+        directional_rows=directional_replay.get("directional_results") or {}
+        directional_summary={}
+        for side in ("left","right"):
+            row=directional_rows.get(side)
+            if not isinstance(row,dict):
+                directional_summary[side]={
+                    "present":False,"passed":False,"reason":"no predeclared candidate was replayed"}
+                continue
+            transitions=row.get("transitions") or []
+            tracking_drops=sum(1 for event in transitions if event.get("reason") in (
+                "target_lane_no_longer_available","origin_lane_tracking_unavailable",
+                "observation_unavailable","target_gap_screen_failed","return_timeout"))
+            safety_regression=bool(row.get("safety_regression_vs_baseline"))
+            checks={
+                "applied_direction_steps":int(row.get("applied_direction_steps") or 0)>0,
+                "applied_return_steps":int(row.get("applied_return_steps") or 0)>0,
+                "stable_completion":int(row.get("verified_stable_completions") or 0)>0,
+                "stable_return":int(row.get("verified_stable_returns") or 0)>0,
+                "paired_round_trip":bool(row.get("directional_round_trip_candidate")),
+                "no_tracking_drops":tracking_drops==0,
+                "no_safety_regression":not safety_regression,
+            }
+            directional_summary[side]={
+                "present":True,"passed":all(checks.values()),
+                "checks":checks,"tracking_drops":tracking_drops,
+                "applied_direction_steps":row.get("applied_direction_steps"),
+                "applied_return_steps":row.get("applied_return_steps"),
+                "verified_stable_completions":row.get("verified_stable_completions"),
+                "verified_stable_returns":row.get("verified_stable_returns"),
+                "safety_regression_vs_baseline":safety_regression,
+                "scene":row.get("scene"),"seed":row.get("seed"),
+                "transitions":transitions,
+            }
+        pre_step_safety_passed=not safety
+        directional_passed=all(directional_summary[side]["passed"] for side in ("left","right"))
+        report.update({
+            "classification":"integrated_stage_b_gate_not_release_acceptance",
+            "acceptance_basis":"paired hazard-response safety screen plus direction-matched left/right round trips",
+            "pre_step_safety_passed":pre_step_safety_passed,
+            "directional_coverage":directional_summary,
+            "directional_replay_schema":directional_replay.get("schema"),
+            "passed":pre_step_safety_passed and directional_passed,
+            "limitations":report["limitations"]+[
+                "one selected seed per direction is exploratory and does not establish repeatability",
+                "a passing Stage B gate is not a safety certification or release acceptance"],
+        })
+    return report
 
 
 def main():
     parser=argparse.ArgumentParser()
     parser.add_argument("--receipt",type=Path,required=True)
+    parser.add_argument("--directional-replay",type=Path)
     parser.add_argument("--output",type=Path,required=True)
     args=parser.parse_args()
     data=json.loads(args.receipt.read_text(encoding="utf-8"))
     if data.get("schema")!="r1_studio_lc3_pre_step_paired_smoke_v2":
         raise SystemExit("unexpected paired smoke receipt schema")
-    report=audit(data)
+    directional_data=None
+    if args.directional_replay is not None:
+        directional_data=json.loads(args.directional_replay.read_text(encoding="utf-8"))
+    report=audit(data,directional_data)
     args.output.parent.mkdir(parents=True,exist_ok=True)
     args.output.write_text(json.dumps(report,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
     print(json.dumps(report,ensure_ascii=False,indent=2))
