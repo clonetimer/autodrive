@@ -22,6 +22,13 @@ class MetaDriveActionAdapterTests(unittest.TestCase):
         self.assertAlmostEqual(meta["steering_blend"],.65)
         self.assertAlmostEqual(meta["signed_candidate_steering"],-.2)
 
+    def test_reduced_blend_limits_candidate_delta_and_preserves_longitudinal(self):
+        action,meta=adapt_metadrive_action([0.02,-0.3],receipt("change_right",-.35),
+            enabled=True,steering_sign=1,steering_blend=.25)
+        self.assertAlmostEqual(action[0],-.0725)
+        self.assertEqual(action[1],-.3)
+        self.assertAlmostEqual(meta["steering_blend"],.25)
+
     def test_invalid_steering_blend_rejected(self):
         for blend in (0,-.1,1.1,float("nan"),True):
             with self.assertRaises(ValueError):
