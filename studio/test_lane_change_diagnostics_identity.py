@@ -1,7 +1,7 @@
 """Stable MetaDrive lane-index identity regression tests."""
 import unittest
 
-from lane_change_diagnostics import diagnose_lane_topology, _lane_local_neighbor_state, diagnose_collision_geometry, DynamicCutInMonitor
+from lane_change_diagnostics import diagnose_lane_topology, _lane_local_neighbor_state, diagnose_collision_geometry, DynamicCutInMonitor, build_lane_change_observation_v5
 
 
 class Lane:
@@ -13,6 +13,9 @@ class Lane:
 
     def heading_theta_at(self, longitudinal):
         return 0.0
+
+    def is_previous_lane_of(self, other):
+        return self.index[1]==other.index[0] and self.index[2]==other.index[2]
 
 
 class Vehicle:
@@ -72,6 +75,23 @@ class LaneIdentityTests(unittest.TestCase):
         self.assertEqual(current["observed_same_lane_actor_count"], 0)
         topology = diagnose_lane_topology(self.ego, [other])
         self.assertEqual(topology["current_lane"]["assigned_vehicle_count"], 0)
+
+    def test_observation_preserves_explicit_successor_lane_ids(self):
+        next_left=Lane(("section","next",0))
+        next_current=Lane(("section","next",1))
+        next_right=Lane(("section","next",2))
+        self.ego.navigation.next_ref_lanes=[next_left,next_current,next_right]
+        class RoadNetwork:
+            def has_connection(self,left,right):
+                return left[1]==right[0] and left[2]==right[2]
+        class Map:
+            road_network=RoadNetwork()
+        self.ego.navigation.map=Map()
+        result=build_lane_change_observation_v5(self.ego,[],target_speed_mps=12.0)
+        self.assertEqual(result["current_lane"]["lane_id"],["road","section","1"])
+        self.assertEqual(result["current_lane"]["connected_next_lane_ids"],[["section","next","1"]])
+        self.assertEqual(result["left"]["connected_next_lane_ids"],[["section","next","0"]])
+        self.assertEqual(result["right"]["connected_next_lane_ids"],[["section","next","2"]])
 
 
 class CollisionGeometryTests(unittest.TestCase):
