@@ -4,7 +4,8 @@
 **Current stage:** B — integrated control acceptance  
 **Current PR:** #76, Draft  
 **Current branch:** `feat/studio-r1.5-stage-b-dynamics`  
-**Current head:** `3a510e7538bfb91692c21c4759eca60ba088ef7c`
+**Code-under-test SHA:** `3a510e7538bfb91692c21c4759eca60ba088ef7c`  
+**Documentation checkpoint:** `b65fa7e5a5f948615d949f126d23c3808b4c7ec0` (docs-only; branch head)
 
 ## Source-of-truth pointers
 
