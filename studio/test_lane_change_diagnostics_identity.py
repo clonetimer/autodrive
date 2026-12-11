@@ -80,9 +80,9 @@ class LaneIdentityTests(unittest.TestCase):
         self.assertEqual(topology["current_lane"]["assigned_vehicle_count"], 0)
 
     def test_observation_preserves_explicit_successor_lane_ids(self):
-        next_left=Lane(("section","next",0))
-        next_current=Lane(("section","next",1))
-        next_right=Lane(("section","next",2))
+        next_left=Lane(("section","next",0),start=(10.0,0.0),end=(20.0,0.0))
+        next_current=Lane(("section","next",1),start=(10.0,4.0),end=(20.0,4.0))
+        next_right=Lane(("section","next",2),start=(10.0,8.0),end=(20.0,8.0))
         self.ego.navigation.next_ref_lanes=[next_left,next_current,next_right]
         class RoadNetwork:
             def has_connection(self,left,right):
