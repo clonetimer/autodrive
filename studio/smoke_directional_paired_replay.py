@@ -31,6 +31,42 @@ def select_directional_leads(discovery):
     return selected
 
 
+def _control_trace_summary(applied, state):
+    rows=[item for item in applied if item.get("lc3_state")==state]
+    def values(path):
+        result=[]
+        for item in rows:
+            value=item
+            for key in path:
+                if isinstance(value,dict):
+                    value=value.get(key)
+                elif isinstance(value,(list,tuple)) and type(key) is int and 0<=key<len(value):
+                    value=value[key]
+                else:
+                    value=None
+            if type(value) in (int,float):
+                result.append(float(value))
+        return result
+    yaws=values(("ego","yaw"))
+    speeds=values(("ego","speed"))
+    steering=values(("applied_action",0))
+    lateral=values(("tracking_errors","lateral_error_m"))
+    offsets=values(("lane_offset_m",))
+    blends=values(("steering_blend",))
+    return {
+        "frames":len(rows),
+        "steering_blend":blends[0] if blends and all(abs(x-blends[0])<1e-12 for x in blends) else None,
+        "max_abs_yaw_rad":max((abs(x) for x in yaws),default=None),
+        "min_speed_mps":min(speeds,default=None),
+        "max_abs_applied_steering":max((abs(x) for x in steering),default=None),
+        "lateral_error_start_m":lateral[0] if lateral else None,
+        "lateral_error_end_m":lateral[-1] if lateral else None,
+        "max_abs_lateral_error_m":max((abs(x) for x in lateral),default=None),
+        "lane_offset_start_m":offsets[0] if offsets else None,
+        "lane_offset_end_m":offsets[-1] if offsets else None,
+    }
+
+
 def summarize_directional_evidence(side, events, applied, baseline, enabled):
     state="change_"+side
     change_steps=sum(1 for item in applied if item.get("lc3_state")==state)
@@ -84,6 +120,8 @@ def summarize_directional_evidence(side, events, applied, baseline, enabled):
         "out_of_road_baseline":baseline["out_of_road"],
         "out_of_road_lc3":enabled["out_of_road"],
         "safety_regression_vs_baseline":regression,
+        "direction_control_trace":_control_trace_summary(applied,state),
+        "return_control_trace":_control_trace_summary(applied,"return"),
         "transitions":events,
     }
 
