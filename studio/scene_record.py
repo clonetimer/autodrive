@@ -11,7 +11,7 @@ from contract import require,read,write,sha,verify_any_report,SOURCE_COMMIT,SOUR
 from live import LIVE_FILE,LIVE_SCHEMA,MAX_TRAIL,live_map_filename
 from lane_change_diagnostics import diagnose_neighbors,diagnose_lane_topology,diagnose_lane_change_candidates,build_lane_change_observation_v5,lane_tracking_error,diagnose_collision_geometry,DynamicCutInMonitor
 from lane_change_policy import decide_lane_change,decide_return_to_origin
-from lane_change_controller import LC3Maneuver,adapt_v5_for_lc3,select_lc3_tracking_reference
+from lane_change_controller import LC3Maneuver,LC3Config,adapt_v5_for_lc3,select_lc3_tracking_reference
 from lane_change_action_adapter import LC3PreStepGate
 from lane_change_hazard_response import HazardConfig,HazardResponse,online_hazard_inputs
 
@@ -479,12 +479,12 @@ def load_scene(folder,req):
 
 class SceneRecorder:
     """Delegation wrapper local to one Studio evaluator process."""
-    def __init__(self,world,folder,req,*,lc3_execution_enabled=False,steering_sign=None,steering_blend=0.65,hazard_response_enabled=False,hazard_pedal_floor=-0.1,hazard_pedal_rate_per_s=0.5,hazard_release_s=0.5):
+    def __init__(self,world,folder,req,*,lc3_execution_enabled=False,steering_sign=None,steering_blend=0.65,lc3_max_duration_s=8.0,hazard_response_enabled=False,hazard_pedal_floor=-0.1,hazard_pedal_rate_per_s=0.5,hazard_release_s=0.5):
         self.world=world;self.folder=Path(folder);self.req=req;self.episodes=[];self.current=None
         self.lc3_gate=LC3PreStepGate(enabled=lc3_execution_enabled,steering_sign=steering_sign,steering_blend=steering_blend)
         self.lc3_execution_enabled=bool(lc3_execution_enabled)
         self.run_id=self.folder.name
-        self.live_map_file=None;self.live_map_sha256=None;self.lc3=LC3Maneuver()
+        self.live_map_file=None;self.live_map_sha256=None;self.lc3=LC3Maneuver(LC3Config(max_duration_s=float(lc3_max_duration_s)))
         self.cut_in_monitor=DynamicCutInMonitor()
         self.hazard_response_enabled=bool(hazard_response_enabled)
         self.hazard_pedal_floor=float(hazard_pedal_floor)
