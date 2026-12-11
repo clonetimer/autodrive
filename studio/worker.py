@@ -18,6 +18,8 @@ def run(a):
             "LC-3 pre-step execution is allowed only for explicit exploratory custom-run.")
     require(not a.lc3_execution or a.steering_sign in (-1,1),
             "LC-3 execution requires an explicitly calibrated steering sign.")
+    require(not a.lc3_longitudinal_assist or (a.kind=="custom-run" and a.lc3_execution and a.hazard_response),
+            "LC-3 longitudinal progress assist requires isolated custom-run, LC-3 execution and hazard-response monitoring.")
     sys.path.insert(0,str(a.engine.resolve()))
     import numpy as np
     import torch
