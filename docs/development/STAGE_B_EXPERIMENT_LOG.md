@@ -4,6 +4,9 @@ This is an index of decision-relevant results. Raw JSON/JSONL, traces and CI art
 
 | Workflow run | Commit / context | Result | Decision-relevant evidence |
 |---|---|---|---|
+| [48881320580](https://github.com/clonetimer/autodrive/actions/runs/48881320580) · [artifact](https://github.com/clonetimer/autodrive/actions/runs/48881320580/artifacts/16573395809) | `82b34fe5244903eb46b331ee50ae60b2d31186d6` | **FAIL** | Guarded +0.08, 0.45 / 10 s. No paired collision/off-road regression. Left 58006 stable at 263, return timeout at 315, 17 assisted steps. Right 58007 assisted 49 steps, outbound timeout at 180, abort recovery at 208. Zero round trips. Corrected intersection_yield/58002 triggered 10/7/8 interventions, 0/3 comfort passes. |
+| [48881329961](https://github.com/clonetimer/autodrive/actions/runs/48881329961) · [artifact](https://github.com/clonetimer/autodrive/actions/runs/48881329961/artifacts/16571919198) | `aec2e1b9f79a8e68415377d4f7eb9e2eff56bd7d` (PR merge ref for `82b34fe`) | FAIL | Same discovery, directional, hazard and integrated outcomes as 48881320580. Duplicate evidence, no additional seed coverage. |
+| [48881330031](https://github.com/clonetimer/autodrive/actions/runs/48881330031) · [steering](https://github.com/clonetimer/autodrive/actions/runs/48881330031/artifacts/16572367380) · [pedal](https://github.com/clonetimer/autodrive/actions/runs/48881330031/artifacts/16572197222) | `82b34fe5244903eb46b331ee50ae60b2d31186d6` (PR head) | PASS (calibration only) | Opposed ±0.08 steering responses, sign +1, magnitude ratio 1.00016. +0.08 pedal measured +0.223 m/s². |
 | [48845431132](https://github.com/clonetimer/autodrive/actions/runs/48845431132) · [artifact](https://github.com/clonetimer/autodrive/actions/runs/48845431132/artifacts/16556937636) | `23f7580b233189a526007fec6c6322a706171337` (implementation `81bd6b8`) | **FAIL** | 0.45 / 10 s / +0.08. Left 58006 stable at 263, return blocked at 302. Right 58007 hit the current-lane lead at 109 after 30 pedal overrides, baseline 0 collisions. Dense 58002 calibration initial pair invalid, zero intervention. |
 | 48845038993 | `81bd6b8e72dffc121d033094abde0890be104605` | FAIL | Same implementation. Hazard calibration, directional replay and integrated gate failed. Use 48845431132 for detailed analysis. |
 | 48844131002 | `e3e5676380a32401db669b64739b6082f348a735` | PASS (calibration only) | Independent MetaDrive pedal probes: +0.08 = +0.223 m/s², +0.12 = +0.334 m/s², +0.20 = +0.557 m/s², 0.0 = -0.364 m/s²; no collision/off-road. |
@@ -16,7 +19,6 @@ This is an index of decision-relevant results. Raw JSON/JSONL, traces and CI art
 | 48742517170 | PR #76 follow-up | Real-runtime evidence reviewed | Left reached 8 stable target frames but no stable return; return began at step 264 of 300, leaving only 36 frames against a 5 s return window. Right had no stable outbound completion. Hazard calibration had no measured conflict. |
 | 48756890138 | Horizon-extension contract/workflow trigger | See linked Actions before use | Triggered to validate 420-step paired replay request preservation; do not infer result from trigger alone. |
 | 48757045631 | `3a510e7538bfb91692c21c4759eca60ba088ef7c` | **FAIL** | Ubuntu and Windows contracts passed; real setup, scene capture, paired smoke, discovery and replay steps completed; integrated physical lane-change completion gate failed. Inspect artifacts for exact failed predicates. |
-
 
 ## Predeclared follow-up to 48845431132
 
