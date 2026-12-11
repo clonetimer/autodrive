@@ -156,9 +156,10 @@ def main():
         "comfort_screened_candidates":[arm for arm,result in candidate_results.items()
                                       if result["comfort_screen_passed"]],
         "overall_status":(
-            "safety_screen_candidate_found_comfort_not_accepted"
-            if any(result["safety_screen_passed"] for result in candidate_results.values())
-            and not any(result["comfort_screen_passed"] for result in candidate_results.values())
+            "no_candidate_passed_safety_screen"
+            if not any(result["safety_screen_passed"] for result in candidate_results.values())
+            else "safety_screen_candidate_found_comfort_not_accepted"
+            if not any(result["comfort_screen_passed"] for result in candidate_results.values())
             else "candidate_screen_complete"
         ),
         "limitations":[
