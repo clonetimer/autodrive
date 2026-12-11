@@ -33,9 +33,9 @@ def select_directional_leads(discovery):
 
 
 PAIRED_REPLAY_MAX_STEPS = 420
-# Predeclared sensitivity arm: lower steering authority to test whether the
-# previous 0.65 blend caused yaw overshoot and downstream longitudinal braking.
-DIRECTIONAL_STEERING_BLEND = 0.25
+# Predeclared midpoint sensitivity arm between the 0.25 underpowered and
+# 0.65 high-authority observations. Same paired leads; not an optimized value.
+DIRECTIONAL_STEERING_BLEND = 0.45
 
 
 def extend_replay_request(row, max_steps=PAIRED_REPLAY_MAX_STEPS):

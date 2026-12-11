@@ -35,7 +35,7 @@ class DirectionalPairedReplayTests(unittest.TestCase):
         self.assertNotIn("right",selected)
 
     def test_directional_sensitivity_blend_is_predeclared_and_bounded(self):
-        self.assertEqual(DIRECTIONAL_STEERING_BLEND,0.25)
+        self.assertEqual(DIRECTIONAL_STEERING_BLEND,0.45)
         self.assertGreater(DIRECTIONAL_STEERING_BLEND,0.0)
         self.assertLessEqual(DIRECTIONAL_STEERING_BLEND,1.0)
 

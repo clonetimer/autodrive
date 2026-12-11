@@ -4,7 +4,7 @@
 **Current stage:** B — integrated control acceptance  
 **Current PR:** #76, Draft  
 **Current branch:** `feat/studio-r1.5-stage-b-dynamics`  
-**Code-under-test SHA:** `1bd9e054ff7e0e9c5ca21f4df2f226fc3dfa421a`  
+**Code-under-test SHA:** `94e1dc5fbf5f6123760d86bc5293672a06167ecf` (previous sensitivity implementation)  
 **Latest implementation checkpoint:** `1bd9e054ff7e0e9c5ca21f4df2f226fc3dfa421a`
 
 ## Source-of-truth pointers
@@ -14,7 +14,8 @@
 - Execution adapter: PR #75.
 - Stage B integrated acceptance: PR #76.
 - Previous failed evidence: [Run 48757045631](https://github.com/clonetimer/autodrive/actions/runs/48757045631).
-- Current controlled steering-blend sensitivity: [Run 48793397555](https://github.com/clonetimer/autodrive/actions/runs/48793397555), real MetaDrive job in progress; duplicate run [48793383888](https://github.com/clonetimer/autodrive/actions/runs/48793383888) also in progress.
+- Completed 0.25 steering-blend sensitivity: [Run 48793397555](https://github.com/clonetimer/autodrive/actions/runs/48793397555) (FAIL at maneuver gate; artifact reviewed).
+- Next controlled midpoint experiment: 0.45 blend, same discovered left/right seed pair, 420 steps, same model and acceptance thresholds.
 
 ## Latest CI disposition
 
@@ -46,9 +47,9 @@ Overall workflow conclusion: FAILURE. Do not describe Stage B as passed.
 
 Run 48757045631 artifacts show a strong steering-authority/yaw-coupling hypothesis: with blend 0.65, the right candidate's first applied step saturated at -0.35 (final steering about -0.233), yaw reached about -0.326 rad and lateral acceleration about -2.16 m/s²; speed collapsed toward 0.1 m/s while the paired baseline remained moving. The left return also applied steering but lateral error barely changed before timeout. These observations do not yet prove causality.
 
-A controlled, predeclared 0.25 steering-blend sensitivity arm has been added for the same discovered left/right scene-seed pairs. The default remains 0.65; longitudinal model action, paired scene/seed, 420-step replay horizon and acceptance thresholds remain unchanged. Adapter and directional contract tests pass on Ubuntu and Windows.
+Completed 0.25 blend sensitivity (Run 48793397555): yaw and steering authority fell substantially, but outbound progress was insufficient. Left lateral error improved only from 3.31 m to 2.30 m over the maneuver window and timed out; a later return to origin was stable for 8 frames but cannot count as a round trip because outbound completion never occurred. Right lateral error improved only from -3.45 m to -3.01 m before the target-gap screen aborted. Neither direction completed; no collision/off-road regression was observed. Hazard calibration remained unexercised.
 
-Current real MetaDrive runs: 48793397555 and 48793383888 are in progress. Wait for the paired replay receipt and integrated audit. Compare applied steering, yaw, lateral error, speed and completion/return events against the previous 0.65 evidence. Do not promote 0.25 as a new default based on one seed.
+Interpretation: 0.25 is underpowered; 0.65 is too aggressive/unstable in the observed right case and causes severe speed loss. The next bounded experiment uses the midpoint 0.45, keeping model longitudinal action, scene/seed pair, 420-step horizon and acceptance thresholds unchanged. This is a bracket-refinement experiment, not a tuned optimum or a default change.
 
 ## Release/merge guard
 
