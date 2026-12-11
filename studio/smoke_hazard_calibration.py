@@ -15,7 +15,7 @@ from scene_record import SCENE_FILE
 from smoke_lc3_pre_step import run_one
 from audit_stage_b_dynamics import summarize_frames
 
-SCENE = {"scene":"dense_progress","seed":58001,"traffic_density":0.28,
+SCENE = {"scene":"dense_progress","seed":58002,"traffic_density":0.28,
          "target_speed":10.0}
 MAX_STEPS = 300
 ARMS = {
@@ -150,7 +150,8 @@ def main():
                 for arm in ("reference","candidate_a","candidate_b"))
             else "not_exercised_no_measured_conflict"
         ),
-        "scene":SCENE,"model_lineage":"101","model_hashes":check_models(args.models),
+        "scene":SCENE,"exposure_basis":"predeclared dense_progress seed 58002; earlier shadow-only audit observed a candidate warning at step 114; targeted exposure diagnostic, not held-out evaluation",
+        "model_lineage":"101","model_hashes":check_models(args.models),
         "same_initial_state":True,"frozen_baseline_included":True,
         "lc3_execution_enabled":True,
         "arms":{
