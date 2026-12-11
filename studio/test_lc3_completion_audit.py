@@ -75,6 +75,18 @@ class CompletionAuditTests(unittest.TestCase):
         self.assertTrue(report["negative_control_safety_regression"])
         self.assertEqual(report["scenes"][0]["negative_control_collisions"],1)
 
+    def test_completion_direction_survives_connected_lane_id_change(self):
+        events=[
+            event("change_left","lc2_candidate_selected",
+                  target_lane_id=["A","B","1"],origin_lane_id=["A","B","2"]),
+            event("keep","target_lane_stable_completion",
+                  target_lane_id=["B","C","1"],origin_lane_id=["B","C","2"]),
+        ]
+        report=audit({"pairs":[pair(events)]})
+        self.assertEqual(report["verified_8_frame_completions"],1)
+        self.assertEqual(report["left_stable_completions"],1)
+        self.assertEqual(report["right_stable_completions"],0)
+
     def test_missing_enhanced_arm_fails_closed(self):
         with self.assertRaisesRegex(ValueError,"missing hazard_response"):
             audit({"pairs":[pair([],include_hazard=False)]})
