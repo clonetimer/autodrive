@@ -1,10 +1,41 @@
 # AutoDrive — Current Engineering Status
 
-**2026-12-11 · Stage B integrated control acceptance · NOT PASSED**
+**2026-12-12 · Stage B integrated control acceptance · NOT PASSED**
 
 [PR #76](https://github.com/clonetimer/autodrive/pull/76) stays Draft on `feat/studio-r1.5-stage-b-dynamics`, based on the isolated PR #75 branch. R1.4 landed via PR #73 at `05aa51bd55e73f3b153e3936a781d1488c2630d1`. Issue #74 tracks R1.5. The [acceptance contract](STAGE_B_ACCEPTANCE.md) and [experiment ledger](STAGE_B_EXPERIMENT_LOG.md) define the gates and retain earlier failures.
 
-## Latest paired steering comparison
+## Approach opposition and left return opportunities
+
+[44f77a0](https://github.com/clonetimer/autodrive/commit/44f77a0edce99a1be575a97384d9125a311df866) retains the 0.45 integrated arm, then compares fixed 0.55 against a separate approach-only limit. [Push 48923601461](https://github.com/clonetimer/autodrive/actions/runs/48923601461) and [PR 48923605369](https://github.com/clonetimer/autodrive/actions/runs/48923605369) both failed integrated completion. The push also failed the left survey pairing check. Contracts and [adapter calibration](https://github.com/clonetimer/autodrive/actions/runs/48923605347) passed. Verified both archive digests, all 18 discovery combinations, request and scene hashes, previous-frame steering, live state transitions, stable holds, hazards, dynamics and integrated predicates. No collision or off-road frames in these directional episodes. No verified round trips. The hazard pilot had 10/7/8 applied interventions, 3/3 safety screens and only the reference passed comfort/progress in these runs. Earlier variability remains.
+
+**Reject the approach limit.** Compare the same first right maneuver on dense_progress/58007. The limit was active on actions 82–87 and 92–167. No settling or recovery action was limited. Both arms entered lane 1 at step 167, timed out at step 180 and used model steering at step 181.
+
+| Right first attempt | Fixed 0.55 | Limited 0.55 |
+|---|---:|---:|
+| Applied opposition before entry / 88 | 50 | 15 |
+| Applied opposition after entry / 13 | 1 | 2 |
+| Entry speed (m/s) | 2.642 | 1.214 |
+| Steps under 0.5 m/s through entry | 13 | 26 |
+| Distance traveled at steps 168–180 (m) | 4.590 | 2.790 |
+| Timeout lateral error (m) | −0.894 | −1.092 |
+| Timeout heading error (rad) | −0.189 | −0.226 |
+
+The limited arm recovered to the origin at 218–225. A **second** attempt at 272 failed the target gap screen at 279 (14.14 m). Do not use the episode's 108 outbound actions or −3.073 m last error as first-attempt measurements. Full-episode progress fell from 0.95247 to 0.87949, RMS jerk rose from 5.50 to 7.53 m/s³ and stopped fraction from 0.03817 to 0.09308. Left 58006 limited only actions 194–197. Both 0.55 arms held the target at 238–245 and deferred every return through 420. Neither comparison can replace the 0.45 gate.
+
+**Longitudinal evidence.** In the limited right arm at action 108, the occupied segment's lead was receding at 1.50 m/s and 18.30 m clearance. A current-lane successor actor at 59.60 m had projected closing speed about 0.010 m/s. The existing veto preserved a −0.482 model pedal and speed fell from 0.676 to 0.107 m/s. The fixed control had a similar veto at 107. These observations motivate distinguishing close hazards from far successor measurements in telemetry. Keep every gap, TTC, braking and assistance guard unchanged.
+
+### Left survey at 0.45
+
+| Scene / seed | Verified outbound hold | Clear decision | Outcome |
+|---|---|---|---|
+| dense_progress 58004 | 138–145 in PR only | 398 | 22 return actions before truncation at 420, still 2.415 m away. Push pair invalid. |
+| dense_progress 58005 | 140–147 | 371 | 13 actions before native route success at 384, still 3.074 m away. |
+| dense_progress 58006 | 256–263 | None | All 157 pending decisions blocked. |
+| ramp_merge 58005 | None | Inapplicable | Gap rejection at 100, no completed outbound change. |
+
+The two started returns ended before the 5 s deadline. Neither achieved native origin occupancy. A successful route termination cannot certify a return. On push 58004, first model pedals were 0.704142 and 0.722230, first speeds 0.207019 and 0.212337 m/s. The first intervention was at 105. The failed pair is excluded. The PR pair matched. A separate read-only reset diagnostic is predeclared in the ledger.
+
+## Fixed steering comparison before the approach probe
 
 [9e05e4a](https://github.com/clonetimer/autodrive/commit/9e05e4a0adcdb304ed9207d1276521f1faac34c0) retains 0.45 for integrated acceptance. A separate 0.55 probe follows the primary receipt on both selected leads. It shares the frozen baseline, model, request, timing and longitudinal settings. No default change. [Push 48890344863](https://github.com/clonetimer/autodrive/actions/runs/48890344863) and [PR 48890350734](https://github.com/clonetimer/autodrive/actions/runs/48890350734) passed Windows and Ubuntu contracts, the pilot and directional replay steps. **Both failed integrated physical completion** and skipped browser packaging. All four [adapter and calibration jobs](https://github.com/clonetimer/autodrive/actions/runs/48890350745) passed. The local P2 commands reported 207 test executions across 14 suites including imports, plus 11 calibration and sign checks.
 

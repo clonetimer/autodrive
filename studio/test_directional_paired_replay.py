@@ -273,6 +273,23 @@ class DirectionalPairedReplayTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,"opposition"):
                 replay.run_candidate(None,source,"right",request,base,.55,limit_opposition=True)
 
+    def test_reset_pair_diagnostic_distinguishes_permutation_from_state_change(self):
+        row=[0.]*20+[float(i) for i in range(42)]
+        swapped=row[:34]+row[41:48]+row[34:41]+row[48:]
+        base={"input":row,"tie_slots":[[3,4]]}
+        peer={"input":swapped,"tie_slots":[[3,4]]}
+        result=replay.compare_reset_inputs(base,peer)
+        self.assertEqual(result["changed_neighbor_slots"],[3,4])
+        self.assertTrue(result["same_ego_route"])
+        self.assertTrue(result["same_neighbor_multiset"])
+        self.assertFalse(result["identical"])
+        self.assertTrue(replay.compare_reset_inputs(base,base)["identical"])
+        swapped[0]=1.
+        swapped[41]=-2.
+        other=replay.compare_reset_inputs(base,peer)
+        self.assertFalse(other["same_ego_route"])
+        self.assertFalse(other["same_neighbor_multiset"])
+
     def test_unpaired_survey_case_is_preserved_without_maneuver_credit(self):
         source=row("ramp_merge",58005,14,0)
         request=replay.custom_request("101","ramp_merge",traffic_density=.08,target_speed=9.,

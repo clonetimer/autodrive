@@ -86,6 +86,26 @@ def check_map(m):
             and m["raw_feature_count"]==len(ids)+sum(omitted.values()),"map feature accounting mismatch")
     return {"lane_features":lanes,"road_line_features":lines,"recorded_features":len(ids),"omitted_types":omitted}
 
+def capture_reset_order(snapshot, model_input):
+    """Copy the returned state before step one. Never re-observe or reorder it."""
+    state=list(model_input)
+    require(len(state)==62 and all(number(v) for v in state),"invalid 62-value reset state")
+    ego=snapshot.ego
+    # Mirror frozen build_state's distance then ID key on a separate list.
+    nearby=sorted((((v.x-ego.x)**2+(v.y-ego.y)**2,v.id,v)
+                   for v in snapshot.vehicles if v.active and v.id!=ego.id),
+                  key=lambda item:item[:2])
+    neighbors=[]
+    groups={}
+    for slot,(dist,key,v) in enumerate(nearby,1):
+        if slot>6 and dist!=nearby[5][0]:
+            break
+        groups.setdefault(dist,[]).append(slot)
+        neighbors.append({"id":str(key),"distance_squared":float(dist),"x":float(v.x),"y":float(v.y)})
+    return {"input":state,"neighbors":neighbors,
+            "tie_slots":[slots for slots in groups.values() if len(slots)>1]}
+
+
 def capture_frame(world,info,action,terminated,truncated,target_speed_mps):
     snapshot=world._last_snapshots["agent0"]
     ego=vehicle(snapshot.ego)
@@ -479,11 +499,12 @@ def load_scene(folder,req):
 
 class SceneRecorder:
     """Delegation wrapper local to one Studio evaluator process."""
-    def __init__(self,world,folder,req,*,lc3_execution_enabled=False,steering_sign=None,steering_blend=0.65,lc3_max_duration_s=8.0,lc3_longitudinal_assist=False,lc3_limit_opposition=False,hazard_response_enabled=False,hazard_pedal_floor=-0.1,hazard_pedal_rate_per_s=0.5,hazard_release_s=0.5):
+    def __init__(self,world,folder,req,*,lc3_execution_enabled=False,steering_sign=None,steering_blend=0.65,lc3_max_duration_s=8.0,lc3_longitudinal_assist=False,lc3_limit_opposition=False,record_reset_order=False,hazard_response_enabled=False,hazard_pedal_floor=-0.1,hazard_pedal_rate_per_s=0.5,hazard_release_s=0.5):
         self.world=world;self.folder=Path(folder);self.req=req;self.episodes=[];self.current=None
         self.lc3_gate=LC3PreStepGate(enabled=lc3_execution_enabled,steering_sign=steering_sign,steering_blend=steering_blend,
                                      longitudinal_assist=lc3_longitudinal_assist,limit_opposition=lc3_limit_opposition)
         self.lc3_execution_enabled=bool(lc3_execution_enabled)
+        self.record_reset_order=record_reset_order
         self.run_id=self.folder.name
         self.live_map_file=None;self.live_map_sha256=None;self.lc3=LC3Maneuver(LC3Config(max_duration_s=float(lc3_max_duration_s)))
         self.cut_in_monitor=DynamicCutInMonitor()
@@ -516,6 +537,9 @@ class SceneRecorder:
         write(map_path,episode_map)
         self.live_map_sha256=sha(map_path)
         self.current={"seed":seed,"map":episode_map,"frames":[]};self.episodes.append(self.current)
+        if self.record_reset_order:
+            self.current["reset_order"]=capture_reset_order(
+                self.world._last_snapshots["agent0"],result[0]["agent0"].tolist())
         self.lc3.reset();self.lc3_gate.reset();self.cut_in_monitor.reset()
         self.hazard_response=HazardResponse(self.hazard_config)
         self.previous_hazard_shadow=None

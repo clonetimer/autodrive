@@ -18,6 +18,31 @@ def fixtures():
     d={"schema":SCHEMA,"source_commit":SOURCE_COMMIT,"request":req,"backend":"metadrive","training":False,"reserved_access":False,
        "vehicle_source":"post_step_snapshot_active_BaseVehicle","episodes":[{"seed":s,"map":copy.deepcopy(m),"frames":[copy.deepcopy(f)]} for s in req["profile"]["seeds"]]}
     return req,d,ts
+class ResetObservationTest(unittest.TestCase):
+    def test_model_input_and_tied_slots_are_recorded_without_mutation(self):
+        from types import SimpleNamespace
+        def actor(name,x,y):
+            return SimpleNamespace(id=name,x=x,y=y,active=True)
+        ego=actor("agent0",0.,0.)
+        cars=[actor("b",10.,-2.),ego,actor("a",10.,2.),actor("c",5.,0.)]
+        state=[0.]*62
+        state[28]=.1
+        observed=capture_reset_order(SimpleNamespace(ego=ego,vehicles=cars),state)
+        self.assertEqual([v.id for v in cars],["b","agent0","a","c"])
+        self.assertEqual([v["id"] for v in observed["neighbors"]],["c","a","b"])
+        self.assertEqual(observed["tie_slots"],[[2,3]])
+        self.assertEqual(observed["input"],state)
+        state[28]=42.
+        self.assertEqual(observed["input"][28],.1)
+
+    def test_reset_input_has_exact_state_contract(self):
+        from types import SimpleNamespace
+        snap=SimpleNamespace(ego=SimpleNamespace(id="agent0"),vehicles=[])
+        for state in ([],[0.]*61,[0.]*61+[float("nan")],[0.]*63):
+            with self.assertRaisesRegex(ValueError,"reset"):
+                capture_reset_order(snap,state)
+
+
 class ReturnTimingTest(unittest.TestCase):
     def setUp(self):
         self.origin=["a","b","2"]

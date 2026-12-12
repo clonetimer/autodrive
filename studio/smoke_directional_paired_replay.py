@@ -193,6 +193,18 @@ def summarize_directional_evidence(side, events, applied, baseline, enabled):
     }
 
 
+def compare_reset_inputs(baseline, candidate):
+    """Compare recorded state v4 slots. Actor UUID equality is not input equality."""
+    a,b=baseline["input"],candidate["input"]
+    require(len(a)==len(b)==62,"reset state shape mismatch")
+    left=[a[i:i+7] for i in range(20,62,7)]
+    right=[b[i:i+7] for i in range(20,62,7)]
+    return {"identical":a==b,"same_ego_route":a[:20]==b[:20],
+            "changed_neighbor_slots":[i for i,(u,v) in enumerate(zip(left,right),1) if u!=v],
+            "same_neighbor_multiset":sorted(left)==sorted(right),
+            "baseline_tie_slots":baseline["tie_slots"],"candidate_tie_slots":candidate["tie_slots"]}
+
+
 def run_candidate(args,row,side,request,baseline,blend,*,limit_opposition=False,survey=False):
     require(not limit_opposition or blend==STEERING_SENSITIVITY_BLEND,
             "opposition comparison requires the fixed 0.55 control")
@@ -236,6 +248,9 @@ def run_candidate(args,row,side,request,baseline,blend,*,limit_opposition=False,
         "arm_scene_sha256":{"baseline":baseline["scene_sha256"],"hazard_response":enabled["scene_sha256"]},
         "discovery_eligible_frames":row["summary"][side+"_eligible_frames"],
     }
+    if "reset_order" in baseline and "reset_order" in enabled:
+        # Diagnostic only. A permutation cannot excuse a failed initial pair.
+        identity["reset_comparison"]=compare_reset_inputs(baseline["reset_order"],enabled["reset_order"])
     if not paired:
         # Preserve the invalid survey pair and continue covering the other
         # eligible leads. Never count its actions as return opportunities.

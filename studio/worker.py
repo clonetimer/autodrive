@@ -9,6 +9,7 @@ from comparison import METHODS,identity,check_comparison_models
 
 def run(a):
     check_source(a.engine);check_models(a.models)
+    require(not a.record_reset_order or a.kind=="custom-run","reset diagnostics require exploratory custom-run")
     require(not a.hazard_response or a.kind=="custom-run", "hazard response is restricted to exploratory custom-run")
     require(a.hazard_response or (a.hazard_pedal_floor==-0.1 and a.hazard_pedal_rate==0.5 and a.hazard_release_s==0.5),
             "hazard tuning requires explicit --hazard-response on exploratory custom-run")
@@ -81,6 +82,7 @@ def run(a):
             lc3_max_duration_s=a.lc3_max_duration_s,
             lc3_longitudinal_assist=a.lc3_longitudinal_assist,
             lc3_limit_opposition=a.lc3_limit_opposition,
+            record_reset_order=a.record_reset_order,
             hazard_response_enabled=a.hazard_response,
             hazard_pedal_floor=a.hazard_pedal_floor,
             hazard_pedal_rate_per_s=a.hazard_pedal_rate,
@@ -128,6 +130,7 @@ def main():
     p.add_argument("--steering-sign",type=int,choices=(-1,1),help="measured MetaDrive steering sign; required with --lc3-execution")
     p.add_argument("--steering-blend",type=float,default=0.65,help="exploratory LC-3 steering blend in (0,1]; default preserves the existing adapter setting")
     p.add_argument("--lc3-max-duration-s",type=float,default=8.0,help="exploratory LC-3 outbound maneuver time window; does not change completion or gap thresholds")
+    p.add_argument("--record-reset-order",action="store_true",help="archive initial state and neighbor ordering without changing model inputs")
     p.add_argument("--lc3-limit-opposition",action="store_true",help="isolated 0.55 approach steering probe")
     p.add_argument("--lc3-longitudinal-assist",action="store_true",help="exploratory bounded speed support only when target-lane gap is measured acceptable and cut-in shadow is clear")
     p.add_argument("--hazard-response",action="store_true",help="explicitly enable isolated exploratory online longitudinal hazard response; custom-run only")

@@ -38,7 +38,7 @@ def run_one(label, enabled, args, request, hazard_response=False, hazard_config=
     write(folder / "request.json", request)
     command = [
         sys.executable, str(Path(__file__).with_name("worker.py")),
-        "--kind", "custom-run",
+        "--kind", "custom-run", "--record-reset-order",
         "--engine", str(args.engine.resolve()),
         "--models", str(args.models.resolve()),
         "--output", str(folder.resolve()),
@@ -299,6 +299,7 @@ def run_one(label, enabled, args, request, hazard_response=False, hazard_config=
         "collisions":sum(bool(f.get("collision")) for f in frames),
         "out_of_road":sum(bool(f.get("out_of_road")) for f in frames),
         "scene_sha256":marker["scene_sha256"],"trajectory_sha256":marker["trajectory_sha256"],
+        "reset_order":scene["episodes"][0]["reset_order"],
         "first_model_action":frames[0]["model_action"],
         "initial_ego":{k:first[k] for k in ("x","y","yaw","speed")},
     }

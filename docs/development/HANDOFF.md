@@ -1,6 +1,6 @@
 # AutoDrive — Next-Conversation Handoff
 
-**Last updated:** 2026-12-11  
+**Last updated:** 2026-12-12<br>
 **Project:** `clonetimer/autodrive`  
 **Do not reconstruct project history from chat. Read this file and the linked current evidence only.**
 
@@ -8,16 +8,15 @@
 
 Continue Stage B integrated control acceptance on [Draft PR #76](https://github.com/clonetimer/autodrive/pull/76), branch `feat/studio-r1.5-stage-b-dynamics` based on the isolated PR #75 branch.
 
-- **NOT PASSED.** The tested implementation is [9e05e4a](https://github.com/clonetimer/autodrive/commit/9e05e4a0adcdb304ed9207d1276521f1faac34c0). [Push 48890344863](https://github.com/clonetimer/autodrive/actions/runs/48890344863) and [PR 48890350734](https://github.com/clonetimer/autodrive/actions/runs/48890350734) are complete and reviewed. Both failed integrated physical completion. [Primary artifact](https://github.com/clonetimer/autodrive/actions/runs/48890344863/artifacts/16578070965) includes the separate comparison under `studio_runs/directional-paired/steering_sensitivity.json`. No rerun of unchanged code is needed.
-- [2f7bc91](https://github.com/clonetimer/autodrive/commit/2f7bc9106dae74678d1f4d4225229c43d5f3b41d) corrected the timeout handoff and return timing. Right 58007 timed out at 180 and used the model at 181 with both blends. Later origin stability was abort recovery. Left 58006 stabilized at 263 with 0.45 or 245 with 0.55. Every remaining observation blocked return. Preserve the pending obligation and thresholds.
-- 0.45 remains the integrated arm. The isolated 0.55 probe reduced applied right conflicts from 85 to 51 of 101 steps. It reached the native target at 167 but missed both error limits at 180, with worse jerk than baseline. Neither arm achieved a round trip. No collision or off-road frames on these pairs. The hazard pilot exercised all candidates with 0/3 comfort/progress passes. Do not promote 0.55.
+- **NOT PASSED.** [44f77a0](https://github.com/clonetimer/autodrive/commit/44f77a0edce99a1be575a97384d9125a311df866) tested an isolated approach steering limit. [Push 48923601461](https://github.com/clonetimer/autodrive/actions/runs/48923601461) and [PR 48923605369](https://github.com/clonetimer/autodrive/actions/runs/48923605369) failed physical completion. Keep the primary at 0.45. Reject promotion of either 0.55 variant.
+- Right 58007 first attempt had 51→17 opposed actions of 101. Both 0.55 variants crossed at 167 and timed out at 180. Entry speed and settling distance fell with the limit. Do not conflate the later seven-action retry with the first attempt. The left 0.45 survey found late return decisions but no completed round trip.
+- The push survey excluded dense_progress/58004 due to different model actions at step 1 before LC-3 intervention. A separate read-only reset diagnostic is predeclared. No control change.
 
 ## First actions
 
 1. Read [CURRENT_STATUS](CURRENT_STATUS.md), [STAGE_B_ACCEPTANCE](STAGE_B_ACCEPTANCE.md) and the latest rows in [STAGE_B_EXPERIMENT_LOG](STAGE_B_EXPERIMENT_LOG.md).
-2. Isolate pre-crossing steering opposition from post-crossing stabilization. In the 0.55 right probe inspect steps 118–167, the model steering change at 167→168 and the final heading error. Check the previous observation against the next applied command. A sign disagreement can occur during legitimate heading correction. Avoid optimizing sign counts alone.
-3. Before another live change, predeclare a single hypothesis against both directions and frozen controls. Preserve 18 discovery combinations, identical paired requests, 420 steps, 10 s / 5 s deadlines, guarded +0.08 and native acceptance criteria. Separately assess whether a left return opportunity ever opens in predeclared traffic. Do not force return or count recovery after timeout. Repeated leads cannot satisfy B6.
-4. Update the three development records after the next unit. Keep the PR Draft.
+2. Check the new reset records against first model actions and poses, especially the two equal-distance actors on 58004. Preserve every invalid pair. Review the isolated receipts and integrated audit separately. Same-seed repeats do not satisfy B6.
+3. Update the three records. Keep the PR Draft.
 
 ## Frozen constraints
 
