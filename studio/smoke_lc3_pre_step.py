@@ -32,7 +32,7 @@ def experiment_provenance(request):
             "request":request}
 
 
-def run_one(label, enabled, args, request, hazard_response=False, hazard_config=None, steering_blend=0.65, lc3_max_duration_s=8.0, lc3_longitudinal_assist=False):
+def run_one(label, enabled, args, request, hazard_response=False, hazard_config=None, steering_blend=0.65, lc3_max_duration_s=8.0, lc3_longitudinal_assist=False, limit_opposition=False):
     folder = args.workspace / label
     folder.mkdir(parents=True, exist_ok=True)
     write(folder / "request.json", request)
@@ -53,6 +53,8 @@ def run_one(label, enabled, args, request, hazard_response=False, hazard_config=
                         "--lc3-max-duration-s", str(lc3_max_duration_s)])
         if lc3_longitudinal_assist:
             command.append("--lc3-longitudinal-assist")
+    if limit_opposition:
+        command.append("--lc3-limit-opposition")
     if hazard_response:
         command.append("--hazard-response")
         if hazard_config is not None:
@@ -67,6 +69,8 @@ def run_one(label, enabled, args, request, hazard_response=False, hazard_config=
     scene = json.loads((folder / SCENE_FILE).read_text(encoding="utf-8"))
     require(marker["status"] == "complete", f"{label} scene archive incomplete")
     require(scene["lc3_execution"]["enabled"] is enabled, f"{label} LC-3 mode mismatch")
+    require(scene["lc3_execution"].get("limit_opposition") is limit_opposition,
+            f"{label} approach steering mode mismatch")
     frames = [f for e in scene["episodes"] for f in e["frames"]]
     require(bool(frames), f"{label} has no scene frames")
     action_counts = collections.Counter()
@@ -142,6 +146,9 @@ def run_one(label, enabled, args, request, hazard_response=False, hazard_config=
                 "model_action":frame.get("model_action"),"applied_action":frame.get("action"),
                 "steering_blend":provenance.get("steering_blend"),"candidate_steering":provenance.get("candidate_steering"),
                 "signed_candidate_steering":provenance.get("signed_candidate_steering"),
+                "steering_phase":provenance.get("steering_phase"),
+                "opposition_limited":provenance.get("opposition_limited"),
+                "blend_model_steering":provenance.get("blend_model_steering"),
                 "longitudinal_assist_applied":provenance.get("longitudinal_assist_applied",False),
                 "longitudinal_assist_reason":provenance.get("longitudinal_assist_reason"),
                 "original_longitudinal":provenance.get("original_longitudinal"),
@@ -233,9 +240,15 @@ def run_one(label, enabled, args, request, hazard_response=False, hazard_config=
     transitions=[]
     continuations=[]
     deferred=collections.Counter()
+    pending_return_steps=0
+    clear_return_steps=[]
     for index,frame in enumerate(frames):
         receipt=frame.get("lane_change_lc3_candidate") or {}
         decision=frame.get("lc3_return_decision") or {}
+        if decision.get("pending_return") is True:
+            pending_return_steps+=1
+            if decision.get("action")=="return_to_origin":
+                clear_return_steps.append(frame["step"])
         if decision.get("action")=="keep" and decision.get("pending_return") is True:
             deferred.update(decision.get("reason_codes") or ["unknown"])
         continuation=frame.get("lc3_target_continuation") or {}
@@ -278,6 +291,7 @@ def run_one(label, enabled, args, request, hazard_response=False, hazard_config=
         "applied_action_trace":applied_trace,"terminal_trace":terminal_trace,
         "adjacent_cut_in_shadow_trace":cut_in_samples,
         "return_deferral_reasons":dict(deferred),
+        "pending_return_steps":pending_return_steps,"clear_return_steps":clear_return_steps,
         "origin_tracking_fallback_steps":[f["step"] for f in frames
             if f["lc3_pre_step"]["provenance"]["reason"]=="awaiting_origin_tracking"],
         "lc3_transitions":transitions,"lc3_target_continuations":continuations,

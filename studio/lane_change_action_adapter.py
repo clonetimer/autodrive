@@ -6,6 +6,7 @@ The steering sign must be calibrated for the pinned MetaDrive build before use.
 from __future__ import annotations
 import math
 
+from lane_change_controller import LC3Config
 from lane_change_policy import DEFAULT_SCREENING
 
 SCHEMA="r1_studio_lc3_action_adapter_v1"
@@ -93,7 +94,42 @@ def assist_front_screen(frame, target_lane_id):
     return {"clear":True,"closing_current":closing_current,"reason":"front_screen_clear"}
 
 
-def adapt_metadrive_action(model_action,lc3_receipt,*,enabled=False,steering_sign=None,steering_blend=0.65,longitudinal_assist=False):
+def _steering_phase(receipt, target_seen):
+    if receipt["state"]=="return":
+        return "return"
+    current,origin,target=(_lane_key(receipt.get(key)) for key in
+                           ("current_lane_id","origin_lane_id","target_lane_id"))
+    if None in (current,origin,target) or origin==target or current not in (origin,target):
+        return "unknown"
+    return "settling" if target_seen or current==target else "approach"
+
+
+def _limit_opposing_model(model, candidate, sign, receipt):
+    """Isolated origin-lane probe. Retain the existing heading damping term.
+
+    Only limit an opposing model input when the geometric command is still
+    steering toward the adjacent target. Never suppress LC-3 countersteer.
+    """
+    screen=receipt.get("assist_front_screen")
+    errors=receipt.get("tracking_errors")
+    if (model*candidate>=0 or receipt.get("target_gap_acceptable") is not True
+            or receipt.get("target_gap_measurements_complete") is not True
+            or receipt.get("hazard_clear") is not True or not isinstance(screen,dict)
+            or screen.get("clear") is not True or not isinstance(errors,dict)):
+        return model
+    lateral=errors.get("lateral_error_m")
+    heading=errors.get("heading_error_rad")
+    if not all(type(x) in (int,float) and math.isfinite(x) for x in (lateral,heading)):
+        return model
+    direction=1 if receipt["state"]=="change_left" else -1
+    if lateral*direction<=0 or heading*direction<0 or candidate*sign*direction<=0:
+        return model
+    damping=LC3Config.heading_kp*abs(heading)
+    return math.copysign(min(abs(model),damping),model)
+
+
+def adapt_metadrive_action(model_action,lc3_receipt,*,enabled=False,steering_sign=None,steering_blend=0.65,longitudinal_assist=False,
+                           limit_opposition=False,target_seen=False):
     """Return (final_action, provenance); default path is byte-for-byte model action.
 
     MetaDrive continuous action is represented here as [steering, longitudinal].
@@ -138,7 +174,11 @@ def adapt_metadrive_action(model_action,lc3_receipt,*,enabled=False,steering_sig
         provenance["reason"]="lc3_candidate_invalid"
         return base,provenance
     signed_candidate=float(candidate)*steering_sign
-    blended=base[0]+float(steering_blend)*(signed_candidate-base[0])
+    phase=_steering_phase(lc3_receipt,target_seen)
+    blend_model=base[0]
+    if limit_opposition is True and phase=="approach":
+        blend_model=_limit_opposing_model(base[0],signed_candidate,steering_sign,lc3_receipt)
+    blended=blend_model+float(steering_blend)*(signed_candidate-blend_model)
     # Blend the offline candidate with the model steering instead of abruptly
     # replacing it. The prior full override drove yaw to ~0.30 rad in the
     # right-lane replay and caused the unchanged longitudinal head to brake.
@@ -174,7 +214,8 @@ def adapt_metadrive_action(model_action,lc3_receipt,*,enabled=False,steering_sig
     provenance.update(applied=True,reason="lc3_candidate_applied",
                       candidate_steering=float(candidate),
                       signed_candidate_steering=signed_candidate,
-                      model_steering=base[0],
+                      model_steering=base[0],steering_phase=phase,
+                      blend_model_steering=blend_model,opposition_limited=blend_model!=base[0],
                       receipt_state=state,
                       receipt_target_lane_id=lc3_receipt.get("target_lane_id"),
                       receipt_origin_lane_id=lc3_receipt.get("origin_lane_id"),
@@ -193,15 +234,17 @@ class LC3PreStepGate:
     after the resulting state has been recorded. Default-disabled behavior
     preserves the original model action unchanged.
     """
-    def __init__(self, *, enabled=False, steering_sign=None, steering_blend=0.65, longitudinal_assist=False):
+    def __init__(self, *, enabled=False, steering_sign=None, steering_blend=0.65, longitudinal_assist=False,
+                 limit_opposition=False):
         self.enabled=bool(enabled)
         self.steering_sign=steering_sign
         self.steering_blend=steering_blend
         self.longitudinal_assist=bool(longitudinal_assist)
-        self.pending_receipt=None
-        self.last_provenance=None
+        self.limit_opposition=limit_opposition is True
+        self.reset()
 
     def reset(self):
+        self.target_seen=False
         self.pending_receipt=None
         self.last_provenance=None
 
@@ -213,7 +256,8 @@ class LC3PreStepGate:
             model_action,receipt,
             enabled=self.enabled,steering_sign=self.steering_sign,
             steering_blend=self.steering_blend,
-            longitudinal_assist=self.longitudinal_assist)
+            longitudinal_assist=self.longitudinal_assist,
+            limit_opposition=self.limit_opposition,target_seen=self.target_seen)
         self.last_provenance=provenance
         # Receipts are single-use and cannot be replayed across steps.
         self.pending_receipt=None
@@ -222,4 +266,10 @@ class LC3PreStepGate:
     def observe(self, receipt):
         if self.pending_receipt is not None:
             raise RuntimeError("unconsumed LC-3 receipt; step ordering violation")
+        # Do not re-arm the approach probe if the vehicle leaves the target
+        # again during settling. Keep/return separates successive attempts.
+        if not isinstance(receipt,dict) or receipt.get("state") not in ("change_left","change_right"):
+            self.target_seen=False
+        elif _steering_phase(receipt,False)=="settling":
+            self.target_seen=True
         self.pending_receipt=receipt

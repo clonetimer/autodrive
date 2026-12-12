@@ -24,6 +24,16 @@ This is an index of decision-relevant results. Raw JSON/JSONL, traces and CI art
 | 48756890138 | Horizon-extension contract/workflow trigger | See linked Actions before use | Triggered to validate 420-step paired replay request preservation; do not infer result from trigger alone. |
 | 48757045631 | `3a510e7538bfb91692c21c4759eca60ba088ef7c` | **FAIL** | Ubuntu and Windows contracts passed; real setup, scene capture, paired smoke, discovery and replay steps completed; integrated physical lane-change completion gate failed. Inspect artifacts for exact failed predicates. |
 
+## Predeclared approach opposition test after 48890344863
+
+On the fixed 0.55 right trajectory, 50 of 51 applied sign disagreements occurred while the preceding native measurement still placed the vehicle in its origin lane. After the first target observation at 167 there were 13 applied actions and 4.59 m of travel before timeout. The left arm had 42 such actions and 11.10 m after entry.
+
+**One hypothesis.** Excessive steering back toward the origin delays crossing and leaves too little distance to settle. Compare an opt-in approach limit to the unchanged 0.55 control on both deterministic leads. While still in the measured origin, cap only the opposing model term at the existing heading damping magnitude `0.65 × abs(heading error)` before blending. Require a distinct target, tracking toward it, complete acceptable target gaps, clear front screen and clear hazard signal. Preserve aligned commands and geometric countersteering. Stop limiting at the first native target observation, including any subsequent departure during the same attempt. Keep the fixed blend for settling, timeout and return. No pedal or gain change. On old inputs only, this changes right actions 82–87 and 93–167 and left actions 194–197.
+
+Compare first target observation, settling distance and actions, stable native windows, steering opposition by phase, return decisions and actual actions, speed, jerk, progress, hazard exposure and collision/off-road outcomes. The integrated receipt remains 0.45. The new `approach_opposition.json` is separate from `steering_sensitivity.json` and cannot replace the gate. Retain all 18 discovery combinations, matched 420-step requests, 10 s / 5 s timeouts, guarded +0.08 and the five-arm pilot. Do not infer completion from fewer sign conflicts.
+
+**Separate return exposure survey.** Reuse the main left pair and replay every other left-eligible discovery combination against its same-request frozen control using unchanged 0.45 settings. Prior leads were dense_progress 58004/58005/58006 and ramp_merge 58005. Include all outcomes in `left_return_survey.json`. Distinguish no stable outbound pass, pending but blocked, cleared return screen, actual initiation and verified return. Reject mismatched pairs and flag native safety regressions. No extra pair replaces a selected lead or satisfies B6.
+
 ## Predeclared steering comparison after 48887519853
 
 On the 85 opposed right actions, the zero-crossing blend for fixed inputs, `abs(model) / (abs(model) + abs(signed_candidate))`, had a median of 0.50223 and maximum of 0.53741. A fixed 0.55 would reverse all 85 signs on those observations. A new closed loop can change the observations, speed, gap decisions and model response.

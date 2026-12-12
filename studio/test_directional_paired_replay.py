@@ -249,6 +249,66 @@ class DirectionalPairedReplayTests(unittest.TestCase):
         self.assertEqual(arms["labels"],{"baseline":"baseline","primary":"main","probe":"probe"})
         self.assertEqual(arms["dynamics"]["primary"],{"name":"main"})
 
+    def test_opposition_probe_cannot_replace_or_change_fixed_arms(self):
+        request=replay.custom_request("101","dense_progress",traffic_density=.28,target_speed=10.,
+                                      max_steps=420,seed_start=58007,episode_count=1)
+        source=row("dense_progress",58007,0,38)
+        base={"initial_ego":{"speed":.19},"first_model_action":[.0,.6],"lc3_enabled":False,
+              "applied_lc3_steps":0,"scene_sha256":"base","collisions":0,"out_of_road":0}
+        enabled={**base,"lc3_enabled":True,"applied_hazard_response_steps":0,
+                 "scene_sha256":"comparison","applied_action_trace":[
+                    {"lc3_state":"change_right","steering_blend":.55,"steering_phase":phase,
+                     "step":i,"opposition_limited":i==1,"model_action":[.2,.1],
+                     "signed_candidate_steering":-.15,"applied_action":[-.02,.1]}
+                    for i,phase in enumerate(("approach","settling"),1)]}
+        with patch.object(replay,"run_one",return_value=enabled) as simulate:
+            r=replay.run_candidate(None,source,"right",request,base,.55,limit_opposition=True)
+            self.assertTrue(simulate.call_args.kwargs["limit_opposition"])
+            self.assertTrue(r["candidate_label"].startswith("opposition-"))
+            self.assertEqual(r["direction_control_trace"]["opposition_limited_steps"],1)
+            self.assertEqual(r["direction_control_trace"]["settling_steps"],1)
+            with self.assertRaisesRegex(ValueError,"opposition"):
+                replay.run_candidate(None,source,"right",request,base,.45,limit_opposition=True)
+            enabled["applied_action_trace"][1]["opposition_limited"]=True
+            with self.assertRaisesRegex(ValueError,"opposition"):
+                replay.run_candidate(None,source,"right",request,base,.55,limit_opposition=True)
+
+    def test_unpaired_survey_case_is_preserved_without_maneuver_credit(self):
+        source=row("ramp_merge",58005,14,0)
+        request=replay.custom_request("101","ramp_merge",traffic_density=.08,target_speed=9.,
+                                      max_steps=420,seed_start=58005,episode_count=1)
+        base={"initial_ego":{"speed":.19},"first_model_action":[.0,.6],"lc3_enabled":False,
+              "applied_lc3_steps":0,"scene_sha256":"base","collisions":0,"out_of_road":0}
+        enabled={**base,"lc3_enabled":True,"applied_hazard_response_steps":0,
+                 "scene_sha256":"candidate","first_model_action":[.0,.5]}
+        with patch.object(replay,"run_one",return_value=enabled):
+            r=replay.run_candidate(None,source,"left",request,base,.45,survey=True)
+        self.assertFalse(r["paired_initial_state"])
+        self.assertEqual(r["invalid_reason"],"paired initial state mismatch")
+        self.assertNotIn("verified_stable_completions",r)
+        self.assertNotIn("clear_return_steps",r)
+
+    def test_left_survey_keeps_all_eligible_leads_including_no_attempts(self):
+        rows=[row("dense_progress",58005,4,0),row("dense_progress",58006,40,0),
+              row("dense_progress",58007,0,20),row("ramp_merge",58005,1,0)]
+        attempt={"scene":"dense_progress","seed":58006,"verified_stable_completions":1,"paired_initial_state":True,
+                 "safety_regression_vs_baseline":False}
+        with TemporaryDirectory() as work:
+            args=SimpleNamespace(workspace=Path(work))
+            with patch.object(replay,"extend_replay_request",return_value={}), \
+                    patch.object(replay,"run_one",return_value={"label":"baseline"}), \
+                    patch.object(replay,"run_candidate",return_value={"verified_stable_completions":0,"paired_initial_state":True,
+                      "safety_regression_vs_baseline":False,"candidate_label":"extra"}) as simulate, \
+                    patch.object(replay,"arm_dynamics",return_value={}):
+                result=replay.run_left_survey(args,{"runs":rows},
+                    {"left":{**attempt,"candidate_label":"original"}},{"model":"hash"})
+            self.assertEqual(simulate.call_count,2)
+            self.assertEqual([c.args[1] for c in simulate.call_args_list],[rows[0],rows[3]])
+            self.assertTrue(all(c.args[5]==.45 for c in simulate.call_args_list))
+            self.assertEqual(len(result["pairs"]),3)
+            self.assertEqual(sum(r["verified_stable_completions"] for r in result["pairs"]),1)
+            self.assertEqual(json.loads((args.workspace/"left_return_survey.json").read_text()),result)
+
     def test_collision_regression_is_reported(self):
         base={"collisions":0,"out_of_road":0}
         candidate={"collisions":1,"out_of_road":0}
