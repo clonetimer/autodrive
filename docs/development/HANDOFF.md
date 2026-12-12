@@ -8,15 +8,16 @@
 
 Continue Stage B integrated control acceptance on [Draft PR #76](https://github.com/clonetimer/autodrive/pull/76), branch `feat/studio-r1.5-stage-b-dynamics` based on the isolated PR #75 branch.
 
-- **NOT PASSED.** [44f77a0](https://github.com/clonetimer/autodrive/commit/44f77a0edce99a1be575a97384d9125a311df866) tested an isolated approach steering limit. [Push 48923601461](https://github.com/clonetimer/autodrive/actions/runs/48923601461) and [PR 48923605369](https://github.com/clonetimer/autodrive/actions/runs/48923605369) failed physical completion. Keep the primary at 0.45. Reject promotion of either 0.55 variant.
-- Right 58007 first attempt had 51→17 opposed actions of 101. Both 0.55 variants crossed at 167 and timed out at 180. Entry speed and settling distance fell with the limit. Do not conflate the later seven-action retry with the first attempt. The left 0.45 survey found late return decisions but no completed round trip.
-- The push survey excluded dense_progress/58004 due to different model actions at step 1 before LC-3 intervention. A separate read-only reset diagnostic is predeclared. No control change.
+- **NOT PASSED.** [Implementation 2a287f4](https://github.com/clonetimer/autodrive/commit/2a287f4d9a0c36a58bc63e7642fd1f177f08b65c), [push 48925802796](https://github.com/clonetimer/autodrive/actions/runs/48925802796) and [PR 48925808532](https://github.com/clonetimer/autodrive/actions/runs/48925808532) reviewed. [Primary artifact](https://github.com/clonetimer/autodrive/actions/runs/48925802796/artifacts/16595992933) includes `approach_opposition.json`, `left_return_survey.json` and per-episode `reset_order` under `studio_runs/directional-paired/`. No need to rerun unchanged code.
+- Keep 0.45 as the only integrated arm. Reject promotion of either 0.55 variant. On right 58007 the approach limit reduced first-attempt opposition from 51 to 17 of 101 actions. Both 0.55 variants entered at 167 and timed out at 180. Entry speed fell from 2.642 to 1.214 m/s and settling distance from 4.59 to 2.79 m. The second attempt at 272–279 is separate. Recovery after timeout cannot count as a round trip.
+- Left 58006 at 0.45 held the target at 256–263 but no return cleared. Dense 58005 cleared at 371, with only 13 return actions before route success at 384. Ramp 58005 did not complete outbound. Dense 58004 was invalid on both latest runs. Tied neighbor slots 3 and 4 swapped, altering the reset input and first model action. Its earlier return at 398 was an initiation in one matched run only.
 
 ## First actions
 
-1. Read [CURRENT_STATUS](CURRENT_STATUS.md), [STAGE_B_ACCEPTANCE](STAGE_B_ACCEPTANCE.md) and the latest rows in [STAGE_B_EXPERIMENT_LOG](STAGE_B_EXPERIMENT_LOG.md).
-2. Check the new reset records against first model actions and poses, especially the two equal-distance actors on 58004. Preserve every invalid pair. Review the isolated receipts and integrated audit separately. Same-seed repeats do not satisfy B6.
-3. Update the three records. Keep the PR Draft.
+1. Read [CURRENT_STATUS](CURRENT_STATUS.md), [STAGE_B_ACCEPTANCE](STAGE_B_ACCEPTANCE.md) and the latest rows of [STAGE_B_EXPERIMENT_LOG](STAGE_B_EXPERIMENT_LOG.md). Use the focused scenes referenced there.
+2. Address reproducible initialization in the isolated harness before using 58004 for comparisons. Preserve the frozen encoder, record first input/action/pose, retain both observed orders as evidence and never retry selectively for a matching pair.
+3. Investigate the link between entry speed and settling distance. Separate exact current-lane braking from projected successor vetoes around 58007 steps 92, 107–108 and 153–155. Inspect distances and closing speeds before proposing any control change. Preserve the braking, gap, TTC and hazard guards. Measure actions per attempt and distinguish truncation, route end and maneuver timeout.
+4. Predeclare any new experiment. Keep 18 discovery cases, identical 420-step paired requests, 10 s / 5 s deadlines, guarded +0.08, five-arm pilot and native stability thresholds. Repeated leads cannot satisfy B6. Update all three development records and keep the PR Draft.
 
 ## Frozen constraints
 

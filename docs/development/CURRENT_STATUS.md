@@ -4,6 +4,21 @@
 
 [PR #76](https://github.com/clonetimer/autodrive/pull/76) stays Draft on `feat/studio-r1.5-stage-b-dynamics`, based on the isolated PR #75 branch. R1.4 landed via PR #73 at `05aa51bd55e73f3b153e3936a781d1488c2630d1`. Issue #74 tracks R1.5. The [acceptance contract](STAGE_B_ACCEPTANCE.md) and [experiment ledger](STAGE_B_EXPERIMENT_LOG.md) define the gates and retain earlier failures.
 
+## Reset pairing diagnostic
+
+[2a287f4](https://github.com/clonetimer/autodrive/commit/2a287f4d9a0c36a58bc63e7642fd1f177f08b65c) passively copied the state returned by reset and the snapshot neighbor order in the exploratory worker. [Push 48925802796](https://github.com/clonetimer/autodrive/actions/runs/48925802796) and [PR 48925808532](https://github.com/clonetimer/autodrive/actions/runs/48925808532) failed the left survey pairing check and integrated physical completion. Windows and Linux contracts and [calibration](https://github.com/clonetimer/autodrive/actions/runs/48925808540) passed. Local P2 commands ran 216 tests across 14 suites including imports, plus 11 calibration and sign checks. The two archive SHA-256 digests were `f3501314da84db27a262ba34456d5ff367b30df3420dff8f3f3ac8038ac77345` and `a7774b59702f78f503f201c11812864036f399e0e0c3791b0a5cd209554b4b57`.
+
+**dense_progress/58004.** Frozen `build_state` sorts active neighbors by squared distance and then ID. The actors at (80, 0) and (80, 7) both had squared distance 5637.25 m². They occupied slots 3 and 4 in opposite orders within each baseline/candidate pair. The ego and route prefix and the multiset of all six neighbor blocks matched. Only positions 36 and 43 of the 62-value vector (one-based) changed, exchanging −0.175 and +0.175. The first action was unmodified in both arms.
+
+| Reset slots 3, 4 by world y (m) | First model pedal | First speed (m/s) | Observed in |
+|---|---:|---:|---|
+| 0, 7 | 0.722230 | 0.212337 | Push baseline and PR candidate |
+| 7, 0 | 0.704142 | 0.207019 | Push candidate and PR baseline |
+
+Both 58004 pairs are invalid. The first-action difference follows the tied neighbor order even when the arm assignment reverses. Do not reorder observations, discard failures or pair across workflow runs. The earlier matched 58004 result remains scoped to PR run 48923605369.
+
+**Other outcomes.** Both runs reproduced the original 0.45 gate failures, all three other left survey decisions and the first right maneuver results below. The limited right episode progressed 0.87949 / 0.88398 with RMS longitudinal jerk 7.53 / 7.10 m/s³ on push / PR. Neither variant completed a right outbound maneuver. The hazard reference alone passed comfort/progress in these two runs. No new seed coverage from repetition. B2 right, B3, B5 and B6 remain open. B4 exposure remains limited to one pilot.
+
 ## Approach opposition and left return opportunities
 
 [44f77a0](https://github.com/clonetimer/autodrive/commit/44f77a0edce99a1be575a97384d9125a311df866) retains the 0.45 integrated arm, then compares fixed 0.55 against a separate approach-only limit. [Push 48923601461](https://github.com/clonetimer/autodrive/actions/runs/48923601461) and [PR 48923605369](https://github.com/clonetimer/autodrive/actions/runs/48923605369) both failed integrated completion. The push also failed the left survey pairing check. Contracts and [adapter calibration](https://github.com/clonetimer/autodrive/actions/runs/48923605347) passed. Verified both archive digests, all 18 discovery combinations, request and scene hashes, previous-frame steering, live state transitions, stable holds, hazards, dynamics and integrated predicates. No collision or off-road frames in these directional episodes. No verified round trips. The hazard pilot had 10/7/8 applied interventions, 3/3 safety screens and only the reference passed comfort/progress in these runs. Earlier variability remains.
@@ -33,7 +48,7 @@ The limited arm recovered to the origin at 218–225. A **second** attempt at 27
 | dense_progress 58006 | 256–263 | None | All 157 pending decisions blocked. |
 | ramp_merge 58005 | None | Inapplicable | Gap rejection at 100, no completed outbound change. |
 
-The two started returns ended before the 5 s deadline. Neither achieved native origin occupancy. A successful route termination cannot certify a return. On push 58004, first model pedals were 0.704142 and 0.722230, first speeds 0.207019 and 0.212337 m/s. The first intervention was at 105. The failed pair is excluded. The PR pair matched. A separate read-only reset diagnostic is predeclared in the ledger.
+The two started returns ended before the 5 s deadline. Neither achieved native origin occupancy. A successful route termination cannot certify a return. On push 58004, first model pedals were 0.704142 and 0.722230, first speeds 0.207019 and 0.212337 m/s. The first intervention was at 105. The failed pair is excluded. The PR pair matched. The follow-up reset evidence is recorded above.
 
 ## Fixed steering comparison before the approach probe
 
