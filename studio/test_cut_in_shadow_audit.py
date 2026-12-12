@@ -38,13 +38,14 @@ class CutInAuditTests(unittest.TestCase):
         receipt = {
             "schema": "r1_studio_lc3_pre_step_paired_smoke_v2",
             "pairs": [{
-                "request": {"profile": {"seeds": [58001]}},
+                "request": {"scene":"intersection_yield","profile": {"seeds": [58001]}},
                 "baseline": {"adjacent_cut_in_shadow_trace": [], "collisions": 0},
                 "lc3_enabled": {"adjacent_cut_in_shadow_trace": trace, "collisions": 1},
                 "hazard_response": {"adjacent_cut_in_shadow_trace": trace, "collisions": 0},
             }],
         }
         report = audit_pair_receipt(receipt)
+        self.assertEqual(report["scenes"][0]["scene"],"intersection_yield")
         result = report["scenes"][0]["runs"]["lc3_enabled"]
         self.assertEqual(result["warned_actor_count"], 1)
         self.assertEqual(result["first_warning_step_any_actor"], 5)

@@ -7,6 +7,8 @@ based on observed performance. This is an integration smoke, not a benchmark.
 from __future__ import annotations
 import argparse
 import collections
+import hashlib
+import os
 import json
 import subprocess
 import sys
@@ -23,21 +25,42 @@ SCENARIOS = (
 MAX_STEPS = 300
 
 
-def run_one(label, enabled, args, request, hazard_response=False):
+def experiment_provenance(request):
+    encoded=json.dumps(request,sort_keys=True,separators=(",",":"),allow_nan=False).encode()
+    return {"commit":os.environ.get("GITHUB_SHA"),"run_id":os.environ.get("GITHUB_RUN_ID"),
+            "simulator":"MetaDrive 0.4.3","request_sha256":hashlib.sha256(encoded).hexdigest(),
+            "request":request}
+
+
+def run_one(label, enabled, args, request, hazard_response=False, hazard_config=None, steering_blend=0.65, lc3_max_duration_s=8.0, lc3_longitudinal_assist=False, limit_opposition=False):
     folder = args.workspace / label
     folder.mkdir(parents=True, exist_ok=True)
     write(folder / "request.json", request)
     command = [
         sys.executable, str(Path(__file__).with_name("worker.py")),
-        "--kind", "custom-run",
+        "--kind", "custom-run", "--record-reset-order",
         "--engine", str(args.engine.resolve()),
         "--models", str(args.models.resolve()),
         "--output", str(folder.resolve()),
     ]
     if enabled:
-        command.extend(["--lc3-execution", "--steering-sign", "1"])
+        require(type(steering_blend) in (int,float) and 0.0 < steering_blend <= 1.0,
+                "steering blend must be in (0,1]")
+        require(type(lc3_max_duration_s) in (int,float) and 0.0 < lc3_max_duration_s <= 30.0,
+                "LC-3 max duration must be in (0,30] seconds")
+        command.extend(["--lc3-execution", "--steering-sign", "1",
+                        "--steering-blend", str(steering_blend),
+                        "--lc3-max-duration-s", str(lc3_max_duration_s)])
+        if lc3_longitudinal_assist:
+            command.append("--lc3-longitudinal-assist")
+    if limit_opposition:
+        command.append("--lc3-limit-opposition")
     if hazard_response:
         command.append("--hazard-response")
+        if hazard_config is not None:
+            command.extend(["--hazard-pedal-floor",str(hazard_config["pedal_floor"]),
+                            "--hazard-pedal-rate",str(hazard_config["pedal_rate_per_s"]),
+                            "--hazard-release-s",str(hazard_config["release_s"])])
     completed = subprocess.run(command, text=True, capture_output=True)
     (folder / "worker.log").write_text(completed.stdout + "\n" + completed.stderr, encoding="utf-8")
     require(completed.returncode == 0, f"{label} worker failed; inspect {folder / 'worker.log'}")
@@ -46,6 +69,8 @@ def run_one(label, enabled, args, request, hazard_response=False):
     scene = json.loads((folder / SCENE_FILE).read_text(encoding="utf-8"))
     require(marker["status"] == "complete", f"{label} scene archive incomplete")
     require(scene["lc3_execution"]["enabled"] is enabled, f"{label} LC-3 mode mismatch")
+    require(scene["lc3_execution"].get("limit_opposition") is limit_opposition,
+            f"{label} approach steering mode mismatch")
     frames = [f for e in scene["episodes"] for f in e["frames"]]
     require(bool(frames), f"{label} has no scene frames")
     action_counts = collections.Counter()
@@ -103,6 +128,14 @@ def run_one(label, enabled, args, request, hazard_response=False):
         for side in ("left","right"):
             item = observation.get(side) or {}
             candidate_availability[side+":"+str(item.get("availability","missing"))] += 1
+    def measured_errors(receipt):
+        # The last applied outbound action still has an outbound measurement,
+        # even when the following candidate is withheld on timeout.
+        for event in receipt.get("transitions") or []:
+            if event.get("reason")=="maneuver_timeout":
+                return event.get("tracking_errors")
+        return receipt.get("tracking_errors")
+
     applied_trace=[]
     for frame in frames:
         pre=frame.get("lc3_pre_step") or {}
@@ -111,13 +144,25 @@ def run_one(label, enabled, args, request, hazard_response=False):
             applied_trace.append({
                 "step":frame.get("step"),"time":frame.get("time"),
                 "model_action":frame.get("model_action"),"applied_action":frame.get("action"),
+                "steering_blend":provenance.get("steering_blend"),"candidate_steering":provenance.get("candidate_steering"),
+                "signed_candidate_steering":provenance.get("signed_candidate_steering"),
+                "steering_phase":provenance.get("steering_phase"),
+                "opposition_limited":provenance.get("opposition_limited"),
+                "blend_model_steering":provenance.get("blend_model_steering"),
+                "longitudinal_assist_applied":provenance.get("longitudinal_assist_applied",False),
+                "longitudinal_assist_reason":provenance.get("longitudinal_assist_reason"),
+                "original_longitudinal":provenance.get("original_longitudinal"),
+                "pre_hazard_longitudinal":provenance.get("pre_hazard_longitudinal"),
+                "final_longitudinal":frame["action"][1],
+                "longitudinal_source":provenance.get("longitudinal_source"),
+                "hazard_clear":provenance.get("hazard_clear"),
                 "lc3_state":provenance.get("receipt_state"),
                 "origin_lane_id":provenance.get("receipt_origin_lane_id"),
                 "target_lane_id":provenance.get("receipt_target_lane_id"),
                 "ego":frame.get("ego"),"lane_index":frame.get("lane_index"),
                 "lane_offset_m":frame.get("lane_offset_m"),
                 "road_offset_m":frame.get("road_offset_m"),
-                "tracking_errors":(frame.get("lane_change_lc3_candidate") or {}).get("tracking_errors"),
+                "tracking_errors":measured_errors(frame.get("lane_change_lc3_candidate") or {}),
                 "out_of_road":bool(frame.get("out_of_road")),
             })
     collision_actor_ids=set()
@@ -194,11 +239,29 @@ def run_one(label, enabled, args, request, hazard_response=False):
         require(applied == 0, "baseline unexpectedly applied LC-3")
     transitions=[]
     continuations=[]
-    for frame in frames:
+    deferred=collections.Counter()
+    pending_return_steps=0
+    clear_return_steps=[]
+    for index,frame in enumerate(frames):
         receipt=frame.get("lane_change_lc3_candidate") or {}
+        decision=frame.get("lc3_return_decision") or {}
+        if decision.get("pending_return") is True:
+            pending_return_steps+=1
+            if decision.get("action")=="return_to_origin":
+                clear_return_steps.append(frame["step"])
+        if decision.get("action")=="keep" and decision.get("pending_return") is True:
+            deferred.update(decision.get("reason_codes") or ["unknown"])
         continuation=frame.get("lc3_target_continuation") or {}
         if continuation.get("applied"):
-            continuations.append({"step":frame["step"],"time":frame["time"],**continuation})
+            previous=frames[index-1].get("lane_change_observation_v5") if index else None
+            links=[]
+            if previous and previous.get("status")=="measured" and frames[index-1]["step"]+1==frame["step"]:
+                for name in ("current_lane","left","right"):
+                    lane=previous.get(name) or {}
+                    if lane.get("lane_id") is not None:
+                        links.append({key:lane.get(key) for key in ("lane_id","connected_next_lane_ids")})
+            continuations.append({"step":frame["step"],"time":frame["time"],
+                                  "previous_lane_links":links,**continuation})
         for event in receipt.get("transitions") or []:
             transitions.append({
                 "step":frame["step"],"time":frame["time"],
@@ -207,8 +270,10 @@ def run_one(label, enabled, args, request, hazard_response=False):
                 "target_lane_id":event.get("target_lane_id"),
                 "observed_lane_id":(frame.get("lane_change_observation_v5") or {}).get("ego",{}).get("lane_id"),
                 "lane_index":frame.get("lane_index"),
-                "tracking_errors":receipt.get("tracking_errors"),
-                "stable_frames":receipt.get("stable_frames"),
+                "tracking_errors":measured_errors(receipt),
+                "stable_frames":event.get("stable_frames",receipt.get("stable_frames")),
+                "maneuver_elapsed_s":event.get("elapsed_s"),
+                "origin_lane_id":event.get("origin_lane_id"),
             })
     first = frames[0]["ego"]
     return {
@@ -225,11 +290,17 @@ def run_one(label, enabled, args, request, hazard_response=False):
             (f.get("lane_change_lc3_candidate") or {}).get("state","missing") for f in frames)),
         "applied_action_trace":applied_trace,"terminal_trace":terminal_trace,
         "adjacent_cut_in_shadow_trace":cut_in_samples,
+        "return_deferral_reasons":dict(deferred),
+        "pending_return_steps":pending_return_steps,"clear_return_steps":clear_return_steps,
+        "origin_tracking_fallback_steps":[f["step"] for f in frames
+            if f["lc3_pre_step"]["provenance"]["reason"]=="awaiting_origin_tracking"],
         "lc3_transitions":transitions,"lc3_target_continuations":continuations,
         "safety_event_trace":safety_events,"collision_actor_traces":collision_actor_traces,
         "collisions":sum(bool(f.get("collision")) for f in frames),
         "out_of_road":sum(bool(f.get("out_of_road")) for f in frames),
         "scene_sha256":marker["scene_sha256"],"trajectory_sha256":marker["trajectory_sha256"],
+        "reset_order":scene["episodes"][0]["reset_order"],
+        "first_model_action":frames[0]["model_action"],
         "initial_ego":{k:first[k] for k in ("x","y","yaw","speed")},
     }
 
