@@ -4,6 +4,10 @@
 
 [PR #76](https://github.com/clonetimer/autodrive/pull/76) stays Draft on `feat/studio-r1.5-stage-b-dynamics`, based on the isolated PR #75 branch. R1.4 landed via PR #73 at `05aa51bd55e73f3b153e3936a781d1488c2630d1`. Issue #74 tracks R1.5. The [acceptance contract](STAGE_B_ACCEPTANCE.md) and [experiment ledger](STAGE_B_EXPERIMENT_LOG.md) define the gates and retain earlier failures.
 
+## Full reset equality in live pairs
+
+On af19865, [push 49059323033](https://github.com/clonetimer/autodrive/actions/runs/49059323033) matched 3/4 survey pairs and [PR 49059330107](https://github.com/clonetimer/autodrive/actions/runs/49059330107) matched 4/4. Only dense 58004 differed. The offline checker reproduced every pairing decision from the archived inputs, first actions and poses. Both right probes entered at 167 and timed out at 180 with 9 vs 13 preserved brakes and 4.59 vs 2.79 m of settling travel. Both integrated gates failed. Local tests reported 229 executions including calibration and sign checks. Native initialization remains variable.
+
 ## Reset and brake attribution audit
 
 Run `python studio/audit_stage_b_replay.py P2.zip` on a single P2 live archive. The output retains each original 62-value input, first action and pose for deterministic offline comparisons. Reject unequal inputs even when actions and poses coincide. The simulator still assigns actor IDs independently. Never mix arms from different runs.
