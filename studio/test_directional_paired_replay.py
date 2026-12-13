@@ -202,7 +202,7 @@ class DirectionalPairedReplayTests(unittest.TestCase):
         request=custom_request("101","dense_progress",traffic_density=.28,
                                target_speed=10.,max_steps=420,seed_start=58007,episode_count=1)
         source=row("dense_progress",58007,0,38)
-        baseline={"initial_ego":{"speed":.19},"first_model_action":[.0,.6],"lc3_enabled":False,
+        baseline={"reset_order":{"input":[0.]*62,"tie_slots":[]},"initial_ego":{"speed":.19},"first_model_action":[.0,.6],"lc3_enabled":False,
                   "applied_lc3_steps":0,"scene_sha256":"baseline","collisions":0,"out_of_road":0}
         def arm(blend):
             return {**baseline,"lc3_enabled":True,"applied_hazard_response_steps":0,
@@ -253,7 +253,7 @@ class DirectionalPairedReplayTests(unittest.TestCase):
         request=replay.custom_request("101","dense_progress",traffic_density=.28,target_speed=10.,
                                       max_steps=420,seed_start=58007,episode_count=1)
         source=row("dense_progress",58007,0,38)
-        base={"initial_ego":{"speed":.19},"first_model_action":[.0,.6],"lc3_enabled":False,
+        base={"reset_order":{"input":[0.]*62,"tie_slots":[]},"initial_ego":{"speed":.19},"first_model_action":[.0,.6],"lc3_enabled":False,
               "applied_lc3_steps":0,"scene_sha256":"base","collisions":0,"out_of_road":0}
         enabled={**base,"lc3_enabled":True,"applied_hazard_response_steps":0,
                  "scene_sha256":"comparison","applied_action_trace":[
@@ -294,7 +294,7 @@ class DirectionalPairedReplayTests(unittest.TestCase):
         source=row("ramp_merge",58005,14,0)
         request=replay.custom_request("101","ramp_merge",traffic_density=.08,target_speed=9.,
                                       max_steps=420,seed_start=58005,episode_count=1)
-        base={"initial_ego":{"speed":.19},"first_model_action":[.0,.6],"lc3_enabled":False,
+        base={"reset_order":{"input":[0.]*62,"tie_slots":[]},"initial_ego":{"speed":.19},"first_model_action":[.0,.6],"lc3_enabled":False,
               "applied_lc3_steps":0,"scene_sha256":"base","collisions":0,"out_of_road":0}
         enabled={**base,"lc3_enabled":True,"applied_hazard_response_steps":0,
                  "scene_sha256":"candidate","first_model_action":[.0,.5]}
@@ -304,6 +304,31 @@ class DirectionalPairedReplayTests(unittest.TestCase):
         self.assertEqual(r["invalid_reason"],"paired initial state mismatch")
         self.assertNotIn("verified_stable_completions",r)
         self.assertNotIn("clear_return_steps",r)
+
+    def test_equal_actions_cannot_hide_reset_difference(self):
+        source=row("dense_progress",58004,7,0)
+        request=replay.custom_request("101","dense_progress",traffic_density=.28,target_speed=10.,
+                                      max_steps=420,seed_start=58004,episode_count=1)
+        base={"initial_ego":{"speed":.19},"first_model_action":[0.,.6],
+              "reset_order":{"input":[0.]*62,"tie_slots":[]}}
+        peer={**base,"reset_order":{"input":[0.]*61+[.1],"tie_slots":[]}}
+        with patch.object(replay,"run_one",return_value=peer):
+            with self.assertRaisesRegex(ValueError,"initial state mismatch"):
+                replay.run_candidate(None,source,"left",request,base,.45)
+
+    def test_replay_distinguishes_no_entry_from_zero_settling_distance(self):
+        from audit_stage_b_replay import attempts
+        def frame(step,state,lane):
+            return {"step":step,"speed":1.,"ego":{"x":step,"y":0.},
+                    "lane_change_lc3_candidate":{"state":state,"target_lane_id":"target","transitions":[]},
+                    "lane_change_observation_v5":{"ego":{"lane_id":lane}},
+                    "lc3_pre_step":{"provenance":{}}}
+        rows=[frame(1,"change_right","origin"),frame(2,"keep","origin"),
+              frame(3,"change_right","origin"),frame(4,"keep","target")]
+        first,second=attempts(rows)
+        self.assertIsNone(first["settling_distance"])
+        self.assertEqual(second["entry"],4)
+        self.assertEqual(second["settling_distance"],0.)
 
     def test_left_survey_keeps_all_eligible_leads_including_no_attempts(self):
         rows=[row("dense_progress",58005,4,0),row("dense_progress",58006,40,0),

@@ -28,6 +28,10 @@ This is an index of decision-relevant results. Raw JSON/JSONL, traces and CI art
 | 48756890138 | Horizon-extension contract/workflow trigger | See linked Actions before use | Triggered to validate 420-step paired replay request preservation; do not infer result from trigger alone. |
 | 48757045631 | `3a510e7538bfb91692c21c4759eca60ba088ef7c` | **FAIL** | Ubuntu and Windows contracts passed; real setup, scene capture, paired smoke, discovery and replay steps completed; integrated physical lane-change completion gate failed. Inspect artifacts for exact failed predicates. |
 
+## 2026-12-13 reset pairing and brake attribution
+
+Offline review of 48925802796, 48925808532 and 48927788243 reproduced all original pair decisions and separated right brake sources by attempt. Predeclare the same 18-case discovery, 420-step matched arms and five-arm pilot with exact reset input equality added to initial action and pose checks. Retain both tied orders and every failure. No retry, input modification, gain, guard or threshold change. Expect unchanged physical completion failures. Repeated runs cannot satisfy B6.
+
 ## Predeclared reset diagnostic after 48923601461
 
 Hypothesis for the initial pair mismatch on dense_progress/58004 only. The frozen state encoder uses vehicle ID to order equal-distance neighbors. Check whether the reset state differs by the order of tied slots, with unchanged ego/route values and the same multiset of neighbor blocks. Compare the original 62-value input, the six seven-value blocks and actual first model action before any intervention. Preserve the original action/pose pairing requirement and reject every invalid pair. Capture the returned input and snapshot once without another observation call. No input reordering, ID changes, reseeding, retries to obtain a match, controller change or new evaluation data. Keep the full exploration matrix, 420-step pairs, pilot, primary and isolated probes identical. If no differing order is observed, leave the hypothesis open.

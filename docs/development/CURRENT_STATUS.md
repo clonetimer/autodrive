@@ -1,8 +1,14 @@
 # AutoDrive — Current Engineering Status
 
-**2026-12-12 · Stage B integrated control acceptance · NOT PASSED**
+**2026-12-13 · Stage B integrated control acceptance · NOT PASSED**
 
 [PR #76](https://github.com/clonetimer/autodrive/pull/76) stays Draft on `feat/studio-r1.5-stage-b-dynamics`, based on the isolated PR #75 branch. R1.4 landed via PR #73 at `05aa51bd55e73f3b153e3936a781d1488c2630d1`. Issue #74 tracks R1.5. The [acceptance contract](STAGE_B_ACCEPTANCE.md) and [experiment ledger](STAGE_B_EXPERIMENT_LOG.md) define the gates and retain earlier failures.
+
+## Reset and brake attribution audit
+
+Run `python studio/audit_stage_b_replay.py P2.zip` on a single P2 live archive. The output retains each original 62-value input, first action and pose for deterministic offline comparisons. Reject unequal inputs even when actions and poses coincide. The simulator still assigns actor IDs independently. Never mix arms from different runs.
+
+Verified [48925802796](https://github.com/clonetimer/autodrive/actions/runs/48925802796), [48925808532](https://github.com/clonetimer/autodrive/actions/runs/48925808532) and [48927788243](https://github.com/clonetimer/autodrive/actions/runs/48927788243) separately. Dense 58004 matched only in the last archive. All other left pairs matched. The first right attempt (actions 80–180) in all three had eight braking vetoes with closing actors on both the occupied lane and its successor. The fixed 0.55 arm had one successor-only veto at 107. The limited arm had five at 92, 108 and 153–155. In 48925802796 the latter three measured about 61.96 m clearance at 0.0011–0.0184 m/s projected closing speed. The separate retry at 273–279 had one combined veto. Attribution alone cannot predict a different closed loop. Preserve the existing guards.
 
 ## Reset pairing diagnostic
 

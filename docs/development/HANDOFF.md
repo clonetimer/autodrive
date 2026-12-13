@@ -1,6 +1,6 @@
 # AutoDrive — Next-Conversation Handoff
 
-**Last updated:** 2026-12-12<br>
+**Last updated:** 2026-12-13<br>
 **Project:** `clonetimer/autodrive`  
 **Do not reconstruct project history from chat. Read this file and the linked current evidence only.**
 
@@ -14,9 +14,11 @@ Continue Stage B integrated control acceptance on [Draft PR #76](https://github.
 
 ## First actions
 
+The offline audit below reproduced the two mismatches and one exact match across three archives. The harness now rejects different reset inputs even with equivalent first actions. This detects non-repeatability without fixing native UUID order. No changes to simulator, model, deadlines, steering or braking. Run `python studio/audit_stage_b_replay.py P2.zip` on each new archive separately.
+
 1. Read [CURRENT_STATUS](CURRENT_STATUS.md), [STAGE_B_ACCEPTANCE](STAGE_B_ACCEPTANCE.md) and the latest rows of [STAGE_B_EXPERIMENT_LOG](STAGE_B_EXPERIMENT_LOG.md). Use the focused scenes referenced there.
 2. Address reproducible initialization in the isolated harness before using 58004 for comparisons. Preserve the frozen encoder, record first input/action/pose, retain both observed orders as evidence and never retry selectively for a matching pair.
-3. Investigate the link between entry speed and settling distance. Separate exact current-lane braking from projected successor vetoes around 58007 steps 92, 107–108 and 153–155. Inspect distances and closing speeds before proposing any control change. Preserve the braking, gap, TTC and hazard guards. Measure actions per attempt and distinguish truncation, route end and maneuver timeout.
+3. Use the completed brake attribution in CURRENT_STATUS to investigate the link between entry speed and settling distance. Separate exact current-lane braking from projected successor vetoes around 58007 steps 92, 107–108 and 153–155. Inspect distances and closing speeds before proposing any control change. Preserve the braking, gap, TTC and hazard guards. Measure actions per attempt and distinguish truncation, route end and maneuver timeout.
 4. Predeclare any new experiment. Keep 18 discovery cases, identical 420-step paired requests, 10 s / 5 s deadlines, guarded +0.08, five-arm pilot and native stability thresholds. Repeated leads cannot satisfy B6. Update all three development records and keep the PR Draft.
 
 ## Frozen constraints

@@ -196,7 +196,8 @@ def summarize_directional_evidence(side, events, applied, baseline, enabled):
 def compare_reset_inputs(baseline, candidate):
     """Compare recorded state v4 slots. Actor UUID equality is not input equality."""
     a,b=baseline["input"],candidate["input"]
-    require(len(a)==len(b)==62,"reset state shape mismatch")
+    require(len(a)==len(b)==62 and all(type(x) in (int,float) and math.isfinite(x)
+            for state in (a,b) for x in state),"invalid reset state")
     left=[a[i:i+7] for i in range(20,62,7)]
     right=[b[i:i+7] for i in range(20,62,7)]
     return {"identical":a==b,"same_ego_route":a[:20]==b[:20],
@@ -221,7 +222,8 @@ def run_candidate(args,row,side,request,baseline,blend,*,limit_opposition=False,
     enabled=run_one(label,True,args,request,hazard_response=True,steering_blend=blend,
                     lc3_max_duration_s=DIRECTIONAL_MAX_DURATION_S,lc3_longitudinal_assist=True,
                     limit_opposition=limit_opposition)
-    paired=(baseline["initial_ego"]==enabled["initial_ego"]
+    reset=compare_reset_inputs(baseline["reset_order"],enabled["reset_order"])
+    paired=(reset["identical"] and baseline["initial_ego"]==enabled["initial_ego"]
             and baseline["first_model_action"]==enabled["first_model_action"])
     require(paired or survey,"paired initial state mismatch: "+side)
     require(baseline["lc3_enabled"] is False and enabled["lc3_enabled"] is True,
@@ -248,9 +250,7 @@ def run_candidate(args,row,side,request,baseline,blend,*,limit_opposition=False,
         "arm_scene_sha256":{"baseline":baseline["scene_sha256"],"hazard_response":enabled["scene_sha256"]},
         "discovery_eligible_frames":row["summary"][side+"_eligible_frames"],
     }
-    if "reset_order" in baseline and "reset_order" in enabled:
-        # Diagnostic only. A permutation cannot excuse a failed initial pair.
-        identity["reset_comparison"]=compare_reset_inputs(baseline["reset_order"],enabled["reset_order"])
+    identity["reset_comparison"]=reset
     if not paired:
         # Preserve the invalid survey pair and continue covering the other
         # eligible leads. Never count its actions as return opportunities.
