@@ -1,5 +1,15 @@
 # Stage B — Compact Experiment Ledger
 
+## R2.1 · Feasibility shadow verified, no actuation · 2026-12-16
+
+[CI 49839167670](https://github.com/clonetimer/autodrive/actions/runs/49839167670) · [artifact 17022500904](https://github.com/clonetimer/autodrive/actions/runs/49839167670/artifacts/17022500904) · 58d25e89da693cc6dd47de49e439f2d9d4750b0f · sha256:0bf4edb8e00374c1bf8ca82c367131f726750fd2defa5c63db52114ef800463d. 248 local tests, Windows/Ubuntu contracts and paired simulation passed their steps. Integrated physical completion failed, packaging skipped. Verified ZIP, four paired scene digests, native holds, measured dynamics and shadow report replay. No controller changes.
+
+- dense_progress 58007 cubic: selection 79 constant-speed travel 71.83 m, lead space 17.81 m, reference 19.01 m. Dual shortfall 89 vs timeout 179. Both estimates covered retry 272, stable 368 and deliberate return 398. Zero-release arm selection 259 cancelled 262, selection 265 flagged defer (13.81/17.28 vs 18.28 m), timed out 365. Eight materially altered pedal samples vs twelve raw flags.
+- dense_progress 58006 stable 241 despite 4.27 m constant speed vs 18.19 m reference at selection. Lead space 23.63 m. No return clearance.
+- Extended offline audit on all 17 non-baseline directional-paired records (dense_progress 58004/58005/58006/58007 and ramp_merge 58005). Use r2_feasibility.audit with recorded duration, dt and per-frame transitions stamped with frame step. 21 selections: stable 11, timeout 6, cancelled 4. Selection defer 1 timeout, no stable attempts. Remaining five timeouts lead-limited at selection, dual shortfall at step 89 or 90. All six timeouts reuse one scene/seed. No generalization or improvement claim.
+
+Next predeclare independent exploratory scene coverage before intervention. Evaluate lead-limited selection and sustained deficit separately, include successful low-speed starts, count lost opportunities and preserve all guards. Do not turn a post-selection shortfall into automatic abort.
+
 ## R2.1 · Longitudinal feasibility shadow · 2026-12-16
 
 PR #77. Offline causal analysis only. Reserve the eight-frame hold from remaining time. Compare existing cubic reference length against constant-speed travel and lead space at unchanged lead speed with the existing gap reserve. Neither is a physical bound. Suggest deferral only at selection with both deficits, report one-sided disagreement, missing evidence and later shortfalls separately. Never command an abort or change existing guards. Report cancelled selections and count effective pedal changes separately from float32 rounding. No parameter fitting or reserved data. 248 local tests passed. Compare paired CI output with 49829875890 and 49824010807. Repeated seeds do not establish generalization.
