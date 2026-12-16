@@ -18,6 +18,12 @@ def attempts(events):
         if reason == "lc2_candidate_selected":
             rows.append(dict(selected=step, outbound="incomplete", return_status="none"))
             continue
+        if (event.get("from") in ("change_left", "change_right") and event.get("to") == "keep"
+                and reason != "target_lane_stable_completion"):
+            if not rows or rows[-1]["outbound"] != "incomplete":
+                raise ValueError("unexpected cancellation")
+            rows[-1].update(outbound="cancelled", cancelled_step=step, cancel_reason=reason)
+            continue
         if reason not in {"maneuver_timeout", "target_lane_stable_completion",
                           "lc2_return_candidate_selected", "returned_to_origin_lane"}:
             continue

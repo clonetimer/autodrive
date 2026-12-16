@@ -428,9 +428,13 @@ def run_reference_probe(args,selected,controls,executed,model_hashes,*,reentry=F
         if reentry:
             report["support_policy"] = dict(negative_release="zero_with_model_floor",
                                             positive_rate_per_s=REENTRY_RATE_PER_S)
-            from r2_attempts import attempts
+            from r2_feasibility import audit
             for item in (primary, probe):
-                report["directions"][side][item["evaluated_arm"]+"_attempts"] = attempts(item["transitions"])
+                scene = json.loads((args.workspace/item["candidate_label"]/SCENE_FILE).read_text(encoding="utf-8"))
+                shadow = audit(scene["episodes"][0]["frames"], item["transitions"],
+                               DIRECTIONAL_MAX_DURATION_S, request.get("simulation_dt_s", 0.1))
+                report["directions"][side][item["evaluated_arm"]+"_attempts"] = shadow["attempts"]
+                item["feasibility"] = shadow
             write(args.workspace/"r2_reentry.json",report)
         else:
             write(args.workspace/"unified_reference.json",report)

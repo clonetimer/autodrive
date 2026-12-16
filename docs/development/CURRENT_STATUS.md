@@ -1,5 +1,9 @@
 # AutoDrive — Current Engineering Status
 
+## R2.1 · Longitudinal feasibility shadow · 2026-12-16
+
+PR #77. Offline causal analysis only. Reserve the eight-frame hold from remaining time. Compare existing cubic reference length against constant-speed travel and lead space at unchanged lead speed with the existing gap reserve. Neither is a physical bound. Suggest deferral only at selection with both deficits, report one-sided disagreement, missing evidence and later shortfalls separately. Never command an abort or change existing guards. Report cancelled selections and count effective pedal changes separately from float32 rounding. No parameter fitting or reserved data. 248 local tests passed. Compare paired CI output with 49829875890 and 49824010807. Repeated seeds do not establish generalization.
+
 ## R2.1 · Reject zero release as replacement · 2026-12-16
 
 [CI 49829875890](https://github.com/clonetimer/autodrive/actions/runs/49829875890) · [ZIP 17017940755](https://github.com/clonetimer/autodrive/actions/runs/49829875890/artifacts/17017940755) · c7a10f5ecdf8c135e9a51d74b22e2e0e53aa1135 · sha256:0ebcddea1c3835a9f2f9ea4cd67179ceee924680c354fa44af6ea0535c1d1a73. Windows and Ubuntu contracts passed. Paired replay ran, integrated physical completion failed, package skipped. Verified archive and four scene hashes, native eight-frame holds, veto passthrough before hazard, neutral and positive commands, recomputed dynamics.
