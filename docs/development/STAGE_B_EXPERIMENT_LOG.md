@@ -1,5 +1,14 @@
 # Stage B — Compact Experiment Ledger
 
+## R2.1 · REJECT fixed support ramp · 2026-12-16
+
+[Run 49824010807](https://github.com/clonetimer/autodrive/actions/runs/49824010807) · [artifact 17015825936](https://github.com/clonetimer/autodrive/actions/runs/49824010807/artifacts/17015825936) · 752ee093bb5bcd08cb3dbcf0dc51e0ec8a5d881b · SHA256 b4f5d69c5f589683e54082a6e7de64dc271abedb064cadd424291a227d189a1a. Windows/Linux contracts passed. Paired replay ran, integrated physical completion failed, browser skipped. ZIP, four scene digests, measured dynamics, applied re-entry bounds and native eight-frame holds checked.
+
+- dense_progress 58006, 420 steps each. No limiting. Both stable 241, 179 pending without return, progress 0.61527 and RMS jerk 9.724 m/s³.
+- dense_progress 58007, 420 steps each. Cubic timeout 179, recovery 214, retry stable 368, return 398. Ramp limited 12 steps, timeouts 179/368 and recoveries 220/401. No valid return. RMS jerk 12.795 → 8.487 m/s³ but progress 0.74632 → 0.66632 and stopped fraction 8.35% → 21.00%. Last 100 frames through step 368 below 0.5 m/s increased 0 → 30. No collisions or road exits in these four traces.
+
+Keep cubic as experimental comparator. Do not promote fixed ramp. Next isolate the cost of extending negative pedal after clearance. Compare an immediate release to zero followed by bounded positive support only when original guards allow assistance. Keep all vetoes, immediate braking, same pairs, timeouts, progress, comfort and return checks. Left clearance remains unresolved. Earlier experiment plan below is historical.
+
 ## R2.1 · Guarded support re-entry experiment · 2026-12-16
 
 PR #77. Compare unchanged cubic against r2_reentry.json on the same selected directions and frozen baseline. Limit only additional support to previous applied pedal + 1.0/s × dt, never below raw model, before hazard processing. Preserve vetoes and +0.08 ceiling. Compare first attempt, recovery, retry, eight-frame holds, return clearance, route progress, measured RMS jerk, collisions and road exits. Keep exploratory, no promotion on missing pairs or safety regression.
