@@ -32,7 +32,7 @@ def experiment_provenance(request):
             "request":request}
 
 
-def run_one(label, enabled, args, request, hazard_response=False, hazard_config=None, steering_blend=0.65, lc3_max_duration_s=8.0, lc3_longitudinal_assist=False, limit_opposition=False, coast_probe=False, reference_probe=False):
+def run_one(label, enabled, args, request, hazard_response=False, hazard_config=None, steering_blend=0.65, lc3_max_duration_s=8.0, lc3_longitudinal_assist=False, limit_opposition=False, coast_probe=False, reference_probe=False, reentry_probe=False):
     folder = args.workspace / label
     folder.mkdir(parents=True, exist_ok=True)
     write(folder / "request.json", request)
@@ -53,6 +53,8 @@ def run_one(label, enabled, args, request, hazard_response=False, hazard_config=
                         "--lc3-max-duration-s", str(lc3_max_duration_s)])
         if lc3_longitudinal_assist:
             command.append("--lc3-longitudinal-assist")
+    if reentry_probe:
+        command.append("--reentry-probe")
     if reference_probe:
         command.append("--reference-probe")
     if coast_probe:
@@ -75,6 +77,7 @@ def run_one(label, enabled, args, request, hazard_response=False, hazard_config=
     require(scene["lc3_execution"]["enabled"] is enabled, f"{label} LC-3 mode mismatch")
     require(scene["lc3_execution"].get("limit_opposition") is limit_opposition,
             f"{label} approach steering mode mismatch")
+    require(scene["lc3_execution"].get("reentry_probe",False) is reentry_probe,"wrong reentry mode")
     require(scene["lc3_execution"].get("reference_probe",False) is reference_probe,"wrong reference mode")
     require(scene["lc3_execution"].get("coast_probe",False) is coast_probe,"wrong coast mode")
     frames = [f for e in scene["episodes"] for f in e["frames"]]
@@ -158,6 +161,7 @@ def run_one(label, enabled, args, request, hazard_response=False, hazard_config=
                 "blend_model_steering":provenance.get("blend_model_steering"),
                 "longitudinal_assist_applied":provenance.get("longitudinal_assist_applied",False),
                 "longitudinal_assist_reason":provenance.get("longitudinal_assist_reason"),
+                "reentry_limited":provenance.get("reentry_limited",False),
                 "original_longitudinal":provenance.get("original_longitudinal"),
                 "pre_hazard_longitudinal":provenance.get("pre_hazard_longitudinal"),
                 "final_longitudinal":frame["action"][1],

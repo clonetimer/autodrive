@@ -206,7 +206,8 @@ def compare_reset_inputs(baseline, candidate):
             "baseline_tie_slots":baseline["tie_slots"],"candidate_tie_slots":candidate["tie_slots"]}
 
 
-def run_candidate(args,row,side,request,baseline,blend,*,limit_opposition=False,survey=False,reference_probe=False):
+def run_candidate(args,row,side,request,baseline,blend,*,limit_opposition=False,survey=False,reference_probe=False,reentry_probe=False):
+    require(not reentry_probe or reference_probe,"re-entry requires reference")
     require(not reference_probe or (not survey and not limit_opposition and
             blend==DIRECTIONAL_STEERING_BLEND and request["profile"]["steps"]==420),
             "reference requires isolated primary settings")
@@ -220,13 +221,13 @@ def run_candidate(args,row,side,request,baseline,blend,*,limit_opposition=False,
     if limit_opposition:
         prefix="opposition"
     elif reference_probe:
-        prefix="reference"
+        prefix="reentry" if reentry_probe else "reference"
     elif survey:
         prefix="return-survey"
     label=f"{prefix}-{side}-{row['scene']}-{row['seed']}-lc3-hazard"
     enabled=run_one(label,True,args,request,hazard_response=True,steering_blend=blend,
                     lc3_max_duration_s=DIRECTIONAL_MAX_DURATION_S,lc3_longitudinal_assist=True,
-                    limit_opposition=limit_opposition,reference_probe=reference_probe)
+                    limit_opposition=limit_opposition,reference_probe=reference_probe,reentry_probe=reentry_probe)
     reset=compare_reset_inputs(baseline["reset_order"],enabled["reset_order"])
     paired=(reset["identical"] and baseline["initial_ego"]==enabled["initial_ego"]
             and baseline["first_model_action"]==enabled["first_model_action"])
@@ -265,7 +266,8 @@ def run_candidate(args,row,side,request,baseline,blend,*,limit_opposition=False,
     if reference_probe:
         require(all(step.get("steering_owner") in ("cubic_reference","primary_fallback")
                     for step in applied),"missing steering owner")
-        evidence.update(evaluated_arm="unified_reference",
+        evidence.update(evaluated_arm="r2_reentry" if reentry_probe else "unified_reference",
+                        limited_steps=sum(bool(x.get("reentry_limited")) for x in applied),
                         reference_steps=sum(x["steering_owner"]=="cubic_reference" for x in applied),
                         fallback_steps=sum(x["steering_owner"]=="primary_fallback" for x in applied))
     return {**identity,**evidence}
@@ -405,15 +407,15 @@ def run_coast_probe(args,survey):
     return results
 
 
-def run_reference_probe(args,selected,controls,executed,model_hashes):
-    report={"schema":"r1_stage_b_cubic_reference_v1","model_hashes":model_hashes,
+def run_reference_probe(args,selected,controls,executed,model_hashes,*,reentry=False):
+    report={"schema":"r2_reentry_v1" if reentry else "r1_stage_b_cubic_reference_v1","model_hashes":model_hashes,
             "classification":"exploratory only, excluded from integrated acceptance",
             "training":False,"reserved_access":False,"directions":{}}
     for side,row in selected.items():
         request,baseline=controls[side]
         primary=executed[side]
         probe=run_candidate(args,row,side,request,baseline,DIRECTIONAL_STEERING_BLEND,
-                            reference_probe=True)
+                            reference_probe=True,reentry_probe=reentry)
         require(probe["provenance"]==primary["provenance"] and
                 probe["arm_scene_sha256"]["baseline"]==primary["arm_scene_sha256"]["baseline"],
                 "unmatched reference comparison")
@@ -423,7 +425,13 @@ def run_reference_probe(args,selected,controls,executed,model_hashes):
                                                 ("collisions_lc3","out_of_road_lc3")),
             "dynamics":{name:arm_dynamics(args.workspace,item["candidate_label"],request)
                         for name,item in (("primary",primary),("probe",probe))}}
-        write(args.workspace/"unified_reference.json",report)
+        if reentry:
+            from r2_attempts import attempts
+            for item in (primary, probe):
+                report["directions"][side][item["evaluated_arm"]+"_attempts"] = attempts(item["transitions"])
+            write(args.workspace/"r2_reentry.json",report)
+        else:
+            write(args.workspace/"unified_reference.json",report)
     return report
 
 
@@ -481,7 +489,13 @@ def main():
     opposition=run_opposition_probe(args,selected,controls,probe)
     survey=run_left_survey(args,discovery,executed,model_hashes)
     reference=run_reference_probe(args,selected,controls,executed,model_hashes)
+    cubic = {side: pair["probe"] for side, pair in reference["directions"].items()}
+    reentry = run_reference_probe(args,selected,controls,cubic,model_hashes,reentry=True)
     coast=run_coast_probe(args,survey)
+    if set(reentry["directions"]) != {"left","right"} or any(
+            d["safety_regression_vs_primary"] or d["probe"]["safety_regression_vs_baseline"]
+            for d in reentry["directions"].values()):
+        raise SystemExit("re-entry comparison incomplete or safety regression")
     if set(reference["directions"])!={"left","right"} or any(
             d["safety_regression_vs_primary"] or d["probe"]["safety_regression_vs_baseline"]
             for d in reference["directions"].values()):

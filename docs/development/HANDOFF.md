@@ -1,5 +1,11 @@
 # AutoDrive — Next-Conversation Handoff
 
+## R2.1 · Guarded support re-entry experiment · 2026-12-16
+
+PR #77. Compare unchanged cubic against r2_reentry.json on the same selected directions and frozen baseline. Limit only additional support to previous applied pedal + 1.0/s × dt, never below raw model, before hazard processing. Preserve vetoes and +0.08 ceiling. Compare first attempt, recovery, retry, eight-frame holds, return clearance, route progress, measured RMS jerk, collisions and road exits. Keep exploratory, no promotion on missing pairs or safety regression.
+
+240 local tests passed. One-step checks on both archived ec9f13b runs 49798675163 and 49798687656 (artifact links in ledger) changed dense 58007 steps 93/108/150/282 only, preserved 106 braking, no changes on dense 58006. No closed-loop inference. Next inspect PR CI and both scene hashes before interpreting dynamics.
+
 ## 2026-12-16 · R2 development start
 
 R1.5 development frozen at b69813d6d3a20596734d0a73fc9a618adafeb514 as an unsuccessful experimental baseline. Stage B failed, C/D remain unaccepted. No stable release or merge. The earlier sequencing below is historical. R2 offline development proceeds separately with all acceptance constraints intact.
