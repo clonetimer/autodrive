@@ -1,5 +1,13 @@
 # Stage B — Compact Experiment Ledger
 
+## 2026-12-16 · R2 development start
+
+R1.5 development frozen at b69813d6d3a20596734d0a73fc9a618adafeb514 as an unsuccessful experimental baseline. Stage B failed, C/D remain unaccepted. No stable release or merge. The earlier sequencing below is historical. R2 offline development proceeds separately with all acceptance constraints intact.
+
+After audit_stage_b_replay.py, run `python studio/r2_attempts.py P2.zip` separately on runs 49798675163 and 49798687656 (ec9f13b, artifact links in STAGE_B_EXPERIMENT_LOG.md). Both report dense 58006 probe stable at 241 without return clearance and dense 58007 probe timeout 179, recovery 214, retry stable 368 and deliberate return 398. Four unit tests passed. These are archived replays, not new driving trials.
+
+Next R2 experiment — compare guarded support re-entry against unchanged cubic tracking on both directions. Preserve immediate braking, frozen seeds, deadlines and safety gates. Report every attempt, progress, jerk, native holds and return clearance. Do not promote a retry to first-attempt success.
+
 This is an index of decision-relevant results. Raw JSON/JSONL, traces and CI artifacts remain in GitHub Actions artifacts and must not be copied wholesale into chat.
 
 | Workflow run | Commit / context | Result | Decision-relevant evidence |

@@ -1,5 +1,13 @@
 # AutoDrive — Next-Conversation Handoff
 
+## 2026-12-16 · R2 development start
+
+R1.5 development frozen at b69813d6d3a20596734d0a73fc9a618adafeb514 as an unsuccessful experimental baseline. Stage B failed, C/D remain unaccepted. No stable release or merge. The earlier sequencing below is historical. R2 offline development proceeds separately with all acceptance constraints intact.
+
+After audit_stage_b_replay.py, run `python studio/r2_attempts.py P2.zip` separately on runs 49798675163 and 49798687656 (ec9f13b, artifact links in STAGE_B_EXPERIMENT_LOG.md). Both report dense 58006 probe stable at 241 without return clearance and dense 58007 probe timeout 179, recovery 214, retry stable 368 and deliberate return 398. Four unit tests passed. These are archived replays, not new driving trials.
+
+Next R2 experiment — compare guarded support re-entry against unchanged cubic tracking on both directions. Preserve immediate braking, frozen seeds, deadlines and safety gates. Report every attempt, progress, jerk, native holds and return clearance. Do not promote a retry to first-attempt success.
+
 **Last updated:** 2026-12-16<br>
 **Project:** `clonetimer/autodrive`  
 **Do not reconstruct project history from chat. Read this file and the linked current evidence only.**
