@@ -4,6 +4,14 @@
 
 [PR #76](https://github.com/clonetimer/autodrive/pull/76) stays Draft on `feat/studio-r1.5-stage-b-dynamics`, based on the isolated PR #75 branch. R1.4 landed via PR #73 at `05aa51bd55e73f3b153e3936a781d1488c2630d1`. Issue #74 tracks R1.5. The [acceptance contract](STAGE_B_ACCEPTANCE.md) and [experiment ledger](STAGE_B_EXPERIMENT_LOG.md) define the gates and retain earlier failures.
 
+## R1.5 B · NOT PASSED · 2026-12-16
+
+[Draft PR #76](https://github.com/clonetimer/autodrive/pull/76), branch `feat/studio-r1.5-stage-b-dynamics`. See [ledger](STAGE_B_EXPERIMENT_LOG.md) for all four SHA-256 checked archives. On [c513656](https://github.com/clonetimer/autodrive/commit/c5136562f05c39944407e11b252bef8ba65d2cab), 228 local tests and Windows/Linux P2 contracts passed. [Push](https://github.com/clonetimer/autodrive/actions/runs/49786125867) and [PR](https://github.com/clonetimer/autodrive/actions/runs/49786137063) failed integrated physical completion. No packaging.
+
+- Dense 58005 coast on 7212dcc7 started at 266 with the same rear actor at zero net clearance on the previous origin segment. It aborted at 269. The new veto covered 266–268 in both archives, then exact lane rear screening took over. The coast arm reached route success at 326 without returning. Keep the verified immediate predecessor check.
+- Every archive matched all four survey and coast pairs. No stable return or collision/off-road regression vs primary in the coast comparison. Reject promotion. Primary dense 58004 and 58005 still started at 398 and 371 with 22 and 13 subsequent frames. Dense 58006 never cleared and ramp 58005 lost outbound gap at 100. Coast reduced dense 58004 route progress from 0.784 to about 0.762. Dense 58006 jerk direction differed between runs.
+- Dense 58007 primary applied steering opposed the signed candidate on 84/100 first-attempt actions, continuously at 100–179, in both archives. At 130–166 mean model +0.243, candidate −0.223, applied +0.033. Timeout 179. Do not treat opposition alone as causal or promote either 0.55 probe.
+
 ## Predeclared origin predecessor veto · 2026-12-16
 
 On 7212dcc7 push 49782461854, dense 58005 coast entered return at 266 then failed the gap at 269. The same actor had zero rear clearance at 265 and 269, assigned to the verified previous origin segment during 266–268. Replay both P2 triggers. Keep the coast comparison separate and all settings unchanged. Retain the immediately preceding origin across verified lane pair transitions. Block initiation and throttle trimming for missing measurements, overlap, rear gap below 15 m or rear TTC below 4 s on that predecessor. Check transition and applied actions at the segment boundary, actual later returns, progress, jerk and safety in every pair. No promotion or extrapolation to B6.
