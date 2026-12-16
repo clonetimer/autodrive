@@ -1,5 +1,13 @@
 # AutoDrive — Current Engineering Status
 
+## R2.1 phase 2 · Reject lead-only timing veto · 2026-12-16
+
+[CI 49868251956](https://github.com/clonetimer/autodrive/actions/runs/49868251956) · [ZIP 17034692985](https://github.com/clonetimer/autodrive/actions/runs/49868251956/artifacts/17034692985) · 64d90e82c3e8f727fa8c8df27d0d5f11fb5112ea · sha256:ef2a38214eb9cd0b2da9362771af15020f15bae4d6af56b163e8e1cfa32c7f95. 254 local tests, Windows/Ubuntu contracts and paired step passed. Integrated completion failed. Verified ZIP and 12 scene hashes, reset vectors, initial poses/actions, transition summaries, native eight-frame holds and measured dynamics. Six pairs, no recorded collisions or road exits. Stable outbound completions 4 → 3, deliberate returns 2 → 1, timeouts 1 → 1. No promotion.
+
+- dense_progress 58007: veto 79–97 and 299–338 (59 frames, two episodes). Same-target reselections 98 and 339 with lead-space margins +0.763 and +0.329 m, target gap failed 117 and 340. Sustained deficit at 114. Selection 158 had +16.805 m but timed out 258, recovery 295. Lost cubic stable 368 and deliberate return 398. Progress 0.7463 → 0.7964, RMS jerk 12.795 → 9.373 m/s³, stopped fraction 8.35% → 25.06%.
+- Five unchanged pairs. Dense 58006 stable 241, no return. Dense 58121 cancelled 248. Dense 58122 no attempt, both terminated 330 of 420 requested. Ramp 58123 stable 113 and 411, return 152, second return pending. Intersection 58124 no attempt. None of the four additional seeds exercised the veto.
+- Next audit target-lane front/rear gap trends and TTC through the maneuver, identify additional exploratory trigger cases independently of outcome. Retain low-speed successes, losses and no-attempt rows. Do not tune a margin from 58007 or change safety screens.
+
 ## R2.1 timing phase 2 · predeclared comparison · 2026-12-16
 
 PR #77. Compare isolated cubic with a fresh LC-2 selection veto for lead_limited or dual deficit. Recheck every new proposal, never cancel ongoing control or alter return handling. Log 0.5 s consecutive dual deficits during approach only. Preserve all gates. Six paired 420-step requests, lineage 101. Dense 58006 and 58007 for regression, dense 58121 and 58122, ramp 58123 and intersection 58124 for exploratory expansion at existing discovery densities/speeds. Keep all negatives. Verify reset, first action, initial pose, completions, cancellations, timeout, same-target reselection, loss of opportunity, safety, progress and jerk. No promotion for abstention or unmatched pairs.
