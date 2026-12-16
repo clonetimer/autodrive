@@ -203,25 +203,45 @@ def diagnose_lane_topology(ego, traffic):
     def describe(lane,idx):
         connected=[]
         if next_ref is None:
-            connection_known=True
+            route_connectivity_known=True
+            lane_successor_connectivity_known=False
             connected_to_next=None
         else:
-            connection_known=road_network is not None and hasattr(road_network,"has_connection")
-            if connection_known:
-                for nxt in next_lanes:
+            route_connectivity_known=road_network is not None and hasattr(road_network,"has_connection")
+            lane_successor_connectivity_known=callable(getattr(lane,"is_previous_lane_of",None))
+            route_connected=False
+            for nxt in next_lanes:
+                # MetaDrive's is_previous_lane_of compares lane-end to lane-start
+                # geometry and therefore identifies a lane-level successor.
+                # road_network.has_connection is only road-level connectivity;
+                # using it to populate lane IDs creates an all-to-all false map.
+                if lane_successor_connectivity_known:
                     try:
-                        linked=bool(lane.is_previous_lane_of(nxt) or road_network.has_connection(lane.index,nxt.index))
+                        if lane.is_previous_lane_of(nxt):
+                            connected.append(_lane_id(nxt))
                     except (AttributeError,TypeError,ValueError):
-                        linked=False
-                    if linked:connected.append(_lane_id(nxt))
+                        lane_successor_connectivity_known=False
+                        connected=[]
+                if route_connectivity_known:
+                    try:
+                        route_connected=route_connected or bool(
+                            road_network.has_connection(lane.index,nxt.index))
+                    except (AttributeError,TypeError,ValueError):
+                        route_connectivity_known=False
+            if route_connectivity_known:
+                connected_to_next=route_connected
+            elif lane_successor_connectivity_known:
                 connected_to_next=bool(connected)
             else:
                 connected_to_next=None
+        connection_known=route_connectivity_known or lane_successor_connectivity_known
         assigned=[v for v in traffic if _same_lane(getattr(v,"lane",None),lane)]
         lane_id=_lane_id(lane)
         return {"reference_order_index":idx,"lane_id":lane_id,
                 "lane_index":lane_id[-1] if lane_id else None,
-                "connected_next_lane_ids":connected,"connected_to_next_route":connected_to_next,
+                "connected_next_lane_ids":connected if lane_successor_connectivity_known else None,
+                "lane_successor_connectivity_known":lane_successor_connectivity_known,
+                "connected_to_next_route":connected_to_next,
                 "connectivity_known":connection_known,
                 "assigned_vehicle_count":len(assigned),
                 "assigned_vehicle_ids":[str(getattr(v,"id","")) for v in assigned]}
@@ -234,7 +254,8 @@ def diagnose_lane_topology(ego, traffic):
             "left":left,"right":right,"next_ref_lane_ids":[_lane_id(x) for x in next_lanes],
             "route_end":next_ref is None,
             "limitations":["topology describes simulator route lanes, not a legal road-traffic certification",
-                           "connectivity is unknown when MetaDrive road-network API is unavailable"]}
+                           "road-level connectivity does not identify a specific successor lane",
+            "lane-level successor IDs require MetaDrive geometric previous-lane continuity"]}
 
 
 def _lane_local_neighbor_state(ego, traffic, lane):
@@ -326,6 +347,8 @@ def build_lane_change_observation_v5(ego, traffic, target_speed_mps):
             speed_gain=float(target_speed_mps)-current_front["vehicle_speed_along_lane_mps"]
             speed_gain_basis="target_speed_free_flow_assumption"
         return {"availability":"candidate","lane_id":lane.get("lane_id"),
+                "connected_next_lane_ids":(lane.get("connected_next_lane_ids")
+                                           if lane.get("lane_successor_connectivity_known") else None),
                 "route_connectivity_known":lane.get("connectivity_known"),
                 "connected_to_next_route":connected,"route_compatible":route_compatible,
                 "observed_same_lane_actor_count":kinematics.get("observed_same_lane_actor_count",0),
@@ -342,7 +365,11 @@ def build_lane_change_observation_v5(ego, traffic, target_speed_mps):
             "units":{"speed":"m/s","gap":"m","ttc":"s"},
             "ego":{"speed_mps":float(ego.speed),"target_speed_mps":float(target_speed_mps),
                    "lane_id":_lane_id(ego.lane)},
-            "current_lane":{"front_gap_m":current["front"]["net_gap_m"] if current.get("front") else None,
+            "current_lane":{"lane_id":topology["current_lane"].get("lane_id"),
+                            "connected_next_lane_ids":(
+                                topology["current_lane"].get("connected_next_lane_ids")
+                                if topology["current_lane"].get("lane_successor_connectivity_known") else None),
+                            "front_gap_m":current["front"]["net_gap_m"] if current.get("front") else None,
                             "front_ttc_s":current["front"]["ttc_s"] if current.get("front") else None,
                             "front_speed_mps":current["front"]["vehicle_speed_along_lane_mps"] if current.get("front") else None,
                             "observed_same_lane_actor_count":current.get("observed_same_lane_actor_count",0)},

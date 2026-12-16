@@ -18,6 +18,125 @@ def fixtures():
     d={"schema":SCHEMA,"source_commit":SOURCE_COMMIT,"request":req,"backend":"metadrive","training":False,"reserved_access":False,
        "vehicle_source":"post_step_snapshot_active_BaseVehicle","episodes":[{"seed":s,"map":copy.deepcopy(m),"frames":[copy.deepcopy(f)]} for s in req["profile"]["seeds"]]}
     return req,d,ts
+class ResetObservationTest(unittest.TestCase):
+    def test_model_input_and_tied_slots_are_recorded_without_mutation(self):
+        from types import SimpleNamespace
+        def actor(name,x,y):
+            return SimpleNamespace(id=name,x=x,y=y,active=True)
+        ego=actor("agent0",0.,0.)
+        cars=[actor("b",10.,-2.),ego,actor("a",10.,2.),actor("c",5.,0.)]
+        state=[0.]*62
+        state[28]=.1
+        observed=capture_reset_order(SimpleNamespace(ego=ego,vehicles=cars),state)
+        self.assertEqual([v.id for v in cars],["b","agent0","a","c"])
+        self.assertEqual([v["id"] for v in observed["neighbors"]],["c","a","b"])
+        self.assertEqual(observed["tie_slots"],[[2,3]])
+        self.assertEqual(observed["input"],state)
+        state[28]=42.
+        self.assertEqual(observed["input"][28],.1)
+
+    def test_reset_input_has_exact_state_contract(self):
+        from types import SimpleNamespace
+        snap=SimpleNamespace(ego=SimpleNamespace(id="agent0"),vehicles=[])
+        for state in ([],[0.]*61,[0.]*61+[float("nan")],[0.]*63):
+            with self.assertRaisesRegex(ValueError,"reset"):
+                capture_reset_order(snap,state)
+
+
+class ReturnTimingTest(unittest.TestCase):
+    def setUp(self):
+        self.origin=["a","b","2"]
+        self.occupied=["a","b","1"]
+        self.recorder=SceneRecorder(None,Path("."),{"profile":{"speed":10.0}},
+                                    lc3_execution_enabled=True,steering_sign=1)
+        c=self.recorder.lc3
+        c.return_available=True
+        c.last_completed_origin_lane_id=c.origin_lane_id=self.origin
+        c.last_completed_target_lane_id=self.occupied
+
+    def observe(self,gap=11.68,closing=1.92,successor=True,exact_rear=None,previous=None):
+        c=self.recorder.lc3
+        current=c.last_completed_target_lane_id
+        origin=c.last_completed_origin_lane_id
+        if previous is not None:
+            current,origin=self.occupied,self.origin
+        adj={"lane_id":origin,"availability":"candidate","route_compatible":True,
+             "field_validity":{"front":False,"rear":exact_rear is not None},
+             "rear_gap_m":exact_rear,"connected_next_lane_ids":[["b","c","2"]] if successor else None}
+        frame={"ego":{"speed":4.0},
+               "lane_change_observation_v5":{
+                   "schema":"r1_lane_change_observation_v5","status":"measured",
+                   "ego":{"lane_id":current},"route_end":False,
+                   "current_lane":{"lane_id":current,"connected_next_lane_ids":[["b","c","1"]]},
+                   "left":{},"right":adj},
+               "lane_change_decision_lc2":{"action":"change_left"},
+               "lane_change_candidates":{"current":{"status":"measured","lane_id":current,"front":None}},
+               "native_traffic_diagnostic":{"native_traffic_count":1},
+               "dynamic_cut_in_shadow":{"actors":[{"lane_id":["b","c",2],"longitudinal_m":gap+4.5,
+                   "longitudinal_clearance_m":gap,"longitudinal_closing_speed_mps":closing}]},
+               "lane_tracking_errors":{
+                   "current":{"status":"measured","lane_id":current,"lateral_error_m":0.,"heading_error_rad":0.},
+                   "right":{"status":"measured","lane_id":origin,"lateral_error_m":-3.5,"heading_error_rad":0.}}}
+        if previous is not None:
+            frame["dynamic_cut_in_shadow"]["actors"].append(previous)
+            frame["native_traffic_diagnostic"]["native_traffic_count"]+=1
+        self.recorder._observe_maneuver(frame,hazard_clear=True)
+        action,meta=self.recorder.lc3_gate.prepare([.02,-.1])
+        return frame["lc3_return_decision"],frame["lane_change_lc3_candidate"],meta
+
+    def test_delay_preserves_obligation_without_spending_return_window(self):
+        for _ in range(60):
+            decision,receipt,meta=self.observe()
+            self.assertEqual(decision["action"],"keep")
+            self.assertEqual(decision["reason_codes"],["target_successor_gap"])
+            self.assertEqual(receipt["state"],"keep")
+            self.assertTrue(self.recorder.lc3.return_available)
+            self.assertFalse(meta["applied"])
+        decision,receipt,meta=self.observe(gap=15.,closing=6.)
+        self.assertEqual(decision["action"],"return_to_origin")
+        self.assertEqual(receipt["elapsed_s"],0.)
+        self.assertEqual(receipt["target_lane_id"],self.origin)
+        self.assertTrue(meta["applied"])
+        self.assertFalse(self.recorder.lc3.return_available)
+
+    def test_missing_link_short_ttc_and_exact_rear_gap_each_block_return(self):
+        for opts,reason in (({"successor":False},"successor_identity_unavailable"),
+                            ({"gap":20.,"closing":10.},"target_successor_ttc"),
+                            ({"gap":20.,"exact_rear":14.9},"rear_gap_below_return_screen")):
+            decision,receipt,meta=self.observe(**opts)
+            self.assertIn(reason,decision["reason_codes"])
+            self.assertFalse(meta["applied"])
+            self.assertTrue(self.recorder.lc3.return_available)
+
+
+    def test_previous_segment_actor_blocks_until_measured_clear(self):
+        # Simulate a verified pending pair continuation with the rear car
+        # still assigned to the previous segment.
+        c=self.recorder.lc3
+        predecessor=["prev","a","2"]
+        c.origin_lane_id=c.last_completed_origin_lane_id=predecessor
+        c.last_completed_target_lane_id=["prev","a","1"]
+        c._lane_a_successor_ids=[self.origin]
+        c._lane_b_successor_ids=[self.occupied]
+        # observe() normally takes current lane IDs from c, so present the
+        # new section as the measured pair for this observation.
+        self.assertTrue(c.return_available)
+        actor=dict(vehicle_id="behind",lane_id=["prev","a",2],longitudinal_m=-2.,
+                   longitudinal_clearance_m=0.,longitudinal_closing_speed_mps=.3)
+        for gap,rate,reason in [(0.,.3,"origin_predecessor_gap"),
+                                 (16.,-5.,"origin_predecessor_ttc"),
+                                 (16.,None,"origin_predecessor_unavailable")]:
+            actor.update(longitudinal_clearance_m=gap,longitudinal_m=-gap-2.,
+                         longitudinal_closing_speed_mps=rate)
+            d,r,m=self.observe(gap=40.,previous=actor)
+            self.assertEqual(d["reason_codes"],[reason])
+            self.assertTrue(c.return_available)
+            self.assertFalse(m["applied"])
+        actor.update(longitudinal_closing_speed_mps=-4.)
+        d,r,m=self.observe(gap=40.,previous=actor)
+        self.assertEqual(r["state"],"return")
+        self.assertEqual(r["elapsed_s"],0.)
+
 class SceneTest(unittest.TestCase):
     def test_alignment(self):
         req,d,ts=fixtures();r=validate_scene(d,req,ts)
@@ -115,4 +234,58 @@ class SceneTest(unittest.TestCase):
             self.assertEqual(load_scene(f,req)[1]["frames"],3)
             (f/SCENE_FILE).write_text("{}")
             with self.assertRaises(Blocked):load_scene(f,req)
+
+class PairedResetTest(unittest.TestCase):
+    def test_opposite_uuid_orders_same_input_only_for_exact_ties(self):
+        prefix = list(range(20))
+        def fixture(a,b,tied):
+            raw = prefix + [0]*14 + [a]*7 + [b]*7 + [0]*14
+            record = dict(input=raw, tie_slots=[[3,4]] if tied else [])
+            canonical_reset(record, raw)
+            self.assertEqual(record["native_input"], raw)
+            self.assertEqual(record["input"][:34], raw[:34])
+            return record
+        left, right = fixture(2,1,True), fixture(1,2,True)
+        self.assertEqual(left["input"], right["input"])
+        self.assertEqual(left["source_slots"], [1,2,4,3,5,6])
+        self.assertNotEqual(fixture(2,1,False)["input"], right["input"])
+
+    def test_sixth_slot_includes_all_boundary_peers(self):
+        raw = [0]*55 + [3]*7
+        record = dict(input=raw,tie_slots=[[6,7,8]])
+        for bad in (raw, [1]+raw[1:]+[0]*14, raw+[float("nan")]*14):
+            with self.assertRaises(ValueError):
+                canonical_reset(record,bad)
+        canonical_reset(record,raw+[2]*7+[1]*7)
+        self.assertEqual(record["input"],[0]*55+[1]*7)
+        self.assertEqual(record["source_slots"][-1],8)
+class ReturnCoastTest(unittest.TestCase):
+    def setUp(self):
+        self.frame=dict(lc3_return_decision=dict(action="keep",pending_return=True,side="right",
+            reason_codes=["front_gap_below_return_screen"],target_lane_id="a"),
+            lane_change_lc3_candidate=dict(state="keep",current_lane_id="b"),
+            lane_change_candidates=dict(current=dict(status="measured",lane_id="b",rear=None),
+                right=dict(status="measured",lane_id="a",rear=None,front=dict(net_gap_m=8.))))
+
+    def test_only_trim_positive_throttle(self):
+        self.assertAlmostEqual(return_coast(self.frame,.5,True),.42)
+        self.assertEqual(return_coast(self.frame,.03,True),0.)
+        for pedal in (0.,-.3,-1.):
+            self.assertEqual(return_coast(self.frame,pedal,True),pedal)
+        self.assertEqual(return_coast(self.frame,.5,False),.5)
+        self.frame["lc3_return_decision"]["action"]="return_to_origin"
+        self.assertEqual(return_coast(self.frame,.5,True),.5)
+
+    def test_reject_unmeasured_or_unsafe_rear_and_wrong_lane(self):
+        for key in ("right","current"):
+            lane=self.frame["lane_change_candidates"][key]
+            for rear in (dict(net_gap_m=14.,closing_speed_mps=0.),dict(net_gap_m=20.,closing_speed_mps=6.,ttc_s=3.33),{}):
+                lane["rear"]=rear
+                self.assertEqual(return_coast(self.frame,.5,True),.5)
+            del lane["rear"]
+            self.assertEqual(return_coast(self.frame,.5,True),.5)
+            lane["rear"]=None
+        self.frame["lane_change_candidates"]["right"]["lane_id"]="c"
+        self.assertEqual(return_coast(self.frame,.5,True),.5)
+
 if __name__=="__main__":unittest.main()

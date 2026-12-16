@@ -10,9 +10,9 @@ from pathlib import Path
 from contract import require,read,write,sha,verify_any_report,SOURCE_COMMIT,SOURCE_TREE
 from live import LIVE_FILE,LIVE_SCHEMA,MAX_TRAIL,live_map_filename
 from lane_change_diagnostics import diagnose_neighbors,diagnose_lane_topology,diagnose_lane_change_candidates,build_lane_change_observation_v5,lane_tracking_error,diagnose_collision_geometry,DynamicCutInMonitor
-from lane_change_policy import decide_lane_change
-from lane_change_controller import LC3Maneuver,adapt_v5_for_lc3,select_lc3_tracking_reference
-from lane_change_action_adapter import LC3PreStepGate
+from lane_change_policy import DEFAULT_SCREENING,decide_lane_change,decide_return_to_origin
+from lane_change_controller import LC3Maneuver,LC3Config,adapt_v5_for_lc3,select_lc3_tracking_reference
+from lane_change_action_adapter import LC3PreStepGate, assist_front_screen, _lane_key
 from lane_change_hazard_response import HazardConfig,HazardResponse,online_hazard_inputs
 
 SCENE_FILE="scene_record.json"
@@ -85,6 +85,42 @@ def check_map(m):
     require(isinstance(omitted,dict) and all(isinstance(k,str) and type(v) is int and v>0 for k,v in omitted.items())
             and m["raw_feature_count"]==len(ids)+sum(omitted.values()),"map feature accounting mismatch")
     return {"lane_features":lanes,"road_line_features":lines,"recorded_features":len(ids),"omitted_types":omitted}
+
+def capture_reset_order(snapshot, model_input):
+    """Copy the returned state before step one. Never re-observe or reorder it."""
+    state=list(model_input)
+    require(len(state)==62 and all(number(v) for v in state),"invalid 62-value reset state")
+    ego=snapshot.ego
+    # Mirror frozen build_state's distance then ID key on a separate list.
+    nearby=sorted((((v.x-ego.x)**2+(v.y-ego.y)**2,v.id,v)
+                   for v in snapshot.vehicles if v.active and v.id!=ego.id),
+                  key=lambda item:item[:2])
+    neighbors=[]
+    groups={}
+    for slot,(dist,key,v) in enumerate(nearby,1):
+        if slot>6 and dist!=nearby[5][0]:
+            break
+        groups.setdefault(dist,[]).append(slot)
+        neighbors.append({"id":str(key),"distance_squared":float(dist),"x":float(v.x),"y":float(v.y)})
+    return {"input":state,"neighbors":neighbors,
+            "tie_slots":[slots for slots in groups.values() if len(slots)>1]}
+
+
+def canonical_reset(record, expanded):
+    """Stage B only. Preserve native UUID order and permute exact distance ties."""
+    groups = record["tie_slots"]
+    n = max([6] + [group[-1] for group in groups])
+    require(len(expanded)==20+7*n and expanded[:62]==record["input"]
+            and all(number(x) for x in expanded), "inconsistent expanded reset")
+    blocks = [expanded[i:i+7] for i in range(20,len(expanded),7)]
+    slots = list(range(1,n+1))
+    for group in groups:
+        slots[group[0]-1:group[-1]] = sorted(group,key=lambda i:blocks[i-1])
+    record.update(native_input=record["input"], source_slots=slots[:6],
+                  ordering="exact_distance_then_state_v4_block",
+                  boundary_extra=expanded[62:],
+                  input=expanded[:20]+[x for i in slots[:6] for x in blocks[i-1]])
+
 
 def capture_frame(world,info,action,terminated,truncated,target_speed_mps):
     snapshot=world._last_snapshots["agent0"]
@@ -477,17 +513,88 @@ def load_scene(folder,req):
     require(marker["summary"]==summary,"scene summary mismatch")
     return d,summary
 
+def predecessor_veto(frame, predecessor):
+    """Conservative veto only. Rear approach has negative signed shadow rate."""
+    if predecessor is None:
+        return None
+    key=_lane_key(predecessor)
+    actors=(frame.get("dynamic_cut_in_shadow") or {}).get("actors")
+    count=(frame.get("native_traffic_diagnostic") or {}).get("native_traffic_count")
+    if not key or not isinstance(actors,list) or type(count) is not int or len(actors)!=count:
+        return "origin_predecessor_unavailable"
+    for actor in actors:
+        lane=_lane_key(actor.get("lane_id")) if isinstance(actor,dict) else None
+        if lane is None:
+            return "origin_predecessor_unavailable"
+        if lane!=key:
+            continue
+        distance,gap,rate=(actor.get(k) for k in (
+            "longitudinal_m","longitudinal_clearance_m","longitudinal_closing_speed_mps"))
+        if not all(number(v) for v in (distance,gap,rate)) or distance>=0:
+            return "origin_predecessor_unavailable"
+        if gap<DEFAULT_SCREENING["min_rear_gap_m"]:
+            return "origin_predecessor_gap"
+        if rate<0 and gap/(-rate)<DEFAULT_SCREENING["min_rear_ttc_s"]:
+            return "origin_predecessor_ttc"
+    return None
+
+
+def return_coast(frame, pedal, hazard_clear):
+    """Isolated waiting-phase experiment. Never issue a brake or authorize a return."""
+    d=frame.get("lc3_return_decision") or {}
+    receipt=frame.get("lane_change_lc3_candidate") or {}
+    if (hazard_clear is not True or not number(pedal) or not 0 < pedal <= 1
+            or receipt.get("state")!="keep" or d.get("pending_return") is not True
+            or d.get("action")!="keep" or d.get("side") not in ("left","right")
+            or d.get("reason_codes")!=["front_gap_below_return_screen"]):
+        return pedal
+    lanes=frame.get("lane_change_candidates") or {}
+    target=lanes.get(d["side"]) or {}
+    current=lanes.get("current") or {}
+    if (not d.get("target_lane_id") or target.get("lane_id")!=d["target_lane_id"]
+            or not receipt.get("current_lane_id") or current.get("lane_id")!=receipt["current_lane_id"]
+            or current["lane_id"]==target["lane_id"]):
+        return pedal
+    gap=(target.get("front") or {}).get("net_gap_m")
+    if not number(gap) or not 0 < gap < 15:
+        return pedal
+    for lane in (current,target):
+        if lane.get("status")!="measured" or "rear" not in lane:
+            return pedal
+        rear=lane["rear"]
+        if rear is None:
+            continue
+        distance,rate,ttc=(rear.get(k) for k in ("net_gap_m","closing_speed_mps","ttc_s"))
+        if (not number(distance) or distance<15 or not number(rate)
+                or (rate>0 and (ttc is None or distance<4*rate))
+                or (ttc is not None and (not number(ttc) or ttc<4))):
+            return pedal
+    return max(0.,pedal-.08)
+
+
 class SceneRecorder:
     """Delegation wrapper local to one Studio evaluator process."""
-    def __init__(self,world,folder,req,*,lc3_execution_enabled=False,steering_sign=None,hazard_response_enabled=False):
+    def __init__(self,world,folder,req,*,lc3_execution_enabled=False,steering_sign=None,steering_blend=0.65,lc3_max_duration_s=8.0,lc3_longitudinal_assist=False,lc3_limit_opposition=False,record_reset_order=False,canonical_reset_ties=False,coast_probe=False,reference_probe=False,hazard_response_enabled=False,hazard_pedal_floor=-0.1,hazard_pedal_rate_per_s=0.5,hazard_release_s=0.5):
         self.world=world;self.folder=Path(folder);self.req=req;self.episodes=[];self.current=None
-        self.lc3_gate=LC3PreStepGate(enabled=lc3_execution_enabled,steering_sign=steering_sign)
+        self.lc3_gate=LC3PreStepGate(enabled=lc3_execution_enabled,steering_sign=steering_sign,steering_blend=steering_blend,
+                                     longitudinal_assist=lc3_longitudinal_assist,limit_opposition=lc3_limit_opposition,reference_probe=reference_probe)
         self.lc3_execution_enabled=bool(lc3_execution_enabled)
+        self.record_reset_order=record_reset_order
+        self.coast_probe=coast_probe
+        self.canonical_reset_ties=canonical_reset_ties
         self.run_id=self.folder.name
-        self.live_map_file=None;self.live_map_sha256=None;self.lc3=LC3Maneuver()
+        self.live_map_file=None;self.live_map_sha256=None;self.lc3=LC3Maneuver(LC3Config(max_duration_s=float(lc3_max_duration_s)))
         self.cut_in_monitor=DynamicCutInMonitor()
         self.hazard_response_enabled=bool(hazard_response_enabled)
-        self.hazard_response=HazardResponse(HazardConfig(enabled=self.hazard_response_enabled,pedal_floor=-0.1))
+        self.hazard_pedal_floor=float(hazard_pedal_floor)
+        self.hazard_pedal_rate_per_s=float(hazard_pedal_rate_per_s)
+        self.hazard_release_s=float(hazard_release_s)
+        self.hazard_config=HazardConfig(enabled=self.hazard_response_enabled,
+            pedal_floor=self.hazard_pedal_floor,
+            pedal_rate_per_s=self.hazard_pedal_rate_per_s,
+            release_s=self.hazard_release_s)
+        self.hazard_response=HazardResponse(self.hazard_config)
+        self.origin_predecessor=None
         self.previous_hazard_shadow=None
     def __getattr__(self,name):return getattr(self.world,name)
     def publish_live(self,frame,final=False):
@@ -508,22 +615,46 @@ class SceneRecorder:
         write(map_path,episode_map)
         self.live_map_sha256=sha(map_path)
         self.current={"seed":seed,"map":episode_map,"frames":[]};self.episodes.append(self.current)
+        if self.record_reset_order:
+            self.current["reset_order"]=capture_reset_order(
+                self.world._last_snapshots["agent0"],result[0]["agent0"].tolist())
+            if self.canonical_reset_ties:
+                record = self.current["reset_order"]
+                expanded = record["input"]
+                n = len(record["neighbors"])
+                if n > 6:
+                    from src.envs.observation import build_state
+                    expanded = build_state(self.world._last_snapshots["agent0"],
+                                           neighbors=n, schema_version=4).tolist()
+                canonical_reset(record, expanded)
+                state = result[0]["agent0"].copy()
+                state[:] = record["input"]
+                result = ({**result[0], "agent0":state}, result[1])
         self.lc3.reset();self.lc3_gate.reset();self.cut_in_monitor.reset()
-        self.hazard_response=HazardResponse(HazardConfig(enabled=self.hazard_response_enabled,pedal_floor=-0.1))
+        self.hazard_response=HazardResponse(self.hazard_config)
+        self.origin_predecessor=None
         self.previous_hazard_shadow=None
         return result
     def step(self,actions):
         import numpy as np
         model_action=[float(x) for x in actions["agent0"]]
-        final_action,action_provenance=self.lc3_gate.prepare(model_action)
+        pre_conflict,pre_rear_clear=(online_hazard_inputs(self.previous_hazard_shadow)
+            if self.hazard_response_enabled and self.previous_hazard_shadow is not None else (None,None))
+        hazard_clear=(pre_conflict is False and pre_rear_clear is True)
+        final_action,action_provenance=self.lc3_gate.prepare(model_action,hazard_clear=hazard_clear)
+        before_coast=final_action[1]
+        if self.coast_probe and self.current["frames"] and not action_provenance["applied"]:
+            pedal=return_coast(self.current["frames"][-1],before_coast,hazard_clear)
+            final_action=[final_action[0],pedal]
+        coast_delta=before_coast-final_action[1]
         applied_actions=dict(actions)
         hazard_provenance={"enabled":self.hazard_response_enabled,"applied":False,"reason":"disabled","original_longitudinal":float(final_action[1]),"final_longitudinal":float(final_action[1])}
         if self.hazard_response_enabled:
-            conflict,rear_clear=online_hazard_inputs(self.previous_hazard_shadow) if self.previous_hazard_shadow is not None else (None,None)
+            conflict,rear_clear=pre_conflict,pre_rear_clear
             pedal,reason=self.hazard_response.update(float(final_action[1]),conflict=conflict,rear_clear=rear_clear,dt=float(self.req.get("simulation_dt_s",0.1)))
             hazard_provenance.update(reason=reason,conflict=conflict,rear_clear=rear_clear,final_longitudinal=float(pedal),applied=bool(pedal!=float(final_action[1])))
             final_action=[float(final_action[0]),float(pedal)]
-        if action_provenance["applied"] or hazard_provenance["applied"]:
+        if coast_delta or action_provenance["applied"] or hazard_provenance["applied"]:
             applied_array=np.asarray(final_action,dtype=np.float32)
             applied_action=[float(x) for x in applied_array]
             applied_actions["agent0"]=applied_array
@@ -532,8 +663,17 @@ class SceneRecorder:
             applied_action=model_action
             applied_actions["agent0"]=actions["agent0"]
         action_provenance["final_action"]=applied_action
+        if action_provenance["applied"]:
+            action_provenance["pre_hazard_longitudinal"]=action_provenance["final_longitudinal"]
+            action_provenance["final_longitudinal"]=applied_action[1]
+            if hazard_provenance["applied"]:
+                action_provenance["longitudinal_source"]="hazard_response"
         result=self.world.step(applied_actions)
         frame=capture_frame(self.world,result[4]["agent0"],applied_action,result[2]["agent0"],result[3]["agent0"],self.req["profile"]["speed"])
+        if self.coast_probe:
+            frame["return_coast_pre_step"]={"throttle_reduction":coast_delta,
+                "before":before_coast,"after":hazard_provenance["original_longitudinal"],
+                "hazard_clear":hazard_clear}
         frame["model_action"]=model_action
         frame["hazard_response_pre_step"]=hazard_provenance
         frame["lc3_pre_step"]={
@@ -549,43 +689,93 @@ class SceneRecorder:
             frame["ego"],frame["traffic"],native_diag.get("ego_lane_id"),
             actor_lane_ids,float(self.req.get("simulation_dt_s",0.1)))
         self.previous_hazard_shadow=frame["dynamic_cut_in_shadow"]
-        tactical=frame.get("lane_change_observation_v5",{})
-        decision=frame.get("lane_change_decision_lc2",{})
-        tracking_records=frame.get("lane_tracking_errors") or {}
-        current_native_lane=(tactical.get("ego") or {}).get("lane_id")
-        frame["lc3_target_continuation"]={
-            "applied":self.lc3.follow_connected_lane(current_native_lane),
-            "current_native_lane_id":current_native_lane,
-            "active_target_lane_id":self.lc3.target_lane_id,
-        }
-        tracking_key,tracking_decision=select_lc3_tracking_reference(
-            self.lc3.state,self.lc3.target_lane_id,self.lc3.origin_lane_id,
-            (tactical.get("ego") or {}).get("lane_id"),tracking_records,
-            lc2_decision=decision)
-        if tracking_key is None:
-            tracking={}
-            decision=tracking_decision
-        else:
-            tracking=tracking_records.get(tracking_key,{})
-            decision=tracking_decision
-        active_target=(self.lc3.origin_lane_id if self.lc3.state=="return" else
-                       self.lc3.target_lane_id if self.lc3.state in ("change_left","change_right") else None)
-        if tactical.get("status")=="measured":
-            adapted=adapt_v5_for_lc3(tactical,decision,tracking,active_target_lane_id=active_target)
-        else:
-            adapted={"schema":"r1_lane_change_observation_v5","status":"unavailable","reason":"tactical observation unavailable"}
-        frame["lane_change_lc3_candidate"]=self.lc3.update(adapted,dt=float(self.req.get("simulation_dt_s",0.1)))
-        self.lc3_gate.observe(frame["lane_change_lc3_candidate"])
+        self._observe_maneuver(frame,hazard_clear)
         self.current["frames"].append(frame)
         if frame["step"]%3==0 or frame.get("terminated") or frame.get("truncated"):
             self.publish_live(frame,final=bool(frame.get("terminated") or frame.get("truncated")))
         return result
+
+    def _observe_maneuver(self,frame,hazard_clear):
+        """Publish a single-use candidate for the next step from this snapshot."""
+        tactical=frame.get("lane_change_observation_v5",{})
+        decision=frame.get("lane_change_decision_lc2",{})
+        tracking_records=frame.get("lane_tracking_errors") or {}
+        current_native_lane=(tactical.get("ego") or {}).get("lane_id")
+        if self.lc3.state=="keep" and not self.lc3.return_available:
+            self.origin_predecessor=None
+        previous_origin=self.lc3.origin_lane_id
+        frame["lc3_target_continuation"]={
+            "applied":self.lc3.follow_connected_lane_topology(current_native_lane,tactical),
+            "current_native_lane_id":current_native_lane,
+            "active_origin_lane_id":self.lc3.origin_lane_id,
+            "active_target_lane_id":self.lc3.target_lane_id,
+            "last_completed_origin_lane_id":self.lc3.last_completed_origin_lane_id,
+            "last_completed_target_lane_id":self.lc3.last_completed_target_lane_id,
+        }
+        if frame["lc3_target_continuation"]["applied"]:
+            self.origin_predecessor=previous_origin
+        return_decision={"action":"keep","target_lane_id":self.lc3.last_completed_origin_lane_id,
+                         "side":None,"reason_codes":["no_completed_pass_return_pending"],
+                         "execution":"not_executed"}
+        tracking_decision_source=decision
+        if self.lc3.state=="keep" and self.lc3.return_available:
+            return_decision=decide_return_to_origin(
+                tactical,self.lc3.last_completed_origin_lane_id)
+            return_decision["pending_return"]=True
+            if self.origin_predecessor is not None:
+                return_decision["origin_predecessor"]=self.origin_predecessor
+                veto=predecessor_veto(frame,self.origin_predecessor)
+                if veto:
+                    reasons=[] if return_decision["action"]=="return_to_origin" else return_decision["reason_codes"]
+                    return_decision.update(action="keep",reason_codes=[*reasons,veto])
+            if return_decision["action"]=="return_to_origin":
+                screen=assist_front_screen(frame,self.lc3.last_completed_origin_lane_id)
+                return_decision["front_screen"]=screen
+                if not screen["clear"]:
+                    # Keep the original lane pair and defer starting the timer.
+                    return_decision.update(action="keep",reason_codes=[screen["reason"]])
+            # A pending return obligation blocks unrelated new lane changes.
+            tracking_decision_source=(return_decision if return_decision.get("action")=="return_to_origin"
+                                      else {"schema":"r1_lane_change_decision_lc2_v1",
+                                            "action":"keep","execution":"not_executed",
+                                            "reason_codes":return_decision.get("reason_codes",[])})
+        frame["lc3_return_decision"]=return_decision
+        tracking_key,tracking_decision=select_lc3_tracking_reference(
+            self.lc3.state,self.lc3.target_lane_id,self.lc3.origin_lane_id,
+            (tactical.get("ego") or {}).get("lane_id"),tracking_records,
+            lc2_decision=tracking_decision_source)
+        tracking=tracking_records.get(tracking_key,{}) if tracking_key is not None else {}
+        active_target=(self.lc3.origin_lane_id if self.lc3.state=="return" else
+                       self.lc3.target_lane_id if self.lc3.state in ("change_left","change_right") else None)
+        if tactical.get("status")=="measured":
+            adapted=adapt_v5_for_lc3(tactical,tracking_decision,tracking,active_target_lane_id=active_target)
+        else:
+            adapted={"schema":"r1_lane_change_observation_v5","status":"unavailable","reason":"tactical observation unavailable"}
+        adapted["lc2_return_reference"]=return_decision
+        lc3_receipt=self.lc3.update(adapted,dt=float(self.req.get("simulation_dt_s",0.1)))
+        measured_target=adapted.get("target_lane") or {}
+        if measured_target.get("lane_id")!=lc3_receipt["target_lane_id"]:
+            measured_target={}
+        lc3_receipt.update(
+            current_lane_id=(adapted.get("current_lane") or {}).get("lane_id"),
+            target_gap_acceptable=measured_target.get("gap_acceptable") is True,
+            target_gap_measurements_complete=measured_target.get("gap_measurements_complete") is True,
+            ego_speed_mps=float(frame["ego"]["speed"]),
+            target_speed_mps=float(self.req["profile"]["speed"]),
+            hazard_clear=hazard_clear,
+        )
+        if self.lc3_gate.longitudinal_assist and lc3_receipt["steering_candidate"] is not None:
+            lc3_receipt["assist_front_screen"]=assist_front_screen(frame,lc3_receipt["target_lane_id"])
+        frame["lane_change_lc3_candidate"]=lc3_receipt
+        self.lc3_gate.observe(lc3_receipt)
+
     def close(self):
         try:
             if (self.folder/"evaluation.complete.json").is_file():
                 verify_any_report(self.folder,self.req)
                 d={"schema":SCHEMA,"source_commit":SOURCE_COMMIT,"request":self.req,"backend":"metadrive",
-                   "training":False,"reserved_access":False,"vehicle_source":"post_step_snapshot_active_BaseVehicle","lc3_execution":{"enabled":self.lc3_execution_enabled,"steering_sign":self.lc3_gate.steering_sign,"timing":"previous_post_step_observation_applied_before_next_world_step"},"hazard_response":{"enabled":self.hazard_response_enabled,"source":"previous_post_step_dynamic_cut_in_shadow","pedal_floor":-0.1},"episodes":self.episodes}
+                   "training":False,"reserved_access":False,"vehicle_source":"post_step_snapshot_active_BaseVehicle","lc3_execution":{"enabled":self.lc3_execution_enabled,"steering_sign":self.lc3_gate.steering_sign,"steering_blend":self.lc3_gate.steering_blend,"max_duration_s":self.lc3.config.max_duration_s,"longitudinal_assist":self.lc3_gate.longitudinal_assist,
+                   "reference_probe":self.lc3_gate.reference_probe,"coast_probe":self.coast_probe,"limit_opposition":self.lc3_gate.limit_opposition,"timing":"previous_post_step_observation_applied_before_next_world_step"},"hazard_response":{"enabled":self.hazard_response_enabled,"source":"previous_post_step_dynamic_cut_in_shadow","pedal_floor":self.hazard_pedal_floor,"pedal_rate_per_s":self.hazard_pedal_rate_per_s,"release_s":self.hazard_release_s},"episodes":self.episodes}
                 summary=validate_scene(d,self.req,read(self.folder/"trajectories.json"))
                 blob=json.dumps(d,ensure_ascii=False,separators=(",",":"),allow_nan=False).encode("utf-8")
                 require(len(blob)<=MAX_BYTES,"scene archive too large")

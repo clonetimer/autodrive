@@ -11,7 +11,7 @@ from metadrive import MetaDriveEnv
 from metadrive.component.pgblock.first_block import FirstPGBlock
 
 SEED = 59104
-PEDALS = (0.4, 0.0, -0.1, -0.25, -0.5)
+PEDALS = (0.4, 0.2, 0.12, 0.08, 0.0, -0.1, -0.25, -0.5)
 
 def probe(pedal, response_enabled=None):
     env = MetaDriveEnv(dict(use_render=False, map="SSSSSSSS", traffic_density=0.0,
@@ -61,7 +61,10 @@ def main():
     assert all(len(x["samples"]) == 20 and x["initial_speed_mps"] > 1 for x in probes)
     assert all(not r["collision"] and not r["offroad"] for x in probes for r in x["samples"])
     assert max(x["initial_speed_mps"] for x in probes)-min(x["initial_speed_mps"] for x in probes) < 0.1
-    assert probes[3]["samples"][-1]["speed_mps"] < probes[1]["samples"][-1]["speed_mps"]
+    by_pedal={round(x["pedal"],2):x for x in probes}
+    assert by_pedal[-0.25]["samples"][-1]["speed_mps"] < by_pedal[0.0]["samples"][-1]["speed_mps"]
+    assert by_pedal[0.12]["samples"][-1]["speed_mps"] > by_pedal[0.0]["samples"][-1]["speed_mps"]
+    assert by_pedal[0.08]["samples"][-1]["speed_mps"] > by_pedal[0.0]["samples"][-1]["speed_mps"]
     assert all(len(x["samples"]) == 20 for x in smoke)
     assert all(x["applied_pedal"] == 0.4 for x in smoke[0]["samples"])
     assert any(x["applied_pedal"] < 0 for x in smoke[1]["samples"])

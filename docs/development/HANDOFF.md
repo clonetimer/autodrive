@@ -1,0 +1,36 @@
+# AutoDrive — Next-Conversation Handoff
+
+**Last updated:** 2026-12-16<br>
+**Project:** `clonetimer/autodrive`  
+**Do not reconstruct project history from chat. Read this file and the linked current evidence only.**
+
+## R1.5 B · NOT PASSED · 2026-12-16
+
+[Draft PR #76](https://github.com/clonetimer/autodrive/pull/76) on `feat/studio-r1.5-stage-b-dynamics`. [ec9f13b](https://github.com/clonetimer/autodrive/commit/ec9f13befefceb9216d73df68cc60a777e7382c4) passed 230 local tests and Windows/Linux P2 contracts. [Push 49798675163](https://github.com/clonetimer/autodrive/actions/runs/49798675163) and [PR 49798687656](https://github.com/clonetimer/autodrive/actions/runs/49798687656) failed integrated physical completion. Browser packaging skipped. Both [ledger](STAGE_B_EXPERIMENT_LOG.md) ZIP digests verified separately. Replayed each steering action, checked cubic endpoint and tangent, same reset/first action/pose, pedal before hazard, scene hashes and native eight-frame holds.
+
+- Separate unified_reference.json, dense 58006 left: stable at 241 vs primary 263. No return clearance in 179 pending frames. Longitudinal RMS jerk 9.724 vs 8.690 m/s³.
+- Dense 58007 right first attempt 80–179: opposed signed LC3 on 9 vs 84 of 100 actions. Five on fallback (88–92), four on curvature countersteer (175–178). Native entry at 163 at 0.777 m/s with 2.896 m of travel left. Timed out with lateral −0.988 m and heading −0.264 rad. Recovery at 214 excluded.
+- Second attempt 273–368: entry 334 at 1.757 m/s with 11.178 m to settle. Verified target 361–368, return selected 369, linked continuation 389, stable origin 391–398. Both runs use the same lead. No B6 or integrated credit. No collision or off-road in either selected direction, but right progress delta 0.7463 vs 0.9526, longitudinal RMS jerk 12.795 vs 3.761 m/s³ and peak lateral acceleration proxy 4.004 vs 1.648 m/s². Reject promotion.
+
+## First actions
+
+1. Read CURRENT_STATUS, STAGE_B_ACCEPTANCE and latest STAGE_B_EXPERIMENT_LOG rows. Audit each ZIP separately with `python studio/audit_stage_b_replay.py P2.zip`. Inspect directional-paired/unified_reference.json and referenced scene records. Never retry unchanged code for a match.
+2. Next isolate longitudinal switching during cubic tracking. At dense 58007 steps 105→106 the model stayed at −0.69 but applied pedal switched +0.08→−0.69. At 281→282 applied pedal switched −0.69→+0.08. Check veto source, preserve immediate braking, predeclare a separate support re-entry comparison. Report both attempts, progress, jerk and eight-frame holds. Left 58006 still needs a genuine return opportunity.
+3. Keep 18 discovery cases, paired 420-step requests, 10/5 s deadlines, guarded +0.08 ceiling, five pilot arms, only 0.45 integrated and all predecessor, gap, TTC, brake and hazard checks. Keep coast and cubic separate. Update three records after each unit. Finish B before product C, Windows D and release, then R2.
+
+## Frozen constraints
+
+- Do not modify frozen R1 v4.2 weights or canonical SOTA protocol/seeds.
+- Do not access reserved/final evaluation data.
+- Keep Stage B exploratory runs isolated and predeclared.
+- Do not use route assist or safety supervisor to disguise autonomous lane-change behavior.
+- Do not merge PR #76 to main, mark it ready, or publish a Release before all Stage B gates pass.
+- Preserve failures; no seed cherry-picking and no threshold relaxation.
+
+## Context discipline
+
+- GitHub repository files and Actions artifacts are the durable project record.
+- Load only this handoff, current status, the relevant acceptance gate, the latest run summary and the specific code under investigation.
+- Do not reload the full PR diff, all PR comments, all historical logs or all trajectory files by default.
+- Keep raw evidence in Actions artifacts; summarize only metrics, failure predicates and provenance here.
+- At the end of each focused work unit, update this handoff so a fresh chat can continue without replaying previous conversation.

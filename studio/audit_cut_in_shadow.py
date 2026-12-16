@@ -108,7 +108,7 @@ def audit_pair_receipt(receipt, horizon_s=HORIZON_S):
     scenes = []
     for pair in receipt.get("pairs", []):
         scene = {"seed": pair["request"]["profile"]["seeds"][0],
-                 "scene": pair["request"]["profile"].get("scene"), "runs": {}}
+                 "scene": pair["request"].get("scene") or pair["request"]["profile"].get("scene"), "runs": {}}
         for label in ("baseline", "lc3_enabled", "hazard_response"):
             run = pair.get(label)
             scene["runs"][label] = (
@@ -145,7 +145,7 @@ def main():
     args.output.write_text(json.dumps(audit, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(json.dumps({"output": str(args.output), "scenes": len(audit["scenes"]),
                       "paired_summaries": [
-                          {"seed": scene["seed"],
+                          {"scene": scene["scene"],"seed": scene["seed"],
                            **{arm: {key: scene["runs"][arm].get(key) for key in (
                                "status", "warned_actor_count", "first_warning_step_any_actor",
                                "total_warning_actor_frames")}
