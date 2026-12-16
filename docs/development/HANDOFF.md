@@ -1,5 +1,9 @@
 # AutoDrive — Next-Conversation Handoff
 
+## R2.1 · Zero release comparison · 2026-12-16
+
+Predeclared r2_reentry_v2 replaces the rejected experimental ramp only. Compare unchanged cubic on both frozen directional leads, identical requests, gates and reset checks. On eligible support after negative applied pedal release to zero, then increase positive support by 0.4/s (0.04 per 100 ms, two steps to +0.08), retaining raw model floor. Vetoes bypass this path and hazard response remains downstream. No changes to integrated control. Compare attempts, native holds, clearance, safety, route delta, stopped fraction and measured RMS jerk with both cubic and previous run 49824010807. 243 local tests passed.
+
 ## R2.1 · REJECT fixed support ramp · 2026-12-16
 
 [Run 49824010807](https://github.com/clonetimer/autodrive/actions/runs/49824010807) · [artifact 17015825936](https://github.com/clonetimer/autodrive/actions/runs/49824010807/artifacts/17015825936) · 752ee093bb5bcd08cb3dbcf0dc51e0ec8a5d881b · SHA256 b4f5d69c5f589683e54082a6e7de64dc271abedb064cadd424291a227d189a1a. Windows/Linux contracts passed. Paired replay ran, integrated physical completion failed, browser skipped. ZIP, four scene digests, measured dynamics, applied re-entry bounds and native eight-frame holds checked.

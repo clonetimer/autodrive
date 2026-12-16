@@ -14,14 +14,29 @@ class ReentryTests(unittest.TestCase):
 
     def test_recovery(self):
         pedal = -.69
-        for i in range(1, 10):
+        for expected in (0., .04, .08, .08):
             pedal = self.apply(pedal)
-            self.assertAlmostEqual(pedal, min(.08, -.69 + .1*i))
+            self.assertAlmostEqual(pedal, expected)
 
     def test_model_floor_and_support_ceiling(self):
-        self.assertEqual(self.apply(-.8, -.2), -.2)
+        self.assertEqual(self.apply(-.8, -.2), 0.)
         self.assertEqual(self.apply(.5), .08)
-        self.assertAlmostEqual(self.apply(-.5, dt=.05), -.45)
+        self.assertAlmostEqual(self.apply(0., dt=.05), .02)
+
+    def test_raw_positive_is_preserved(self):
+        self.assertEqual(self.apply(-.6, .06), .06)
+        self.assertEqual(self.apply(0., .06), .06)
+
+    def test_veto_interrupts_ramp_and_restarts_at_zero(self):
+        pedal = self.apply(0.)
+        brake = limit_support_reentry([.2, -.8], dict(longitudinal_assist_applied=False),
+                                      pedal, .1)
+        self.assertEqual(brake, [.2, -.8])
+        self.assertEqual(self.apply(brake[1]), 0.)
+
+    def test_small_request_is_not_amplified(self):
+        meta = dict(original_longitudinal=-.3, longitudinal_assist_applied=True)
+        self.assertEqual(limit_support_reentry([0, .045], meta, .03, .1), [0, .045])
 
     def test_episode_boundary(self):
         self.assertEqual(self.apply(None), -.69)

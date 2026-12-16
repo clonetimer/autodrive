@@ -572,23 +572,32 @@ def return_coast(frame, pedal, hazard_clear):
     return max(0.,pedal-.08)
 
 
+REENTRY_RATE_PER_S = 0.4
+
+
 def limit_support_reentry(action, meta, previous, dt):
     """Limit only extra positive support. Never delay a veto or model braking."""
     if not meta.get("longitudinal_assist_applied"):
         return action
     base = meta["original_longitudinal"]
     requested = action[1]
-    require(math.isfinite(dt) and 0 < dt <= 0.1 and requested <= 0.08
+    require(math.isfinite(dt) and 0 < dt <= 0.1 and 0 < requested <= 0.08
             and base < requested, "invalid re-entry inputs")
     if previous is not None:
         require(math.isfinite(previous), "invalid previous pedal")
-    # One normalized pedal unit per second, bounded below by the raw model.
-    pedal = base if previous is None else max(base, min(requested, previous + dt))
+    # Only a fresh, guarded support request may release negative pedal.
+    # Never clamp a positive raw model command down to the support ramp.
+    if previous is None:
+        pedal = base
+    elif previous < 0:
+        pedal = max(base, 0.0)
+    else:
+        pedal = max(base, min(requested, previous + REENTRY_RATE_PER_S * dt))
     result = [action[0], pedal]
     meta.update(reentry_requested=requested, reentry_previous=previous,
                 reentry_limited=pedal < requested, final_action=result.copy(),
                 final_longitudinal=pedal, longitudinal_assist_applied=pedal > base,
-                longitudinal_source="r2_reentry" if pedal > base else "original_model_action")
+                longitudinal_source="r2_zero_release" if pedal > base else "original_model_action")
     return result
 
 

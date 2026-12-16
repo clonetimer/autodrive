@@ -13,7 +13,7 @@ from pathlib import Path
 from audit_lc3_completion import matches_completed_origin
 from contract import write, require, check_source, check_models, custom_request
 from audit_stage_b_dynamics import summarize_frames
-from scene_record import SCENE_FILE
+from scene_record import SCENE_FILE, REENTRY_RATE_PER_S
 from smoke_lc3_pre_step import run_one, experiment_provenance
 
 
@@ -408,7 +408,7 @@ def run_coast_probe(args,survey):
 
 
 def run_reference_probe(args,selected,controls,executed,model_hashes,*,reentry=False):
-    report={"schema":"r2_reentry_v1" if reentry else "r1_stage_b_cubic_reference_v1","model_hashes":model_hashes,
+    report={"schema":"r2_reentry_v2" if reentry else "r1_stage_b_cubic_reference_v1","model_hashes":model_hashes,
             "classification":"exploratory only, excluded from integrated acceptance",
             "training":False,"reserved_access":False,"directions":{}}
     for side,row in selected.items():
@@ -426,6 +426,8 @@ def run_reference_probe(args,selected,controls,executed,model_hashes,*,reentry=F
             "dynamics":{name:arm_dynamics(args.workspace,item["candidate_label"],request)
                         for name,item in (("primary",primary),("probe",probe))}}
         if reentry:
+            report["support_policy"] = dict(negative_release="zero_with_model_floor",
+                                            positive_rate_per_s=REENTRY_RATE_PER_S)
             from r2_attempts import attempts
             for item in (primary, probe):
                 report["directions"][side][item["evaluated_arm"]+"_attempts"] = attempts(item["transitions"])
