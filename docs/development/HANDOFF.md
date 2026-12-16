@@ -4,6 +4,10 @@
 **Project:** `clonetimer/autodrive`  
 **Do not reconstruct project history from chat. Read this file and the linked current evidence only.**
 
+## Predeclared origin predecessor veto · 2026-12-16
+
+On 7212dcc7 push 49782461854, dense 58005 coast entered return at 266 then failed the gap at 269. The same actor had zero rear clearance at 265 and 269, assigned to the verified previous origin segment during 266–268. Replay both P2 triggers. Keep the coast comparison separate and all settings unchanged. Retain the immediately preceding origin across verified lane pair transitions. Block initiation and throttle trimming for missing measurements, overlap, rear gap below 15 m or rear TTC below 4 s on that predecessor. Check transition and applied actions at the segment boundary, actual later returns, progress, jerk and safety in every pair. No promotion or extrapolation to B6.
+
 ## Predeclared waiting-phase experiment · 2026-12-16
 
 Compare every left survey 0.45 candidate to a separate matched arm with the same 420-step request. Only while waiting for return with a positive front gap below 15 m as sole rejection, clear hazard shadow and verified rear screens in both lanes, trim positive pedal by at most 0.08, never below zero. Keep all return vetoes, braking, steering, hazard precedence, integrated arms, discovery, deadlines and hold thresholds. Compare live clearance, verified return, collisions, road exits, progress and jerk. Reject mismatches and regressions. No intervention is inconclusive. No promotion. Inspect return_coast_probe.json and audit each archive separately.

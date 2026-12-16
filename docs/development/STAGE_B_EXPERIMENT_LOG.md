@@ -4,6 +4,7 @@ This is an index of decision-relevant results. Raw JSON/JSONL, traces and CI art
 
 | Workflow run | Commit / context | Result | Decision-relevant evidence |
 |---|---|---|---|
+| Pending | Origin predecessor | Predeclared | Protect return screens across verified segment changes. Preserve all arms. |
 | Pending | Coast probe | Predeclared | All left survey pairs, trim positive pedal while pending, report separately. |
 | [49775698410](https://github.com/clonetimer/autodrive/actions/runs/49775698410) · [artifact](https://github.com/clonetimer/autodrive/actions/runs/49775698410/artifacts/16987249828) | `1a90cf20104649439b989539624d0fc1d7438aeb` PR | FAIL | 4/4 reset pairs matched. Dense 58004 native slots 3/4 reversed between arms. Dense 58007 timeout at 179. No verified round trip. |
 | [49775688334](https://github.com/clonetimer/autodrive/actions/runs/49775688334) · [artifact](https://github.com/clonetimer/autodrive/actions/runs/49775688334/artifacts/16988813818) | `1a90cf20104649439b989539624d0fc1d7438aeb` push | FAIL | 4/4 reset pairs matched. Dense 58007 timeout at 179. No verified round trip. |

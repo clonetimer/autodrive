@@ -54,10 +54,12 @@ class ReturnTimingTest(unittest.TestCase):
         c.last_completed_origin_lane_id=c.origin_lane_id=self.origin
         c.last_completed_target_lane_id=self.occupied
 
-    def observe(self,gap=11.68,closing=1.92,successor=True,exact_rear=None):
+    def observe(self,gap=11.68,closing=1.92,successor=True,exact_rear=None,previous=None):
         c=self.recorder.lc3
         current=c.last_completed_target_lane_id
         origin=c.last_completed_origin_lane_id
+        if previous is not None:
+            current,origin=self.occupied,self.origin
         adj={"lane_id":origin,"availability":"candidate","route_compatible":True,
              "field_validity":{"front":False,"rear":exact_rear is not None},
              "rear_gap_m":exact_rear,"connected_next_lane_ids":[["b","c","2"]] if successor else None}
@@ -75,6 +77,9 @@ class ReturnTimingTest(unittest.TestCase):
                "lane_tracking_errors":{
                    "current":{"status":"measured","lane_id":current,"lateral_error_m":0.,"heading_error_rad":0.},
                    "right":{"status":"measured","lane_id":origin,"lateral_error_m":-3.5,"heading_error_rad":0.}}}
+        if previous is not None:
+            frame["dynamic_cut_in_shadow"]["actors"].append(previous)
+            frame["native_traffic_diagnostic"]["native_traffic_count"]+=1
         self.recorder._observe_maneuver(frame,hazard_clear=True)
         action,meta=self.recorder.lc3_gate.prepare([.02,-.1])
         return frame["lc3_return_decision"],frame["lane_change_lc3_candidate"],meta
@@ -103,6 +108,34 @@ class ReturnTimingTest(unittest.TestCase):
             self.assertFalse(meta["applied"])
             self.assertTrue(self.recorder.lc3.return_available)
 
+
+    def test_previous_segment_actor_blocks_until_measured_clear(self):
+        # Simulate a verified pending pair continuation with the rear car
+        # still assigned to the previous segment.
+        c=self.recorder.lc3
+        predecessor=["prev","a","2"]
+        c.origin_lane_id=c.last_completed_origin_lane_id=predecessor
+        c.last_completed_target_lane_id=["prev","a","1"]
+        c._lane_a_successor_ids=[self.origin]
+        c._lane_b_successor_ids=[self.occupied]
+        # observe() normally takes current lane IDs from c, so present the
+        # new section as the measured pair for this observation.
+        self.assertTrue(c.return_available)
+        actor=dict(vehicle_id="behind",lane_id=["prev","a",2],longitudinal_m=-2.,
+                   longitudinal_clearance_m=0.,longitudinal_closing_speed_mps=.3)
+        for gap,rate,reason in [(0.,.3,"origin_predecessor_gap"),
+                                 (16.,-5.,"origin_predecessor_ttc"),
+                                 (16.,None,"origin_predecessor_unavailable")]:
+            actor.update(longitudinal_clearance_m=gap,longitudinal_m=-gap-2.,
+                         longitudinal_closing_speed_mps=rate)
+            d,r,m=self.observe(gap=40.,previous=actor)
+            self.assertEqual(d["reason_codes"],[reason])
+            self.assertTrue(c.return_available)
+            self.assertFalse(m["applied"])
+        actor.update(longitudinal_closing_speed_mps=-4.)
+        d,r,m=self.observe(gap=40.,previous=actor)
+        self.assertEqual(r["state"],"return")
+        self.assertEqual(r["elapsed_s"],0.)
 
 class SceneTest(unittest.TestCase):
     def test_alignment(self):

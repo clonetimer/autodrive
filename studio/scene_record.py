@@ -10,9 +10,9 @@ from pathlib import Path
 from contract import require,read,write,sha,verify_any_report,SOURCE_COMMIT,SOURCE_TREE
 from live import LIVE_FILE,LIVE_SCHEMA,MAX_TRAIL,live_map_filename
 from lane_change_diagnostics import diagnose_neighbors,diagnose_lane_topology,diagnose_lane_change_candidates,build_lane_change_observation_v5,lane_tracking_error,diagnose_collision_geometry,DynamicCutInMonitor
-from lane_change_policy import decide_lane_change,decide_return_to_origin
+from lane_change_policy import DEFAULT_SCREENING,decide_lane_change,decide_return_to_origin
 from lane_change_controller import LC3Maneuver,LC3Config,adapt_v5_for_lc3,select_lc3_tracking_reference
-from lane_change_action_adapter import LC3PreStepGate, assist_front_screen
+from lane_change_action_adapter import LC3PreStepGate, assist_front_screen, _lane_key
 from lane_change_hazard_response import HazardConfig,HazardResponse,online_hazard_inputs
 
 SCENE_FILE="scene_record.json"
@@ -513,6 +513,32 @@ def load_scene(folder,req):
     require(marker["summary"]==summary,"scene summary mismatch")
     return d,summary
 
+def predecessor_veto(frame, predecessor):
+    """Conservative veto only. Rear approach has negative signed shadow rate."""
+    if predecessor is None:
+        return None
+    key=_lane_key(predecessor)
+    actors=(frame.get("dynamic_cut_in_shadow") or {}).get("actors")
+    count=(frame.get("native_traffic_diagnostic") or {}).get("native_traffic_count")
+    if not key or not isinstance(actors,list) or type(count) is not int or len(actors)!=count:
+        return "origin_predecessor_unavailable"
+    for actor in actors:
+        lane=_lane_key(actor.get("lane_id")) if isinstance(actor,dict) else None
+        if lane is None:
+            return "origin_predecessor_unavailable"
+        if lane!=key:
+            continue
+        distance,gap,rate=(actor.get(k) for k in (
+            "longitudinal_m","longitudinal_clearance_m","longitudinal_closing_speed_mps"))
+        if not all(number(v) for v in (distance,gap,rate)) or distance>=0:
+            return "origin_predecessor_unavailable"
+        if gap<DEFAULT_SCREENING["min_rear_gap_m"]:
+            return "origin_predecessor_gap"
+        if rate<0 and gap/(-rate)<DEFAULT_SCREENING["min_rear_ttc_s"]:
+            return "origin_predecessor_ttc"
+    return None
+
+
 def return_coast(frame, pedal, hazard_clear):
     """Isolated waiting-phase experiment. Never issue a brake or authorize a return."""
     d=frame.get("lc3_return_decision") or {}
@@ -568,6 +594,7 @@ class SceneRecorder:
             pedal_rate_per_s=self.hazard_pedal_rate_per_s,
             release_s=self.hazard_release_s)
         self.hazard_response=HazardResponse(self.hazard_config)
+        self.origin_predecessor=None
         self.previous_hazard_shadow=None
     def __getattr__(self,name):return getattr(self.world,name)
     def publish_live(self,frame,final=False):
@@ -605,6 +632,7 @@ class SceneRecorder:
                 result = ({**result[0], "agent0":state}, result[1])
         self.lc3.reset();self.lc3_gate.reset();self.cut_in_monitor.reset()
         self.hazard_response=HazardResponse(self.hazard_config)
+        self.origin_predecessor=None
         self.previous_hazard_shadow=None
         return result
     def step(self,actions):
@@ -673,6 +701,9 @@ class SceneRecorder:
         decision=frame.get("lane_change_decision_lc2",{})
         tracking_records=frame.get("lane_tracking_errors") or {}
         current_native_lane=(tactical.get("ego") or {}).get("lane_id")
+        if self.lc3.state=="keep" and not self.lc3.return_available:
+            self.origin_predecessor=None
+        previous_origin=self.lc3.origin_lane_id
         frame["lc3_target_continuation"]={
             "applied":self.lc3.follow_connected_lane_topology(current_native_lane,tactical),
             "current_native_lane_id":current_native_lane,
@@ -681,6 +712,8 @@ class SceneRecorder:
             "last_completed_origin_lane_id":self.lc3.last_completed_origin_lane_id,
             "last_completed_target_lane_id":self.lc3.last_completed_target_lane_id,
         }
+        if frame["lc3_target_continuation"]["applied"]:
+            self.origin_predecessor=previous_origin
         return_decision={"action":"keep","target_lane_id":self.lc3.last_completed_origin_lane_id,
                          "side":None,"reason_codes":["no_completed_pass_return_pending"],
                          "execution":"not_executed"}
@@ -689,6 +722,12 @@ class SceneRecorder:
             return_decision=decide_return_to_origin(
                 tactical,self.lc3.last_completed_origin_lane_id)
             return_decision["pending_return"]=True
+            if self.origin_predecessor is not None:
+                return_decision["origin_predecessor"]=self.origin_predecessor
+                veto=predecessor_veto(frame,self.origin_predecessor)
+                if veto:
+                    reasons=[] if return_decision["action"]=="return_to_origin" else return_decision["reason_codes"]
+                    return_decision.update(action="keep",reason_codes=[*reasons,veto])
             if return_decision["action"]=="return_to_origin":
                 screen=assist_front_screen(frame,self.lc3.last_completed_origin_lane_id)
                 return_decision["front_screen"]=screen
