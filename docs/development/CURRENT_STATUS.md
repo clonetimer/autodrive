@@ -4,6 +4,14 @@
 
 [PR #76](https://github.com/clonetimer/autodrive/pull/76) stays Draft on `feat/studio-r1.5-stage-b-dynamics`, based on the isolated PR #75 branch. R1.4 landed via PR #73 at `05aa51bd55e73f3b153e3936a781d1488c2630d1`. Issue #74 tracks R1.5. The [acceptance contract](STAGE_B_ACCEPTANCE.md) and [experiment ledger](STAGE_B_EXPERIMENT_LOG.md) define the gates and retain earlier failures.
 
+## R1.5 B · NOT PASSED · 2026-12-16
+
+[Draft PR #76](https://github.com/clonetimer/autodrive/pull/76) on `feat/studio-r1.5-stage-b-dynamics`. [ec9f13b](https://github.com/clonetimer/autodrive/commit/ec9f13befefceb9216d73df68cc60a777e7382c4) passed 230 local tests and Windows/Linux P2 contracts. [Push 49798675163](https://github.com/clonetimer/autodrive/actions/runs/49798675163) and [PR 49798687656](https://github.com/clonetimer/autodrive/actions/runs/49798687656) failed integrated physical completion. Browser packaging skipped. Both [ledger](STAGE_B_EXPERIMENT_LOG.md) ZIP digests verified separately. Replayed each steering action, checked cubic endpoint and tangent, same reset/first action/pose, pedal before hazard, scene hashes and native eight-frame holds.
+
+- Separate unified_reference.json, dense 58006 left: stable at 241 vs primary 263. No return clearance in 179 pending frames. Longitudinal RMS jerk 9.724 vs 8.690 m/s³.
+- Dense 58007 right first attempt 80–179: opposed signed LC3 on 9 vs 84 of 100 actions. Five on fallback (88–92), four on curvature countersteer (175–178). Native entry at 163 at 0.777 m/s with 2.896 m of travel left. Timed out with lateral −0.988 m and heading −0.264 rad. Recovery at 214 excluded.
+- Second attempt 273–368: entry 334 at 1.757 m/s with 11.178 m to settle. Verified target 361–368, return selected 369, linked continuation 389, stable origin 391–398. Both runs use the same lead. No B6 or integrated credit. No collision or off-road in either selected direction, but right progress delta 0.7463 vs 0.9526, longitudinal RMS jerk 12.795 vs 3.761 m/s³ and peak lateral acceleration proxy 4.004 vs 1.648 m/s². Reject promotion.
+
 ## Predeclared cubic steering comparison · 2026-12-16
 
 Run both P2 triggers once. Same two deterministic directional leads from 18 discovery cases, 420 steps and shared frozen baselines. Compare primary 0.45 to an isolated cubic spatial path from measured heading to tangent at target center over max(6,5.5 times absolute lateral error) metres. Apply four times initial curvature clipped to ±0.35 with calibrated sign on eligible LC3 frames including return. Record per-step owner. Fall back to primary on uncertainty, veto or hazard. Preserve longitudinal policy, guarded +0.08, predecessor checks, five pilot arms, 10/5 s deadlines and native holds. Compare steering opposition, entry speed, settling travel, errors, return, safety, progress and jerk in unified_reference.json and scenes. Zero exposure inconclusive. No promotion.
