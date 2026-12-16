@@ -1,5 +1,9 @@
 # Stage B — Compact Experiment Ledger
 
+## R2.1 timing phase 2 · predeclared comparison · 2026-12-16
+
+PR #77. Compare isolated cubic with a fresh LC-2 selection veto for lead_limited or dual deficit. Recheck every new proposal, never cancel ongoing control or alter return handling. Log 0.5 s consecutive dual deficits during approach only. Preserve all gates. Six paired 420-step requests, lineage 101. Dense 58006 and 58007 for regression, dense 58121 and 58122, ramp 58123 and intersection 58124 for exploratory expansion at existing discovery densities/speeds. Keep all negatives. Verify reset, first action, initial pose, completions, cancellations, timeout, same-target reselection, loss of opportunity, safety, progress and jerk. No promotion for abstention or unmatched pairs.
+
 ## R2.1 · Feasibility shadow verified, no actuation · 2026-12-16
 
 [CI 49839167670](https://github.com/clonetimer/autodrive/actions/runs/49839167670) · [artifact 17022500904](https://github.com/clonetimer/autodrive/actions/runs/49839167670/artifacts/17022500904) · 58d25e89da693cc6dd47de49e439f2d9d4750b0f · sha256:0bf4edb8e00374c1bf8ca82c367131f726750fd2defa5c63db52114ef800463d. 248 local tests, Windows/Ubuntu contracts and paired simulation passed their steps. Integrated physical completion failed, packaging skipped. Verified ZIP, four paired scene digests, native holds, measured dynamics and shadow report replay. No controller changes.

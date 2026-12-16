@@ -32,7 +32,7 @@ def experiment_provenance(request):
             "request":request}
 
 
-def run_one(label, enabled, args, request, hazard_response=False, hazard_config=None, steering_blend=0.65, lc3_max_duration_s=8.0, lc3_longitudinal_assist=False, limit_opposition=False, coast_probe=False, reference_probe=False, reentry_probe=False):
+def run_one(label, enabled, args, request, hazard_response=False, hazard_config=None, steering_blend=0.65, lc3_max_duration_s=8.0, lc3_longitudinal_assist=False, limit_opposition=False, coast_probe=False, reference_probe=False, reentry_probe=False, timing_probe=False):
     folder = args.workspace / label
     folder.mkdir(parents=True, exist_ok=True)
     write(folder / "request.json", request)
@@ -53,6 +53,8 @@ def run_one(label, enabled, args, request, hazard_response=False, hazard_config=
                         "--lc3-max-duration-s", str(lc3_max_duration_s)])
         if lc3_longitudinal_assist:
             command.append("--lc3-longitudinal-assist")
+    if timing_probe:
+        command.append("--timing-probe")
     if reentry_probe:
         command.append("--reentry-probe")
     if reference_probe:
@@ -77,6 +79,7 @@ def run_one(label, enabled, args, request, hazard_response=False, hazard_config=
     require(scene["lc3_execution"]["enabled"] is enabled, f"{label} LC-3 mode mismatch")
     require(scene["lc3_execution"].get("limit_opposition") is limit_opposition,
             f"{label} approach steering mode mismatch")
+    require(scene["lc3_execution"].get("timing_probe", False) is timing_probe, "wrong timing mode")
     require(scene["lc3_execution"].get("reentry_probe",False) is reentry_probe,"wrong reentry mode")
     require(scene["lc3_execution"].get("reference_probe",False) is reference_probe,"wrong reference mode")
     require(scene["lc3_execution"].get("coast_probe",False) is coast_probe,"wrong coast mode")

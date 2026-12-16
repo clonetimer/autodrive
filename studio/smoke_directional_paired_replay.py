@@ -441,6 +441,43 @@ def run_reference_probe(args,selected,controls,executed,model_hashes,*,reentry=F
     return report
 
 
+def run_timing_pairs(args, model_hashes):
+    from lane_change_controller import LC3Config
+    from r2_timing import CASES, summarize
+    report = dict(schema="r2_timing_v1", model_hashes=model_hashes, exploratory=True,
+                  cases=CASES, pairs=[], training=False, reserved_access=False)
+    output = args.workspace/"r2_timing.json"
+    write(output, report)
+    for scene, seed, density, speed in CASES:
+        request = custom_request("101", scene, traffic_density=density, target_speed=speed,
+                                 max_steps=420, seed_start=seed, episode_count=1)
+        pair = dict(scene=scene, seed=seed)
+        for arm in ("cubic", "timing"):
+            label = f"timing-{scene}-{seed}-{arm}"
+            run = run_one(label, True, args, request, hazard_response=True, steering_blend=.45,
+                          lc3_max_duration_s=10., lc3_longitudinal_assist=True,
+                          reference_probe=True, timing_probe=arm == "timing")
+            if arm == "cubic":
+                control = run
+            else:
+                pair["paired"] = (compare_reset_inputs(control["reset_order"], run["reset_order"])["identical"]
+                                  and control["initial_ego"] == run["initial_ego"]
+                                  and control["first_model_action"] == run["first_model_action"])
+            data = json.loads((args.workspace/label/SCENE_FILE).read_text(encoding="utf-8"))
+            summary = summarize(data["episodes"][0]["frames"], run["lc3_transitions"],
+                                LC3Config(max_duration_s=10.), request.get("simulation_dt_s", .1))
+            pair[arm] = dict(summary, label=label, scene_sha256=run["scene_sha256"],
+                             collisions=run["collisions"], out_of_road=run["out_of_road"],
+                             dynamics=arm_dynamics(args.workspace, label, request))
+        pair["lost_completions"] = max(0, pair["cubic"]["completions"]-pair["timing"]["completions"])
+        pair["safety_regression"] = any(pair["timing"][k] > pair["cubic"][k]
+                                        for k in ("collisions", "out_of_road"))
+        report["pairs"].append(pair)
+        write(output, report)
+    require(all(p["paired"] and not p["safety_regression"] for p in report["pairs"]),
+            "timing experiment unmatched or safety regression")
+
+
 def main():
     parser=argparse.ArgumentParser()
     parser.add_argument("--engine",type=Path,required=True)
@@ -498,6 +535,7 @@ def main():
     cubic = {side: pair["probe"] for side, pair in reference["directions"].items()}
     reentry = run_reference_probe(args,selected,controls,cubic,model_hashes,reentry=True)
     coast=run_coast_probe(args,survey)
+    run_timing_pairs(args, model_hashes)
     if set(reentry["directions"]) != {"left","right"} or any(
             d["safety_regression_vs_primary"] or d["probe"]["safety_regression_vs_baseline"]
             for d in reentry["directions"].values()):
