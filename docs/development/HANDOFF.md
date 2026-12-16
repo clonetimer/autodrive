@@ -1,5 +1,15 @@
 # AutoDrive — Next-Conversation Handoff
 
+## R2.1 · Reject zero release as replacement · 2026-12-16
+
+[CI 49829875890](https://github.com/clonetimer/autodrive/actions/runs/49829875890) · [ZIP 17017940755](https://github.com/clonetimer/autodrive/actions/runs/49829875890/artifacts/17017940755) · c7a10f5ecdf8c135e9a51d74b22e2e0e53aa1135 · sha256:0ebcddea1c3835a9f2f9ea4cd67179ceee924680c354fa44af6ea0535c1d1a73. Windows and Ubuntu contracts passed. Paired replay ran, integrated physical completion failed, package skipped. Verified archive and four scene hashes, native eight-frame holds, veto passthrough before hazard, neutral and positive commands, recomputed dynamics.
+
+- dense_progress 58006. Both 420 frames stable at 241, 179 pending, no return clearance. Progress 0.61527, jerk RMS 9.724 m/s³, unchanged.
+- dense_progress 58007. Cubic 420 frames timeout 179, recovery 214, stable 368 and deliberate return 398. Probe 420 frames timeout 179, recovery 214, selection 259 cancelled at 262 (target_gap_screen_failed, reported as incomplete by r2_attempts), selection 265 timeout 365 and recovery 400. No deliberate return. Progress 0.74632 → 0.66870, stopped fraction 8.35% → 16.47%, jerk RMS 12.795 → 12.171 m/s³. Zero collisions or exits for all four traces. Four assisted releases at 93/108/153/269. Twelve limited flags include four float32 near-equalities at +0.08.
+- Of 60 frames below 0.5 m/s across both timed-out windows, 55 had support clearance, 49 already commanded at least +0.07999. Approximate distance from sampled speed × 0.1 s was 9.75 and 10.69 m vs cubic 11.87 and 23.00 m. These are path length estimates, not route progress.
+
+Keep cubic as comparator. Next audit longitudinal feasibility at selection and during approach using only causal inputs, count deferred opportunities and cancellations separately. Do not tune a threshold from these two leads or count abstention as completion. Fix incomplete cancellation labeling and near-equality counts in the next instrumentation unit. Keep all gates and frozen comparisons.
+
 ## R2.1 · Zero release comparison · 2026-12-16
 
 Predeclared r2_reentry_v2 replaces the rejected experimental ramp only. Compare unchanged cubic on both frozen directional leads, identical requests, gates and reset checks. On eligible support after negative applied pedal release to zero, then increase positive support by 0.4/s (0.04 per 100 ms, two steps to +0.08), retaining raw model floor. Vetoes bypass this path and hazard response remains downstream. No changes to integrated control. Compare attempts, native holds, clearance, safety, route delta, stopped fraction and measured RMS jerk with both cubic and previous run 49824010807. 243 local tests passed.
