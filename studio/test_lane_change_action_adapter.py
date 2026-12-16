@@ -209,4 +209,47 @@ class LC3PreStepGateTests(unittest.TestCase):
         self.assertFalse(meta["applied"])
 
 
+
+class ReferenceTests(unittest.TestCase):
+    def apply(self,lat,heading,model,clear=True,**kw):
+        r=receipt("change_right" if lat<0 else "change_left",-.3 if lat<0 else .3)
+        r.update(current_lane_id=["a","b",1],target_lane_id=["a","b",2],
+                 target_gap_acceptable=True,target_gap_measurements_complete=True,
+                 tracking_errors=dict(lateral_error_m=lat,heading_error_rad=heading),
+                 ego_speed_mps=4.,target_speed_mps=9.)
+        r.update(kw)
+        gate=LC3PreStepGate(enabled=True,steering_sign=1,steering_blend=.45,
+                            longitudinal_assist=True,reference_probe=True)
+        gate.observe(r)
+        return gate.prepare([model,-.2],hazard_clear=clear)
+
+    def test_single_owner_mirrors_and_keeps_longitudinal(self):
+        left,meta=self.apply(3.,0.,-.7)
+        right,_=self.apply(-3.,0.,.7)
+        self.assertGreater(left[0],0)
+        self.assertEqual(left[0],-right[0])
+        self.assertEqual(left,self.apply(3.,0.,.7)[0])
+        self.assertEqual(left[1],.08)
+        self.assertEqual(meta["steering_owner"],"cubic_reference")
+        self.assertLess(self.apply(.1,.18,.3)[0][0],0)
+        self.assertEqual(self.apply(0.,0.,.5)[0][0],0)
+        self.assertLessEqual(abs(self.apply(1.,-.4,.1)[0][0]),.35)
+
+    def test_guards_and_settling(self):
+        for args in [dict(clear=False),dict(target_gap_acceptable=False),
+                     dict(target_gap_measurements_complete=False),
+                     dict(assist_front_screen={"clear":False}),
+                     dict(tracking_errors={"lateral_error_m":float("nan"),"heading_error_rad":0.})]:
+            a,m=self.apply(3.,0.,-.5,**args)
+            self.assertEqual(m["steering_owner"],"primary_fallback")
+            self.assertAlmostEqual(a[0],-.5+.45*.8)
+        a,m=self.apply(.2,.1,.5,current_lane_id=["a","b",2],
+                       assist_front_screen={"clear":False})
+        self.assertEqual(m["steering_owner"],"cubic_reference")
+        self.assertEqual(a[1],-.2)
+        a,m=self.apply(-3.,0.,.3,state="return",
+                       assist_front_screen={"clear":True,"closing_current":True})
+        self.assertEqual(m["steering_owner"],"cubic_reference")
+        self.assertEqual(a[1],-.2)
+
 if __name__=="__main__":unittest.main()

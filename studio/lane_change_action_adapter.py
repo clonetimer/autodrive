@@ -227,6 +227,34 @@ def adapt_metadrive_action(model_action,lc3_receipt,*,enabled=False,steering_sig
     return final,provenance
 
 
+def cubic_reference(receipt):
+    """Replan a lane-local cubic at each measured step, using forward distance."""
+    current=_lane_key(receipt.get("current_lane_id"))
+    target=_lane_key(receipt.get("target_lane_id"))
+    screen=receipt.get("assist_front_screen")
+    errors=receipt.get("tracking_errors")
+    if (not current or not target or receipt.get("hazard_clear") is not True
+            or receipt.get("target_gap_acceptable") is not True
+            or receipt.get("target_gap_measurements_complete") is not True
+            or not isinstance(errors,dict)):
+        return None
+    # The adjacent-lane screen is inapplicable after native target entry.
+    if current!=target and (not isinstance(screen,dict) or screen.get("clear") is not True):
+        return None
+    e,h=(errors.get(k) for k in ("lateral_error_m","heading_error_rad"))
+    if not all(type(v) in (int,float) and math.isfinite(v) for v in (e,h)) or abs(h)>=math.pi/2:
+        return None
+    # Left-positive displacement y(0)=0, y'(0)=tan(h), y(L)=e, y'(L)=0.
+    # L grows with offset to moderate the approach angle at large displacement.
+    length=max(6.,5.5*abs(e))
+    slope=math.tan(h)
+    quadratic=3*e/length**2-2*slope/length
+    cubic=(slope*length-2*e)/length**3
+    curvature=2*quadratic/(1+slope*slope)**1.5
+    return dict(length_m=length,slope=slope,quadratic=quadratic,cubic=cubic,
+                curvature_per_m=curvature,steering=max(-.35,min(.35,4.*curvature)))
+
+
 class LC3PreStepGate:
     """One-tick causal gate: consume the previous observation's LC-3 receipt.
 
@@ -235,11 +263,12 @@ class LC3PreStepGate:
     preserves the original model action unchanged.
     """
     def __init__(self, *, enabled=False, steering_sign=None, steering_blend=0.65, longitudinal_assist=False,
-                 limit_opposition=False):
+                 limit_opposition=False, reference_probe=False):
         self.enabled=bool(enabled)
         self.steering_sign=steering_sign
         self.steering_blend=steering_blend
         self.longitudinal_assist=bool(longitudinal_assist)
+        self.reference_probe=reference_probe
         self.limit_opposition=limit_opposition is True
         self.reset()
 
@@ -258,6 +287,13 @@ class LC3PreStepGate:
             steering_blend=self.steering_blend,
             longitudinal_assist=self.longitudinal_assist,
             limit_opposition=self.limit_opposition,target_seen=self.target_seen)
+        if self.reference_probe and provenance["applied"]:
+            reference=cubic_reference(receipt)
+            provenance.update(steering_owner="primary_fallback",reference=reference,
+                              primary_steering=final[0])
+            if reference is not None:
+                final=[self.steering_sign*reference["steering"],final[1]]
+                provenance.update(steering_owner="cubic_reference",final_action=final.copy())
         self.last_provenance=provenance
         # Receipts are single-use and cannot be replayed across steps.
         self.pending_receipt=None

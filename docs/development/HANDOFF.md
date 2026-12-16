@@ -4,6 +4,10 @@
 **Project:** `clonetimer/autodrive`  
 **Do not reconstruct project history from chat. Read this file and the linked current evidence only.**
 
+## Predeclared cubic steering comparison · 2026-12-16
+
+Run both P2 triggers once. Same two deterministic directional leads from 18 discovery cases, 420 steps and shared frozen baselines. Compare primary 0.45 to an isolated cubic spatial path from measured heading to tangent at target center over max(6,5.5 times absolute lateral error) metres. Apply four times initial curvature clipped to ±0.35 with calibrated sign on eligible LC3 frames including return. Record per-step owner. Fall back to primary on uncertainty, veto or hazard. Preserve longitudinal policy, guarded +0.08, predecessor checks, five pilot arms, 10/5 s deadlines and native holds. Compare steering opposition, entry speed, settling travel, errors, return, safety, progress and jerk in unified_reference.json and scenes. Zero exposure inconclusive. No promotion.
+
 ## R1.5 B · NOT PASSED · 2026-12-16
 
 [Draft PR #76](https://github.com/clonetimer/autodrive/pull/76), branch `feat/studio-r1.5-stage-b-dynamics`. See [ledger](STAGE_B_EXPERIMENT_LOG.md) for all four SHA-256 checked archives. On [c513656](https://github.com/clonetimer/autodrive/commit/c5136562f05c39944407e11b252bef8ba65d2cab), 228 local tests and Windows/Linux P2 contracts passed. [Push](https://github.com/clonetimer/autodrive/actions/runs/49786125867) and [PR](https://github.com/clonetimer/autodrive/actions/runs/49786137063) failed integrated physical completion. No packaging.

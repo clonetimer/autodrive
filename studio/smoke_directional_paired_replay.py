@@ -206,7 +206,10 @@ def compare_reset_inputs(baseline, candidate):
             "baseline_tie_slots":baseline["tie_slots"],"candidate_tie_slots":candidate["tie_slots"]}
 
 
-def run_candidate(args,row,side,request,baseline,blend,*,limit_opposition=False,survey=False):
+def run_candidate(args,row,side,request,baseline,blend,*,limit_opposition=False,survey=False,reference_probe=False):
+    require(not reference_probe or (not survey and not limit_opposition and
+            blend==DIRECTIONAL_STEERING_BLEND and request["profile"]["steps"]==420),
+            "reference requires isolated primary settings")
     require(not limit_opposition or blend==STEERING_SENSITIVITY_BLEND,
             "opposition comparison requires the fixed 0.55 control")
     require(not survey or (blend==DIRECTIONAL_STEERING_BLEND and side=="left"),
@@ -216,12 +219,14 @@ def run_candidate(args,row,side,request,baseline,blend,*,limit_opposition=False,
     prefix="direction-paired" if blend==DIRECTIONAL_STEERING_BLEND else "steering-probe"
     if limit_opposition:
         prefix="opposition"
+    elif reference_probe:
+        prefix="reference"
     elif survey:
         prefix="return-survey"
     label=f"{prefix}-{side}-{row['scene']}-{row['seed']}-lc3-hazard"
     enabled=run_one(label,True,args,request,hazard_response=True,steering_blend=blend,
                     lc3_max_duration_s=DIRECTIONAL_MAX_DURATION_S,lc3_longitudinal_assist=True,
-                    limit_opposition=limit_opposition)
+                    limit_opposition=limit_opposition,reference_probe=reference_probe)
     reset=compare_reset_inputs(baseline["reset_order"],enabled["reset_order"])
     paired=(reset["identical"] and baseline["initial_ego"]==enabled["initial_ego"]
             and baseline["first_model_action"]==enabled["first_model_action"])
@@ -257,6 +262,12 @@ def run_candidate(args,row,side,request,baseline,blend,*,limit_opposition=False,
         return {**identity,"invalid_reason":"paired initial state mismatch"}
     evidence=summarize_directional_evidence(side,enabled.get("lc3_transitions") or [],
                                             applied,baseline,enabled)
+    if reference_probe:
+        require(all(step.get("steering_owner") in ("cubic_reference","primary_fallback")
+                    for step in applied),"missing steering owner")
+        evidence.update(evaluated_arm="unified_reference",
+                        reference_steps=sum(x["steering_owner"]=="cubic_reference" for x in applied),
+                        fallback_steps=sum(x["steering_owner"]=="primary_fallback" for x in applied))
     return {**identity,**evidence}
 
 
@@ -394,6 +405,28 @@ def run_coast_probe(args,survey):
     return results
 
 
+def run_reference_probe(args,selected,controls,executed,model_hashes):
+    report={"schema":"r1_stage_b_cubic_reference_v1","model_hashes":model_hashes,
+            "classification":"exploratory only, excluded from integrated acceptance",
+            "training":False,"reserved_access":False,"directions":{}}
+    for side,row in selected.items():
+        request,baseline=controls[side]
+        primary=executed[side]
+        probe=run_candidate(args,row,side,request,baseline,DIRECTIONAL_STEERING_BLEND,
+                            reference_probe=True)
+        require(probe["provenance"]==primary["provenance"] and
+                probe["arm_scene_sha256"]["baseline"]==primary["arm_scene_sha256"]["baseline"],
+                "unmatched reference comparison")
+        report["directions"][side]={
+            "primary":primary,"probe":probe,
+            "safety_regression_vs_primary":any(probe[k]>primary[k] for k in
+                                                ("collisions_lc3","out_of_road_lc3")),
+            "dynamics":{name:arm_dynamics(args.workspace,item["candidate_label"],request)
+                        for name,item in (("primary",primary),("probe",probe))}}
+        write(args.workspace/"unified_reference.json",report)
+    return report
+
+
 def main():
     parser=argparse.ArgumentParser()
     parser.add_argument("--engine",type=Path,required=True)
@@ -447,7 +480,12 @@ def main():
     probe=run_steering_probe(args,selected,controls,executed,model_hashes)
     opposition=run_opposition_probe(args,selected,controls,probe)
     survey=run_left_survey(args,discovery,executed,model_hashes)
+    reference=run_reference_probe(args,selected,controls,executed,model_hashes)
     coast=run_coast_probe(args,survey)
+    if set(reference["directions"])!={"left","right"} or any(
+            d["safety_regression_vs_primary"] or d["probe"]["safety_regression_vs_baseline"]
+            for d in reference["directions"].values()):
+        raise SystemExit("reference comparison incomplete or safety regression")
     if any(not row["paired"] or row["comparison"]["safety_regression_vs_baseline"] for row in coast):
         raise SystemExit("coast comparison detected invalid pair or safety regression")
     if any(row["safety_regression_vs_baseline"] for row in executed.values()):

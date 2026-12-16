@@ -212,6 +212,16 @@ class DirectionalPairedReplayTests(unittest.TestCase):
         with patch.object(replay,"run_one",side_effect=[arm(.45),arm(.55)]) as simulator:
             primary=replay.run_candidate(None,source,"right",request,baseline,.45)
             probe=replay.run_candidate(None,source,"right",request,baseline,.55)
+        ref=arm(.45)
+        ref["applied_action_trace"][0]["steering_owner"]="cubic_reference"
+        with patch.object(replay,"run_one",return_value=ref) as run:
+            extra=replay.run_candidate(None,source,"right",request,baseline,.45,reference_probe=True)
+            self.assertEqual(extra["reference_steps"],1)
+            self.assertTrue(run.call_args.kwargs["reference_probe"])
+            self.assertTrue(extra["candidate_label"].startswith("reference-"))
+            self.assertEqual(extra["provenance"],primary["provenance"])
+            with self.assertRaises(ValueError):
+                replay.run_candidate(None,source,"right",request,baseline,.55,reference_probe=True)
         first,second=simulator.call_args_list
         self.assertNotEqual(first.args[0],second.args[0])
         self.assertEqual(first.args[1:],second.args[1:])

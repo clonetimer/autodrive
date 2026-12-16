@@ -4,6 +4,7 @@ This is an index of decision-relevant results. Raw JSON/JSONL, traces and CI art
 
 | Workflow run | Commit / context | Result | Decision-relevant evidence |
 |---|---|---|---|
+| Pending | Unified spatial cubic | Predeclared | Both selected leads, primary fallback and hazard vetoes. Separate comparison only. |
 | [49786137063](https://github.com/clonetimer/autodrive/actions/runs/49786137063) · [artifact](https://github.com/clonetimer/autodrive/actions/runs/49786137063/artifacts/16994987056) | `c5136562f05c39944407e11b252bef8ba65d2cab` PR | FAIL | All four pairs matched. Dense 58005 coast blocked at 266–268 by previous lane, then exact rear at 269. Zero stable returns. |
 | [49786125867](https://github.com/clonetimer/autodrive/actions/runs/49786125867) · [artifact](https://github.com/clonetimer/autodrive/actions/runs/49786125867/artifacts/16995232947) | `c5136562f05c39944407e11b252bef8ba65d2cab` push | FAIL | All four pairs matched. Dense 58005 coast blocked at 266–268 by previous lane, then exact rear at 269. Zero stable returns. |
 | [49782471268](https://github.com/clonetimer/autodrive/actions/runs/49782471268) · [artifact](https://github.com/clonetimer/autodrive/actions/runs/49782471268/artifacts/16993922000) | `7212dcc7b2de8e5c885a35e3dd911e1f9b25cd2e` PR | FAIL | All four pairs matched. Dense 58005 coast started at 266, lost gap at 269. Zero stable returns. |
