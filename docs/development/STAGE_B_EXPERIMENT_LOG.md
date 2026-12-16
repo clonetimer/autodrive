@@ -1,5 +1,9 @@
 # Stage B — Compact Experiment Ledger
 
+## R2.1 phase 3 · predeclared target window comparison · 2026-12-16
+
+Isolated timing arm only. Forecast time to existing gap or TTC limits for target front/rear and unambiguous projected successor. For approaching same-lane front actors estimate shared boundary arrival from lateral motion within the existing front TTC horizon. Constant relative speed and locally parallel lanes are approximations. Missing projection gives no positive evidence. Veto dual deficit or projected violation within the cubic travel plus hold estimate (deadline when constrained). No lead-only veto, no new actuation on return or during approach. Historical 58007 step 272 flags potential false deferral. Compare all six prior pairs with unchanged cubic plus dense 58231/58232 (.32, 10), ramp 58233 (.14, 9), bottleneck 58234 (.17, 9). Keep all attempts and negatives. Check matched resets, effective triggers, missed opportunities, native holds, returns, safety, progress and jerk. No reserved data. 261 local tests passed.
+
 ## R2.1 phase 2 · Reject lead-only timing veto · 2026-12-16
 
 [CI 49868251956](https://github.com/clonetimer/autodrive/actions/runs/49868251956) · [ZIP 17034692985](https://github.com/clonetimer/autodrive/actions/runs/49868251956/artifacts/17034692985) · 64d90e82c3e8f727fa8c8df27d0d5f11fb5112ea · sha256:ef2a38214eb9cd0b2da9362771af15020f15bae4d6af56b163e8e1cfa32c7f95. 254 local tests, Windows/Ubuntu contracts and paired step passed. Integrated completion failed. Verified ZIP and 12 scene hashes, reset vectors, initial poses/actions, transition summaries, native eight-frame holds and measured dynamics. Six pairs, no recorded collisions or road exits. Stable outbound completions 4 → 3, deliberate returns 2 → 1, timeouts 1 → 1. No promotion.

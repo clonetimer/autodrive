@@ -1,6 +1,7 @@
 """Isolated timing experiment. Reconsider only fresh LC-2 proposals."""
 from r2_feasibility import forecast
 from r2_attempts import attempts
+from r2_window import predict
 
 CASES = (
     ("dense_progress", 58006, .28, 10.),
@@ -9,10 +10,14 @@ CASES = (
     ("dense_progress", 58122, .28, 10.),
     ("ramp_merge", 58123, .08, 9.),
     ("intersection_yield", 58124, .08, 8.5),
+    ("dense_progress", 58231, .32, 10.),
+    ("dense_progress", 58232, .32, 10.),
+    ("ramp_merge", 58233, .14, 9.),
+    ("bottleneck_yield", 58234, .17, 9.),
 )
 
 
-def consider(controller, adapted, observation, speed, hazard_clear, dt):
+def consider(controller, adapted, observation, speed, hazard_clear, dt, *, frame):
     action = (adapted.get("lc2_reference") or {}).get("action")
     if (controller.state != "keep" or controller.return_available
             or adapted.get("status") != "measured" or action not in ("change_left", "change_right")):
@@ -29,8 +34,9 @@ def consider(controller, adapted, observation, speed, hazard_clear, dt):
                    tracking_errors=dict(lateral_error_m=adapted.get("target_lateral_error_m")))
     info = forecast(receipt, observation, controller.config, dt)
     # Pure veto. Never create, queue or redirect a maneuver.
-    defer = info["advice"] in ("lead_limited", "defer")
-    record = dict(info, action=action, target=lane["lane_id"], deferred=defer)
+    window = predict(frame, action[7:], lane["lane_id"], info, controller.config, dt, adapted.get("target_lateral_error_m"))
+    defer = info["advice"] == "defer" or window["blocked"]
+    record = dict(info, window=window, action=action, target=lane["lane_id"], deferred=defer)
     if defer:
         return dict(adapted, lc2_reference={"action": "keep"}), record
     return adapted, record

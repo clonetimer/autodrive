@@ -444,7 +444,7 @@ def run_reference_probe(args,selected,controls,executed,model_hashes,*,reentry=F
 def run_timing_pairs(args, model_hashes):
     from lane_change_controller import LC3Config
     from r2_timing import CASES, summarize
-    report = dict(schema="r2_timing_v1", model_hashes=model_hashes, exploratory=True,
+    report = dict(schema="r2_timing_window_v2", model_hashes=model_hashes, exploratory=True,
                   cases=CASES, pairs=[], training=False, reserved_access=False)
     output = args.workspace/"r2_timing.json"
     write(output, report)

@@ -15,14 +15,14 @@ class TimingTests(unittest.TestCase):
         self.obs = dict(status="measured", current_lane=dict(lane_id="A", front_gap_m=17., front_speed_mps=1.))
 
     def choose(self, speed=7.):
-        return consider(self.control, self.a, self.obs, speed, True, .1)
+        return consider(self.control, self.a, self.obs, speed, True, .1, frame={})
 
     def test_defer_then_reselect(self):
-        a, log = self.choose()
-        self.assertEqual(log["advice"], "lead_limited")
+        a, log = self.choose(1.)
+        self.assertEqual(log["advice"], "defer")
         self.assertEqual(self.control.update(a)["state"], "keep")
         self.obs["current_lane"]["front_speed_mps"] = 3.
-        a, log = self.choose()
+        a, log = self.choose(1.)
         self.assertFalse(log["deferred"])
         self.assertEqual(self.control.update(a)["state"], "change_right")
         self.assertIsNone(self.choose()[1])
@@ -42,12 +42,12 @@ class TimingTests(unittest.TestCase):
 
     def test_missing_measurement_never_creates_action(self):
         self.obs["current_lane"]["front_speed_mps"] = None
-        a, log = self.choose()
+        a, log = self.choose(1.)
         self.assertIs(a, self.a)
         self.assertEqual(log["advice"], "unknown")
 
     def test_abstention(self):
-        result = summarize([dict(step=1, timing_decision=self.choose()[1])], [], self.control.config, .1)
+        result = summarize([dict(step=1, timing_decision=self.choose(1.)[1])], [], self.control.config, .1)
         self.assertEqual(result["completions"], 0)
         self.assertIsNone(result["deferred_frames"][0]["next_same_target"])
-        self.assertEqual(len(set(CASES)), 6)
+        self.assertEqual(len(set(CASES)), 10)

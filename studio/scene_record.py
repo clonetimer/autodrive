@@ -798,7 +798,7 @@ class SceneRecorder:
             from r2_timing import consider
             adapted, frame["timing_decision"] = consider(
                 self.lc3, adapted, tactical, float(frame["ego"]["speed"]), hazard_clear,
-                float(self.req.get("simulation_dt_s", 0.1)))
+                float(self.req.get("simulation_dt_s", 0.1)), frame=frame)
         lc3_receipt=self.lc3.update(adapted,dt=float(self.req.get("simulation_dt_s",0.1)))
         measured_target=adapted.get("target_lane") or {}
         if measured_target.get("lane_id")!=lc3_receipt["target_lane_id"]:
