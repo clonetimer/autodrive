@@ -4,6 +4,7 @@ This is an index of decision-relevant results. Raw JSON/JSONL, traces and CI art
 
 | Workflow run | Commit / context | Result | Decision-relevant evidence |
 |---|---|---|---|
+| Pending deadline | 2026-12-16 | Predeclared | Exact 100/50 updates at 0.1 s, completion first. Offline forecast only, same discovery, guards and arms. |
 | Pending paired reset | 2026-12-16 | Predeclared | Exact ties only, both P2 triggers, retain native and applied inputs. No changes to B1–B6. |
 | [49059323033](https://github.com/clonetimer/autodrive/actions/runs/49059323033) | `af198657e0d5a1d2bcc28f6ff64b6b7790ad5451` | FAIL | Exact reset check, dense 58004 invalid. Integrated completion failed. |
 | [49059330107](https://github.com/clonetimer/autodrive/actions/runs/49059330107) | PR for `af19865` | FAIL | All four survey pairs matched. Same right timeouts and integrated failure. No new seeds. |

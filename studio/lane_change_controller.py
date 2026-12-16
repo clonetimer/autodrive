@@ -199,6 +199,12 @@ class LC3Maneuver:
         self.reason="connected_lane_pair_segment_continuation"
         return True
 
+    def _deadline_reached(self, limit):
+        # 100 additions of 0.1 can yield 9.99999999999998. Do not schedule
+        # an extra command after processing the final measured frame.
+        return self.elapsed_s >= limit or math.isclose(
+            self.elapsed_s, limit, rel_tol=0., abs_tol=1e-12)
+
     def update(self,observation,dt=0.1):
         if not isinstance(observation,dict) or observation.get("schema")!="r1_lane_change_observation_v5":
             raise ValueError("expected r1_lane_change_observation_v5")
@@ -318,7 +324,7 @@ class LC3Maneuver:
         # Evaluate stable completion/return on the current measured frame before
         # expiring the maneuver. Otherwise the 8th consecutive in-tolerance
         # frame can be discarded at the deadline (observed at seed 58006).
-        if self.state in ("change_left","change_right") and self.elapsed_s>self.config.max_duration_s:
+        if self.state in ("change_left","change_right") and self._deadline_reached(self.config.max_duration_s):
             self._transition("return","maneuver_timeout")
             # This observation still measures the expired outbound lane. Retain
             # those errors on its event only. The next post-step observation
@@ -328,7 +334,7 @@ class LC3Maneuver:
                 "heading_error_rad":observation.get("target_heading_error_rad"),
             }
             return self.receipt(None,None,False,self.transitions[transition_start:])
-        elif self.state=="return" and self.elapsed_s>self.config.return_max_duration_s:
+        elif self.state=="return" and self._deadline_reached(self.config.return_max_duration_s):
             self._transition("keep","return_timeout")
             self._clear_lane_continuity()
             self.origin_lane_id=current_id

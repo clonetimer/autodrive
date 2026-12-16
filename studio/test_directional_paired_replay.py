@@ -351,6 +351,42 @@ class DirectionalPairedReplayTests(unittest.TestCase):
             self.assertEqual(sum(r["verified_stable_completions"] for r in result["pairs"]),1)
             self.assertEqual(json.loads((args.workspace/"left_return_survey.json").read_text()),result)
 
+    def test_return_window_intersects_both_actors_and_ttc(self):
+        from audit_stage_b_replay import gap_window
+        limits=dict(min_front_gap_m=15,min_rear_gap_m=15,min_front_ttc_s=2.5,min_rear_ttc_s=4)
+        lane=dict(status="measured",lane_id="origin",front=dict(net_gap_m=11,closing_speed_mps=-2),
+                  rear=dict(net_gap_m=40,closing_speed_mps=5))
+        f={"lc3_return_decision":dict(side="right",target_lane_id="origin",screening=limits),
+           "lane_change_candidates":{"right":lane}}
+        self.assertEqual(gap_window(f),dict(overlap=True,opens_s=2.,closes_s=4.))
+        lane["rear"]["net_gap_m"]=25
+        self.assertEqual(gap_window(f),dict(overlap=False))
+        lane["front"]["net_gap_m"]=0
+        self.assertIsNone(gap_window(f))
+        lane["front"]=None
+        lane["lane_id"]="other"
+        self.assertIsNone(gap_window(f))
+
+    def test_forecast_uses_only_past_and_keeps_successor_veto(self):
+        from audit_stage_b_replay import return_forecast
+        history=[dict(step=i,route_completion=.8+(i-361)*.01) for i in range(361,372)]
+        history[-1]["lc3_return_decision"]=dict(action="keep",reason_codes=["target_successor_gap"])
+        result=return_forecast(history)
+        self.assertAlmostEqual(result["eta_to_100pct_s"],1.)
+        self.assertAlmostEqual(result["horizon_s"],4.9)
+        self.assertIsNone(result["margin_for_full_5s"])
+        self.assertEqual(result["live_action"],"keep")
+        history[-1]["route_completion"]=.8
+        self.assertIsNone(return_forecast(history)["eta_to_100pct_s"])
+
+    def test_timeout_recovery_never_counts_as_planned_return(self):
+        from audit_stage_b_replay import return_timing
+        f=dict(step=1,success=False,truncated=True,terminated=False,
+               lane_change_lc3_candidate=dict(transitions=[dict(reason="maneuver_timeout")]))
+        self.assertEqual(return_timing([f])["starts"],[])
+        f["lane_change_lc3_candidate"]["transitions"][0]["reason"]="lc2_return_candidate_selected"
+        self.assertEqual(return_timing([f])["starts"],[dict(step=1,subsequent_frames=0)])
+
     def test_collision_regression_is_reported(self):
         base={"collisions":0,"out_of_road":0}
         candidate={"collisions":1,"out_of_road":0}

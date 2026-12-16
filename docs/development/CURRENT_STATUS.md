@@ -4,6 +4,10 @@
 
 [PR #76](https://github.com/clonetimer/autodrive/pull/76) stays Draft on `feat/studio-r1.5-stage-b-dynamics`, based on the isolated PR #75 branch. R1.4 landed via PR #73 at `05aa51bd55e73f3b153e3936a781d1488c2630d1`. Issue #74 tracks R1.5. The [acceptance contract](STAGE_B_ACCEPTANCE.md) and [experiment ledger](STAGE_B_EXPERIMENT_LOG.md) define the gates and retain earlier failures.
 
+## 2026-12-16 · Deadline correction and shadow return forecast
+
+Keep 6ab070b push 49774896130 and PR 49774909246 as independent reset evidence. Predeclare a separate test with identical reset ordering and unchanged arms, guards and thresholds. After checking completion, expire at the first frame reaching the 10 s / 5 s deadline (100 / 50 updates at 0.1 s), including floating point roundoff. No extra command. Predict remaining time to 100% from the past second of progress, capped by 420 steps. Intersect the projected exact-lane gap and TTC intervals with this budget. A full five-second margin is diagnostic only. Clipped overlaps are unknown. Never override successor vetoes or count timeout recovery. Audit each ZIP separately. Local P2 suites passed 225 tests.
+
 ## 2026-12-16 · Predeclared paired reset experiment
 
 Stage B remains open. Run both P2 triggers once. Only isolated paired workers opt into ordering exactly equidistant reset neighbors by their seven encoded values. Preserve native input, UUID order, boundary peers and applied slot indices. Compare all 62 applied values, first action and pose within each archive. Require all four survey pairs including dense 58004 on both runs. No general determinism claim. No changes after reset, to frozen sources, or to acceptance criteria. Keep 18 discovery cases, 420 steps, 10/5 s deadlines, primary 0.45, guarded +0.08 and all five pilot arms. Inspect return timing next, then velocity and steering. Finish B, C and Windows D before starting R2.

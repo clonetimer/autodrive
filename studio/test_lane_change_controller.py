@@ -211,6 +211,28 @@ class LC3Tests(unittest.TestCase):
         c=LC3Maneuver();c.update(obs("change_left"));r=c.update(obs(lane="L0",available=False));self.assertEqual(r["state"],"keep");self.assertEqual(r["reason"],"target_lane_no_longer_available")
     def test_gap_failure_aborts_to_keep(self):
         c=LC3Maneuver();c.update(obs("change_left"));r=c.update(obs(gap=False));self.assertEqual(r["state"],"keep");self.assertEqual(r["reason"],"target_gap_screen_failed")
+    def test_exact_ten_and_five_second_windows_have_no_extra_action(self):
+        c=LC3Maneuver(LC3Config(max_duration_s=10.0,return_max_duration_s=5.0))
+        c.update(obs("change_left"))
+        for _ in range(99):
+            self.assertEqual(c.update(obs())["state"],"change_left")
+        expired=c.update(obs())
+        self.assertEqual(expired["reason"],"maneuver_timeout")
+        self.assertIsNone(expired["steering_candidate"])
+        for _ in range(49):
+            self.assertEqual(c.update(obs(lat=.8))["state"],"return")
+        self.assertEqual(c.update(obs(lat=.8))["reason"],"return_timeout")
+
+    def test_eighth_stable_frame_at_exact_deadline_wins(self):
+        c=LC3Maneuver(LC3Config(max_duration_s=10.0))
+        c.update(obs("change_left"))
+        for _ in range(92):
+            c.update(obs())
+        for _ in range(8):
+            result=c.update(obs(lane="L1"))
+        self.assertEqual(result["reason"],"target_lane_stable_completion")
+        self.assertEqual(result["transitions"][0]["stable_frames"],8)
+
     def test_timeout_enters_return(self):
         c=LC3Maneuver(LC3Config(max_duration_s=.15));c.update(obs("change_left"));r=c.update(obs(),.1);r=c.update(obs(),.1);self.assertEqual(r["state"],"return");self.assertEqual(r["reason"],"maneuver_timeout")
     def test_timeout_does_not_apply_outbound_error_to_origin(self):
