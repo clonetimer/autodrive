@@ -4,6 +4,10 @@
 
 [PR #76](https://github.com/clonetimer/autodrive/pull/76) stays Draft on `feat/studio-r1.5-stage-b-dynamics`, based on the isolated PR #75 branch. R1.4 landed via PR #73 at `05aa51bd55e73f3b153e3936a781d1488c2630d1`. Issue #74 tracks R1.5. The [acceptance contract](STAGE_B_ACCEPTANCE.md) and [experiment ledger](STAGE_B_EXPERIMENT_LOG.md) define the gates and retain earlier failures.
 
+## Predeclared waiting-phase experiment · 2026-12-16
+
+Compare every left survey 0.45 candidate to a separate matched arm with the same 420-step request. Only while waiting for return with a positive front gap below 15 m as sole rejection, clear hazard shadow and verified rear screens in both lanes, trim positive pedal by at most 0.08, never below zero. Keep all return vetoes, braking, steering, hazard precedence, integrated arms, discovery, deadlines and hold thresholds. Compare live clearance, verified return, collisions, road exits, progress and jerk. Reject mismatches and regressions. No intervention is inconclusive. No promotion. Inspect return_coast_probe.json and audit each archive separately.
+
 ## Stage B · NOT PASSED · 2026-12-16
 
 [Draft PR #76](https://github.com/clonetimer/autodrive/pull/76) remains isolated on `feat/studio-r1.5-stage-b-dynamics`. See the [ledger](STAGE_B_EXPERIMENT_LOG.md) for four run and artifact links. [1a90cf2](https://github.com/clonetimer/autodrive/commit/1a90cf20104649439b989539624d0fc1d7438aeb) passed 225 local tests and both Windows/Linux P2 contracts. [Push 49775688334](https://github.com/clonetimer/autodrive/actions/runs/49775688334) and [PR 49775698410](https://github.com/clonetimer/autodrive/actions/runs/49775698410) failed only the P2 integrated physical completion step. Browser packaging skipped.

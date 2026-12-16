@@ -4,6 +4,10 @@
 **Project:** `clonetimer/autodrive`  
 **Do not reconstruct project history from chat. Read this file and the linked current evidence only.**
 
+## Predeclared waiting-phase experiment · 2026-12-16
+
+Compare every left survey 0.45 candidate to a separate matched arm with the same 420-step request. Only while waiting for return with a positive front gap below 15 m as sole rejection, clear hazard shadow and verified rear screens in both lanes, trim positive pedal by at most 0.08, never below zero. Keep all return vetoes, braking, steering, hazard precedence, integrated arms, discovery, deadlines and hold thresholds. Compare live clearance, verified return, collisions, road exits, progress and jerk. Reject mismatches and regressions. No intervention is inconclusive. No promotion. Inspect return_coast_probe.json and audit each archive separately.
+
 ## Stage B · NOT PASSED · 2026-12-16
 
 [Draft PR #76](https://github.com/clonetimer/autodrive/pull/76) remains isolated on `feat/studio-r1.5-stage-b-dynamics`. See the [ledger](STAGE_B_EXPERIMENT_LOG.md) for four run and artifact links. [1a90cf2](https://github.com/clonetimer/autodrive/commit/1a90cf20104649439b989539624d0fc1d7438aeb) passed 225 local tests and both Windows/Linux P2 contracts. [Push 49775688334](https://github.com/clonetimer/autodrive/actions/runs/49775688334) and [PR 49775698410](https://github.com/clonetimer/autodrive/actions/runs/49775698410) failed only the P2 integrated physical completion step. Browser packaging skipped.

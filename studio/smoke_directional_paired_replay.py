@@ -355,6 +355,45 @@ def run_left_survey(args,discovery,executed,model_hashes):
     return report
 
 
+def run_coast_probe(args,survey):
+    """Compare every left survey arm to one waiting-phase throttle ablation."""
+    results=[]
+    for control in survey["pairs"]:
+        request=control["provenance"]["request"]
+        label=f"coast-{control['scene']}-{control['seed']}"
+        path=args.workspace/control["candidate_label"]/SCENE_FILE
+        import hashlib
+        data=path.read_bytes()
+        require(hashlib.sha256(data).hexdigest()==control["arm_scene_sha256"]["hazard_response"],
+                "coast control digest mismatch")
+        scene=json.loads(data)
+        require(scene["request"]==request and len(scene["episodes"])==1 and
+                request["profile"]["steps"]==PAIRED_REPLAY_MAX_STEPS,"wrong coast control")
+        episode=scene["episodes"][0]
+        first=episode["frames"][0]
+        probe=run_one(label,True,args,request,hazard_response=True,
+                      steering_blend=DIRECTIONAL_STEERING_BLEND,lc3_max_duration_s=DIRECTIONAL_MAX_DURATION_S,
+                      lc3_longitudinal_assist=True,coast_probe=True)
+        paired=(control["paired_initial_state"] and
+                compare_reset_inputs(episode["reset_order"],probe["reset_order"])["identical"]
+                and first["model_action"]==probe["first_model_action"]
+                and all(first["ego"][k]==v for k,v in probe["initial_ego"].items()))
+        frames=json.loads((args.workspace/label/SCENE_FILE).read_text(encoding="utf-8"))["episodes"][0]["frames"]
+        steps=[f["step"] for f in frames if f["return_coast_pre_step"]["throttle_reduction"]>0]
+        result=dict(control_label=control["candidate_label"],probe_label=label,
+                    control_sha256=control["arm_scene_sha256"]["hazard_response"],
+                    probe_sha256=probe["scene_sha256"],trim_steps=steps,paired=paired)
+        if paired:
+            baseline=dict(collisions=control["collisions_lc3"],out_of_road=control["out_of_road_lc3"])
+            result["comparison"]=summarize_directional_evidence("left",probe["lc3_transitions"],
+                                             probe["applied_action_trace"],baseline,probe)
+            result["comparison"]["evaluated_arm"]="coast_probe_vs_primary"
+            result["dynamics"]=arm_dynamics(args.workspace,label,request)
+        results.append(result)
+        write(args.workspace/"return_coast_probe.json",dict(classification="exploratory only",pairs=results))
+    return results
+
+
 def main():
     parser=argparse.ArgumentParser()
     parser.add_argument("--engine",type=Path,required=True)
@@ -408,6 +447,9 @@ def main():
     probe=run_steering_probe(args,selected,controls,executed,model_hashes)
     opposition=run_opposition_probe(args,selected,controls,probe)
     survey=run_left_survey(args,discovery,executed,model_hashes)
+    coast=run_coast_probe(args,survey)
+    if any(not row["paired"] or row["comparison"]["safety_regression_vs_baseline"] for row in coast):
+        raise SystemExit("coast comparison detected invalid pair or safety regression")
     if any(row["safety_regression_vs_baseline"] for row in executed.values()):
         raise SystemExit("directional paired replay detected collision/off-road regression")
     if any(row["probe"]["safety_regression_vs_baseline"] for row in probe["directions"].values()):

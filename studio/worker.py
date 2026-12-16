@@ -24,6 +24,9 @@ def run(a):
             "LC-3 longitudinal progress assist requires isolated custom-run, LC-3 execution and hazard-response monitoring.")
     require(not a.lc3_limit_opposition or (a.lc3_longitudinal_assist and a.steering_blend==0.55),
             "LC-3 opposition probe requires the guarded 0.55 custom-run comparison.")
+    require(not a.coast_probe or (a.lc3_longitudinal_assist and a.steering_blend==0.45
+            and a.canonical_reset_ties and a.lc3_max_duration_s==10.0 and a.steering_sign==1),
+            "coast probe requires isolated guarded primary settings")
     sys.path.insert(0,str(a.engine.resolve()))
     import numpy as np
     import torch
@@ -84,6 +87,7 @@ def run(a):
             lc3_longitudinal_assist=a.lc3_longitudinal_assist,
             lc3_limit_opposition=a.lc3_limit_opposition,
             record_reset_order=a.record_reset_order,
+            coast_probe=a.coast_probe,
             canonical_reset_ties=a.canonical_reset_ties,
             hazard_response_enabled=a.hazard_response,
             hazard_pedal_floor=a.hazard_pedal_floor,
@@ -134,6 +138,7 @@ def main():
     p.add_argument("--lc3-max-duration-s",type=float,default=8.0,help="exploratory LC-3 outbound maneuver time window; does not change completion or gap thresholds")
     p.add_argument("--record-reset-order",action="store_true",help="archive initial state and neighbor ordering without changing model inputs")
     p.add_argument("--canonical-reset-ties",action="store_true",help="Stage B only: order exact reset ties by encoded features")
+    p.add_argument("--coast-probe",action="store_true")
     p.add_argument("--lc3-limit-opposition",action="store_true",help="isolated 0.55 approach steering probe")
     p.add_argument("--lc3-longitudinal-assist",action="store_true",help="exploratory bounded speed support only when target-lane gap is measured acceptable and cut-in shadow is clear")
     p.add_argument("--hazard-response",action="store_true",help="explicitly enable isolated exploratory online longitudinal hazard response; custom-run only")

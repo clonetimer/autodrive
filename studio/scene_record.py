@@ -513,14 +513,48 @@ def load_scene(folder,req):
     require(marker["summary"]==summary,"scene summary mismatch")
     return d,summary
 
+def return_coast(frame, pedal, hazard_clear):
+    """Isolated waiting-phase experiment. Never issue a brake or authorize a return."""
+    d=frame.get("lc3_return_decision") or {}
+    receipt=frame.get("lane_change_lc3_candidate") or {}
+    if (hazard_clear is not True or not number(pedal) or not 0 < pedal <= 1
+            or receipt.get("state")!="keep" or d.get("pending_return") is not True
+            or d.get("action")!="keep" or d.get("side") not in ("left","right")
+            or d.get("reason_codes")!=["front_gap_below_return_screen"]):
+        return pedal
+    lanes=frame.get("lane_change_candidates") or {}
+    target=lanes.get(d["side"]) or {}
+    current=lanes.get("current") or {}
+    if (not d.get("target_lane_id") or target.get("lane_id")!=d["target_lane_id"]
+            or not receipt.get("current_lane_id") or current.get("lane_id")!=receipt["current_lane_id"]
+            or current["lane_id"]==target["lane_id"]):
+        return pedal
+    gap=(target.get("front") or {}).get("net_gap_m")
+    if not number(gap) or not 0 < gap < 15:
+        return pedal
+    for lane in (current,target):
+        if lane.get("status")!="measured" or "rear" not in lane:
+            return pedal
+        rear=lane["rear"]
+        if rear is None:
+            continue
+        distance,rate,ttc=(rear.get(k) for k in ("net_gap_m","closing_speed_mps","ttc_s"))
+        if (not number(distance) or distance<15 or not number(rate)
+                or (rate>0 and (ttc is None or distance<4*rate))
+                or (ttc is not None and (not number(ttc) or ttc<4))):
+            return pedal
+    return max(0.,pedal-.08)
+
+
 class SceneRecorder:
     """Delegation wrapper local to one Studio evaluator process."""
-    def __init__(self,world,folder,req,*,lc3_execution_enabled=False,steering_sign=None,steering_blend=0.65,lc3_max_duration_s=8.0,lc3_longitudinal_assist=False,lc3_limit_opposition=False,record_reset_order=False,canonical_reset_ties=False,hazard_response_enabled=False,hazard_pedal_floor=-0.1,hazard_pedal_rate_per_s=0.5,hazard_release_s=0.5):
+    def __init__(self,world,folder,req,*,lc3_execution_enabled=False,steering_sign=None,steering_blend=0.65,lc3_max_duration_s=8.0,lc3_longitudinal_assist=False,lc3_limit_opposition=False,record_reset_order=False,canonical_reset_ties=False,coast_probe=False,hazard_response_enabled=False,hazard_pedal_floor=-0.1,hazard_pedal_rate_per_s=0.5,hazard_release_s=0.5):
         self.world=world;self.folder=Path(folder);self.req=req;self.episodes=[];self.current=None
         self.lc3_gate=LC3PreStepGate(enabled=lc3_execution_enabled,steering_sign=steering_sign,steering_blend=steering_blend,
                                      longitudinal_assist=lc3_longitudinal_assist,limit_opposition=lc3_limit_opposition)
         self.lc3_execution_enabled=bool(lc3_execution_enabled)
         self.record_reset_order=record_reset_order
+        self.coast_probe=coast_probe
         self.canonical_reset_ties=canonical_reset_ties
         self.run_id=self.folder.name
         self.live_map_file=None;self.live_map_sha256=None;self.lc3=LC3Maneuver(LC3Config(max_duration_s=float(lc3_max_duration_s)))
@@ -580,6 +614,11 @@ class SceneRecorder:
             if self.hazard_response_enabled and self.previous_hazard_shadow is not None else (None,None))
         hazard_clear=(pre_conflict is False and pre_rear_clear is True)
         final_action,action_provenance=self.lc3_gate.prepare(model_action,hazard_clear=hazard_clear)
+        before_coast=final_action[1]
+        if self.coast_probe and self.current["frames"] and not action_provenance["applied"]:
+            pedal=return_coast(self.current["frames"][-1],before_coast,hazard_clear)
+            final_action=[final_action[0],pedal]
+        coast_delta=before_coast-final_action[1]
         applied_actions=dict(actions)
         hazard_provenance={"enabled":self.hazard_response_enabled,"applied":False,"reason":"disabled","original_longitudinal":float(final_action[1]),"final_longitudinal":float(final_action[1])}
         if self.hazard_response_enabled:
@@ -587,7 +626,7 @@ class SceneRecorder:
             pedal,reason=self.hazard_response.update(float(final_action[1]),conflict=conflict,rear_clear=rear_clear,dt=float(self.req.get("simulation_dt_s",0.1)))
             hazard_provenance.update(reason=reason,conflict=conflict,rear_clear=rear_clear,final_longitudinal=float(pedal),applied=bool(pedal!=float(final_action[1])))
             final_action=[float(final_action[0]),float(pedal)]
-        if action_provenance["applied"] or hazard_provenance["applied"]:
+        if coast_delta or action_provenance["applied"] or hazard_provenance["applied"]:
             applied_array=np.asarray(final_action,dtype=np.float32)
             applied_action=[float(x) for x in applied_array]
             applied_actions["agent0"]=applied_array
@@ -603,6 +642,10 @@ class SceneRecorder:
                 action_provenance["longitudinal_source"]="hazard_response"
         result=self.world.step(applied_actions)
         frame=capture_frame(self.world,result[4]["agent0"],applied_action,result[2]["agent0"],result[3]["agent0"],self.req["profile"]["speed"])
+        if self.coast_probe:
+            frame["return_coast_pre_step"]={"throttle_reduction":coast_delta,
+                "before":before_coast,"after":hazard_provenance["original_longitudinal"],
+                "hazard_clear":hazard_clear}
         frame["model_action"]=model_action
         frame["hazard_response_pre_step"]=hazard_provenance
         frame["lc3_pre_step"]={
@@ -693,7 +736,7 @@ class SceneRecorder:
                 verify_any_report(self.folder,self.req)
                 d={"schema":SCHEMA,"source_commit":SOURCE_COMMIT,"request":self.req,"backend":"metadrive",
                    "training":False,"reserved_access":False,"vehicle_source":"post_step_snapshot_active_BaseVehicle","lc3_execution":{"enabled":self.lc3_execution_enabled,"steering_sign":self.lc3_gate.steering_sign,"steering_blend":self.lc3_gate.steering_blend,"max_duration_s":self.lc3.config.max_duration_s,"longitudinal_assist":self.lc3_gate.longitudinal_assist,
-                   "limit_opposition":self.lc3_gate.limit_opposition,"timing":"previous_post_step_observation_applied_before_next_world_step"},"hazard_response":{"enabled":self.hazard_response_enabled,"source":"previous_post_step_dynamic_cut_in_shadow","pedal_floor":self.hazard_pedal_floor,"pedal_rate_per_s":self.hazard_pedal_rate_per_s,"release_s":self.hazard_release_s},"episodes":self.episodes}
+                   "coast_probe":self.coast_probe,"limit_opposition":self.lc3_gate.limit_opposition,"timing":"previous_post_step_observation_applied_before_next_world_step"},"hazard_response":{"enabled":self.hazard_response_enabled,"source":"previous_post_step_dynamic_cut_in_shadow","pedal_floor":self.hazard_pedal_floor,"pedal_rate_per_s":self.hazard_pedal_rate_per_s,"release_s":self.hazard_release_s},"episodes":self.episodes}
                 summary=validate_scene(d,self.req,read(self.folder/"trajectories.json"))
                 blob=json.dumps(d,ensure_ascii=False,separators=(",",":"),allow_nan=False).encode("utf-8")
                 require(len(blob)<=MAX_BYTES,"scene archive too large")

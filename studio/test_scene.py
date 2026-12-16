@@ -226,4 +226,33 @@ class PairedResetTest(unittest.TestCase):
         canonical_reset(record,raw+[2]*7+[1]*7)
         self.assertEqual(record["input"],[0]*55+[1]*7)
         self.assertEqual(record["source_slots"][-1],8)
+class ReturnCoastTest(unittest.TestCase):
+    def setUp(self):
+        self.frame=dict(lc3_return_decision=dict(action="keep",pending_return=True,side="right",
+            reason_codes=["front_gap_below_return_screen"],target_lane_id="a"),
+            lane_change_lc3_candidate=dict(state="keep",current_lane_id="b"),
+            lane_change_candidates=dict(current=dict(status="measured",lane_id="b",rear=None),
+                right=dict(status="measured",lane_id="a",rear=None,front=dict(net_gap_m=8.))))
+
+    def test_only_trim_positive_throttle(self):
+        self.assertAlmostEqual(return_coast(self.frame,.5,True),.42)
+        self.assertEqual(return_coast(self.frame,.03,True),0.)
+        for pedal in (0.,-.3,-1.):
+            self.assertEqual(return_coast(self.frame,pedal,True),pedal)
+        self.assertEqual(return_coast(self.frame,.5,False),.5)
+        self.frame["lc3_return_decision"]["action"]="return_to_origin"
+        self.assertEqual(return_coast(self.frame,.5,True),.5)
+
+    def test_reject_unmeasured_or_unsafe_rear_and_wrong_lane(self):
+        for key in ("right","current"):
+            lane=self.frame["lane_change_candidates"][key]
+            for rear in (dict(net_gap_m=14.,closing_speed_mps=0.),dict(net_gap_m=20.,closing_speed_mps=6.,ttc_s=3.33),{}):
+                lane["rear"]=rear
+                self.assertEqual(return_coast(self.frame,.5,True),.5)
+            del lane["rear"]
+            self.assertEqual(return_coast(self.frame,.5,True),.5)
+            lane["rear"]=None
+        self.frame["lane_change_candidates"]["right"]["lane_id"]="c"
+        self.assertEqual(return_coast(self.frame,.5,True),.5)
+
 if __name__=="__main__":unittest.main()
