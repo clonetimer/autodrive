@@ -106,6 +106,22 @@ def capture_reset_order(snapshot, model_input):
             "tie_slots":[slots for slots in groups.values() if len(slots)>1]}
 
 
+def canonical_reset(record, expanded):
+    """Stage B only. Preserve native UUID order and permute exact distance ties."""
+    groups = record["tie_slots"]
+    n = max([6] + [group[-1] for group in groups])
+    require(len(expanded)==20+7*n and expanded[:62]==record["input"]
+            and all(number(x) for x in expanded), "inconsistent expanded reset")
+    blocks = [expanded[i:i+7] for i in range(20,len(expanded),7)]
+    slots = list(range(1,n+1))
+    for group in groups:
+        slots[group[0]-1:group[-1]] = sorted(group,key=lambda i:blocks[i-1])
+    record.update(native_input=record["input"], source_slots=slots[:6],
+                  ordering="exact_distance_then_state_v4_block",
+                  boundary_extra=expanded[62:],
+                  input=expanded[:20]+[x for i in slots[:6] for x in blocks[i-1]])
+
+
 def capture_frame(world,info,action,terminated,truncated,target_speed_mps):
     snapshot=world._last_snapshots["agent0"]
     ego=vehicle(snapshot.ego)
@@ -499,12 +515,13 @@ def load_scene(folder,req):
 
 class SceneRecorder:
     """Delegation wrapper local to one Studio evaluator process."""
-    def __init__(self,world,folder,req,*,lc3_execution_enabled=False,steering_sign=None,steering_blend=0.65,lc3_max_duration_s=8.0,lc3_longitudinal_assist=False,lc3_limit_opposition=False,record_reset_order=False,hazard_response_enabled=False,hazard_pedal_floor=-0.1,hazard_pedal_rate_per_s=0.5,hazard_release_s=0.5):
+    def __init__(self,world,folder,req,*,lc3_execution_enabled=False,steering_sign=None,steering_blend=0.65,lc3_max_duration_s=8.0,lc3_longitudinal_assist=False,lc3_limit_opposition=False,record_reset_order=False,canonical_reset_ties=False,hazard_response_enabled=False,hazard_pedal_floor=-0.1,hazard_pedal_rate_per_s=0.5,hazard_release_s=0.5):
         self.world=world;self.folder=Path(folder);self.req=req;self.episodes=[];self.current=None
         self.lc3_gate=LC3PreStepGate(enabled=lc3_execution_enabled,steering_sign=steering_sign,steering_blend=steering_blend,
                                      longitudinal_assist=lc3_longitudinal_assist,limit_opposition=lc3_limit_opposition)
         self.lc3_execution_enabled=bool(lc3_execution_enabled)
         self.record_reset_order=record_reset_order
+        self.canonical_reset_ties=canonical_reset_ties
         self.run_id=self.folder.name
         self.live_map_file=None;self.live_map_sha256=None;self.lc3=LC3Maneuver(LC3Config(max_duration_s=float(lc3_max_duration_s)))
         self.cut_in_monitor=DynamicCutInMonitor()
@@ -540,6 +557,18 @@ class SceneRecorder:
         if self.record_reset_order:
             self.current["reset_order"]=capture_reset_order(
                 self.world._last_snapshots["agent0"],result[0]["agent0"].tolist())
+            if self.canonical_reset_ties:
+                record = self.current["reset_order"]
+                expanded = record["input"]
+                n = len(record["neighbors"])
+                if n > 6:
+                    from src.envs.observation import build_state
+                    expanded = build_state(self.world._last_snapshots["agent0"],
+                                           neighbors=n, schema_version=4).tolist()
+                canonical_reset(record, expanded)
+                state = result[0]["agent0"].copy()
+                state[:] = record["input"]
+                result = ({**result[0], "agent0":state}, result[1])
         self.lc3.reset();self.lc3_gate.reset();self.cut_in_monitor.reset()
         self.hazard_response=HazardResponse(self.hazard_config)
         self.previous_hazard_shadow=None

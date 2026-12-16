@@ -201,4 +201,29 @@ class SceneTest(unittest.TestCase):
             self.assertEqual(load_scene(f,req)[1]["frames"],3)
             (f/SCENE_FILE).write_text("{}")
             with self.assertRaises(Blocked):load_scene(f,req)
+
+class PairedResetTest(unittest.TestCase):
+    def test_opposite_uuid_orders_same_input_only_for_exact_ties(self):
+        prefix = list(range(20))
+        def fixture(a,b,tied):
+            raw = prefix + [0]*14 + [a]*7 + [b]*7 + [0]*14
+            record = dict(input=raw, tie_slots=[[3,4]] if tied else [])
+            canonical_reset(record, raw)
+            self.assertEqual(record["native_input"], raw)
+            self.assertEqual(record["input"][:34], raw[:34])
+            return record
+        left, right = fixture(2,1,True), fixture(1,2,True)
+        self.assertEqual(left["input"], right["input"])
+        self.assertEqual(left["source_slots"], [1,2,4,3,5,6])
+        self.assertNotEqual(fixture(2,1,False)["input"], right["input"])
+
+    def test_sixth_slot_includes_all_boundary_peers(self):
+        raw = [0]*55 + [3]*7
+        record = dict(input=raw,tie_slots=[[6,7,8]])
+        for bad in (raw, [1]+raw[1:]+[0]*14, raw+[float("nan")]*14):
+            with self.assertRaises(ValueError):
+                canonical_reset(record,bad)
+        canonical_reset(record,raw+[2]*7+[1]*7)
+        self.assertEqual(record["input"],[0]*55+[1]*7)
+        self.assertEqual(record["source_slots"][-1],8)
 if __name__=="__main__":unittest.main()

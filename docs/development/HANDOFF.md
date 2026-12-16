@@ -1,8 +1,12 @@
 # AutoDrive — Next-Conversation Handoff
 
-**Last updated:** 2026-12-13<br>
+**Last updated:** 2026-12-16<br>
 **Project:** `clonetimer/autodrive`  
 **Do not reconstruct project history from chat. Read this file and the linked current evidence only.**
+
+## 2026-12-16 · Predeclared paired reset experiment
+
+Stage B remains open. Run both P2 triggers once. Only isolated paired workers opt into ordering exactly equidistant reset neighbors by their seven encoded values. Preserve native input, UUID order, boundary peers and applied slot indices. Compare all 62 applied values, first action and pose within each archive. Require all four survey pairs including dense 58004 on both runs. No general determinism claim. No changes after reset, to frozen sources, or to acceptance criteria. Keep 18 discovery cases, 420 steps, 10/5 s deadlines, primary 0.45, guarded +0.08 and all five pilot arms. Inspect return timing next, then velocity and steering. Finish B, C and Windows D before starting R2.
 
 ## Current task
 

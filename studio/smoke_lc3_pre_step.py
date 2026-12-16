@@ -38,7 +38,7 @@ def run_one(label, enabled, args, request, hazard_response=False, hazard_config=
     write(folder / "request.json", request)
     command = [
         sys.executable, str(Path(__file__).with_name("worker.py")),
-        "--kind", "custom-run", "--record-reset-order",
+        "--kind", "custom-run", "--record-reset-order", "--canonical-reset-ties",
         "--engine", str(args.engine.resolve()),
         "--models", str(args.models.resolve()),
         "--output", str(folder.resolve()),

@@ -1,8 +1,12 @@
 # AutoDrive — Current Engineering Status
 
-**2026-12-13 · Stage B integrated control acceptance · NOT PASSED**
+**2026-12-16 · Stage B integrated control acceptance · NOT PASSED**
 
 [PR #76](https://github.com/clonetimer/autodrive/pull/76) stays Draft on `feat/studio-r1.5-stage-b-dynamics`, based on the isolated PR #75 branch. R1.4 landed via PR #73 at `05aa51bd55e73f3b153e3936a781d1488c2630d1`. Issue #74 tracks R1.5. The [acceptance contract](STAGE_B_ACCEPTANCE.md) and [experiment ledger](STAGE_B_EXPERIMENT_LOG.md) define the gates and retain earlier failures.
+
+## 2026-12-16 · Predeclared paired reset experiment
+
+Stage B remains open. Run both P2 triggers once. Only isolated paired workers opt into ordering exactly equidistant reset neighbors by their seven encoded values. Preserve native input, UUID order, boundary peers and applied slot indices. Compare all 62 applied values, first action and pose within each archive. Require all four survey pairs including dense 58004 on both runs. No general determinism claim. No changes after reset, to frozen sources, or to acceptance criteria. Keep 18 discovery cases, 420 steps, 10/5 s deadlines, primary 0.45, guarded +0.08 and all five pilot arms. Inspect return timing next, then velocity and steering. Finish B, C and Windows D before starting R2.
 
 ## Full reset equality in live pairs
 
