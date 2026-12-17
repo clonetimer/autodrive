@@ -449,15 +449,18 @@ def run_timing_pairs(args, model_hashes, *, low_speed=False, replication=False):
     cases = tuple(c for c in CASES+EXTRA if not low_speed or c[1] in SEEDS)
     modes = ARMS if low_speed else MODES[:-2]
     if replication:
-        from r2_replication import NEW, REGRESSION, breakdown, check_isolation
-        cases = NEW + tuple(c for c in CASES+EXTRA if c[1] in REGRESSION)
-        modes = ("shadow", "steering_only")
+        from r2_replication import NEW, breakdown, check_isolation
+        REGRESSION = (58502,58503,58510)
+        cases = (tuple(("dense_progress", s, .28, 10.) for s in range(58601,58605))
+                 + tuple(("ramp_merge", s, .14, 9.) for s in range(58605,58609))
+                 + tuple(c for c in NEW if c[1] in REGRESSION))
+        modes = ("shadow", "steering_only", "conditional")
     report = dict(schema="r2_low_speed_v1" if low_speed else "r2_ablation_v1", model_hashes=model_hashes, exploratory=True,
                   cases=cases, pairs=[], training=False, reserved_access=False)
     output = args.workspace/("r2_low_speed.json" if low_speed else "r2_ablation.json")
     if replication:
-        report["schema"] = "r2_replication_v1"
-        output = args.workspace/"r2_replication.json"
+        report["schema"] = "r2_conditional_v1"
+        output = args.workspace/"r2_conditional.json"
     write(output, report)
     for scene, seed, density, speed in cases:
         request = custom_request("101", scene, traffic_density=density, target_speed=speed,
@@ -478,7 +481,7 @@ def run_timing_pairs(args, model_hashes, *, low_speed=False, replication=False):
                                 LC3Config(max_duration_s=10.), request.get("simulation_dt_s", .1))
             steps = {m: [f["step"] for f in frames if m in (f.get("timing_decision") or {}).get("triggers", [])]
                      for m in modes[1:]}
-            for mode in ARMS[1:]:
+            for mode in ARMS[1:] + ("conditional",):
                 steps[mode] = [row["selected"] for row in summary["attempts"]]
             if replication:
                 pair["group"] = "regression" if seed in REGRESSION else "new"
@@ -490,7 +493,7 @@ def run_timing_pairs(args, model_hashes, *, low_speed=False, replication=False):
             pair[arm] = dict(summary, label=label, scene_sha256=run["scene_sha256"],
                              collisions=run["collisions"], out_of_road=run["out_of_road"],
                              dynamics=arm_dynamics(args.workspace, label, request), trigger_steps=steps)
-            if arm in ARMS[1:]:
+            if arm in ARMS[1:] + ("conditional",):
                 plans = [x["lc3_pre_step"]["provenance"].get("coordination") for x in frames]
                 plans = [x for x in plans if x]
                 pair[arm]["plan_counts"] = dict(total=len(plans),

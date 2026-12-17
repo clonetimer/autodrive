@@ -37,6 +37,6 @@ def check_isolation(frames):
     for f in frames:
         p = f["lc3_pre_step"]["provenance"]
         c = p.get("coordination")
-        if c and (c["mode"] != "steering_only" or c["original_pedal"] != c["planned_pedal"]
+        if c and (c["mode"] not in ("steering_only","conditional") or c["original_pedal"] != c["planned_pedal"]
                   or abs(c["original_pedal"] - p["pre_hazard_longitudinal"]) > 1e-6):
             raise ValueError("unexpected pedal change in steering-only trial")

@@ -619,7 +619,7 @@ class SceneRecorder:
                 and lc3_execution_enabled and lc3_longitudinal_assist and hazard_response_enabled),
                 "timing requires isolated cubic control")
         self.ablation=ablation
-        if ablation in ("coordinate", "steering_only", "support_only"):
+        if ablation in ("coordinate", "steering_only", "support_only", "conditional"):
             require(timing_probe and reference_probe, "coordination requires isolated reference")
         self.timing_probe=timing_probe
         self.reentry_probe=reentry_probe
@@ -627,7 +627,7 @@ class SceneRecorder:
         self.canonical_reset_ties=canonical_reset_ties
         self.run_id=self.folder.name
         self.live_map_file=None;self.live_map_sha256=None;self.lc3=LC3Maneuver(LC3Config(max_duration_s=float(lc3_max_duration_s)))
-        if ablation in ("coordinate", "steering_only", "support_only"):
+        if ablation in ("coordinate", "steering_only", "support_only", "conditional"):
             self.lc3_gate.coordination = (self.lc3.config, float(req.get("simulation_dt_s", .1)), ablation)
         self.cut_in_monitor=DynamicCutInMonitor()
         self.hazard_response_enabled=bool(hazard_response_enabled)
@@ -823,6 +823,10 @@ class SceneRecorder:
         if self.lc3_gate.longitudinal_assist and lc3_receipt["steering_candidate"] is not None:
             lc3_receipt["assist_front_screen"]=assist_front_screen(frame,lc3_receipt["target_lane_id"])
         frame["lane_change_lc3_candidate"]=lc3_receipt
+        if self.ablation == "conditional":
+            from r2_coordination import recovery_weight
+            lc3_receipt["recovery_weight"] = recovery_weight(
+                self.current["frames"], float(self.req.get("simulation_dt_s", .1)))
         self.lc3_gate.observe(lc3_receipt)
 
     def close(self):

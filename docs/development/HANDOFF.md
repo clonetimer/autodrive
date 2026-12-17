@@ -1,5 +1,9 @@
 # AutoDrive — Next-Conversation Handoff
 
+## R2.1 phase 8 · predeclared conditional steering · 2026-12-17
+
+PR #77. Dense 58601–04 (.28, 10), ramp 58605–08 (.14, 9) plus separate regression 58502/58503/58510. All 33 runs including negatives. Cubic vs unconditional steering-only vs conditional. Require 0.5 s of nondecreasing speed with no negative pedal or hazard override within one outbound target, then scale shortening by min(1,speed/0.5). No timing veto or pedal changes. Compare first starts, retries, returns, progress, stopped time, jerk, incidents and actual intervention. Historical first steering difference 58502 at 150 and 58510 at 183, both near standstill. 284 local tests passed.
+
 ## R2.1 phase 7 · Do not promote global steering shortening · 2026-12-17
 
 [CI 49981671274](https://github.com/clonetimer/autodrive/actions/runs/49981671274) · [artifact 17085220669](https://github.com/clonetimer/autodrive/actions/runs/49981671274/artifacts/17085220669) · 5ca361cc7cc40194bfc0f1e2cba2b14d7993a854 · sha256:c440b9e8938b14421ba815d2eb198da8f03d0abcabcfc337b28739f35b40e9f5. 278 local tests, Windows/Ubuntu contracts and paired replay passed. Integrated gate failed. Verified ZIP, 30 scene digests, paired inputs, native holds, pedal isolation and low-speed counts. Zero recorded collisions or exits.
