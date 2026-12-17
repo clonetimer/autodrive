@@ -1,5 +1,11 @@
 # AutoDrive — Next-Conversation Handoff
 
+## R2.1 phase 6 · Retain steering-only for validation · 2026-12-17
+
+[CI 49965871148](https://github.com/clonetimer/autodrive/actions/runs/49965871148) · [artifact 17076463797](https://github.com/clonetimer/autodrive/actions/runs/49965871148/artifacts/17076463797) · 82d9a29b41ae991e2dd258b8b5a32159a98db031 · sha256:202357a0e3e42179145dbba03005360883b287b5293317a8269a36f94669aa24. 274 local tests. Windows/Ubuntu contracts and exploratory paired step passed. Integrated gate failed. Verified 16 dense_progress traces of 420 frames, hashes, resets, action isolation, native holds, measured dynamics and low-speed classifications. No collisions or road exits. Stable/return/timeout totals: cubic 2/1/4, steering-only 4/2/3, support-only and joint both 1/0/5.
+
+58007 steering-only retained retry and return 363/391 but stopped fraction rose 8.35% → 27.45%, progress fell .7463 → .6624. Both pedal variants lost retry. 58451 steering-only stable 333 and 401, deliberate return 361, second return pending. First attempt still timed out. 58452 no completion. 58232 all stable 102. Cubic ceiling 193/250 low-speed outbound frames, steering 237/303. Retain cubic default. Next independently replicate steering-only vs cubic on additional exploratory leads, separate first attempt and retries and assess low-speed costs. No promotion from four selected cases.
+
 ## R2.1 phase 6 · predeclared low-speed 2×2 · 2026-12-17
 
 PR #77. Retain Stage B gate and replace the optional extended sweep in this run with dense 58007, 58451, 58452 and contrasting 58232. Four 420-step arms per seed: unchanged cubic, steering shortening only, support reduction only and joint. Preserve immediate braking, +0.08 support cap, all screens and first selection. No timing veto. Compare completion, return, stopped time, progress, jerk and incidents. Attribute each outbound pre-action speed below 0.5 m/s to the ensuing applied command and measure speed differences over observed time. Not a causal acceleration estimate. Previous run 49956790500 cubic 193/250 low-speed samples at ceiling in the three difficult seeds. 274 local tests passed.
