@@ -59,4 +59,4 @@ class AblationTests(unittest.TestCase):
             adapted, log = consider(ctrl,a,obs,6.,True,.1,frame=frame,mode=mode)
             self.assertEqual(log["triggers"],["crossing","target"])
             self.assertEqual(adapted is not a, mode in ("target","crossing"))
-        self.assertEqual(len(set(EXTRA)),4)
+        self.assertEqual(len(set(EXTRA)),8)

@@ -268,6 +268,7 @@ class LC3PreStepGate:
         self.steering_sign=steering_sign
         self.steering_blend=steering_blend
         self.longitudinal_assist=bool(longitudinal_assist)
+        self.coordination=None
         self.reference_probe=reference_probe
         self.limit_opposition=limit_opposition is True
         self.reset()
@@ -292,7 +293,12 @@ class LC3PreStepGate:
             provenance.update(steering_owner="primary_fallback",reference=reference,
                               primary_steering=final[0])
             if reference is not None:
-                final=[self.steering_sign*reference["steering"],final[1]]
+                if self.coordination is not None:
+                    from r2_coordination import coordinate
+                    reference, pedal = coordinate(receipt, reference, final[1], provenance, *self.coordination)
+                else:
+                    pedal = final[1]
+                final=[self.steering_sign*reference["steering"],pedal]
                 provenance.update(steering_owner="cubic_reference",final_action=final.copy())
         self.last_provenance=provenance
         # Receipts are single-use and cannot be replayed across steps.

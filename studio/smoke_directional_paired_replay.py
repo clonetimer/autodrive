@@ -468,9 +468,17 @@ def run_timing_pairs(args, model_hashes):
                                 LC3Config(max_duration_s=10.), request.get("simulation_dt_s", .1))
             steps = {m: [f["step"] for f in frames if m in (f.get("timing_decision") or {}).get("triggers", [])]
                      for m in MODES[1:]}
+            steps["coordinate"] = [row["selected"] for row in summary["attempts"]]
             pair[arm] = dict(summary, label=label, scene_sha256=run["scene_sha256"],
                              collisions=run["collisions"], out_of_road=run["out_of_road"],
                              dynamics=arm_dynamics(args.workspace, label, request), trigger_steps=steps)
+            if arm == "coordinate":
+                plans = [x["lc3_pre_step"]["provenance"].get("coordination") for x in frames]
+                plans = [x for x in plans if x]
+                pair[arm]["plan_counts"] = dict(total=len(plans),
+                    shortened=sum(x["planned_m"] < x["nominal_m"] for x in plans),
+                    pedal_changes=sum(x["planned_pedal"] != x["original_pedal"] for x in plans),
+                    slow=sum(x["speed_mps"] < .5 for x in plans))
             if arm == "shadow":
                 control = run
                 require(not summary["deferred_frames"], "shadow changed selection")

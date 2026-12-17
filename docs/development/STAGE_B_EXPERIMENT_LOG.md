@@ -1,5 +1,9 @@
 # Stage B — Compact Experiment Ledger
 
+## R2.1 phase 5 · predeclared outbound coordination · 2026-12-17
+
+PR #77. All previous cases plus dense 58451/58452 (.28, 10), ramp 58453 (.14, 10), intersection 58454 (.08, 9). Run coordinate only where shadow selects at least one outbound maneuver. No timing veto in coordinate. Before native target entry, shorten eligible cubic length toward speed × remaining time after eight-frame reserve, floor 6 m and three times offset. Limit only added support to model floor or positive speed error × .04 within original support. Retain immediate braking, frozen controls, steering and pedal bounds, deadlines, return and hazard handling. Compare first selections, stable holds, return, stopped fraction, progress, comfort and incidents. 270 local tests passed.
+
 ## R2.1 phase 4 · No single veto promoted · 2026-12-17
 
 [CI 49949644569](https://github.com/clonetimer/autodrive/actions/runs/49949644569) · [artifact 17069909033](https://github.com/clonetimer/autodrive/actions/runs/49949644569/artifacts/17069909033) · 60783552969facd2a245cafb2aa3c61ee29b4a28 · sha256:e99fb3c0542c888c0ee5cbdc01599743bcbe262abd74ec1d311ae582ce6bd939. Windows/Ubuntu contracts and paired step passed, integrated completion failed. Verified all 19 scene hashes, reset matches, native holds, dynamics and successor identity. 14 cubic references + 5 triggered reruns. No collisions or road exits recorded. Four additional scenarios produced no starts. Rear and dual deficit lack closed-loop intervention coverage.
