@@ -619,6 +619,7 @@ class SceneRecorder:
                 and lc3_execution_enabled and lc3_longitudinal_assist and hazard_response_enabled),
                 "timing requires isolated cubic control")
         self.ablation=ablation
+        self.lc3_gate.pursuit = ablation == "pursuit"
         if ablation in ("coordinate", "steering_only", "support_only", "conditional"):
             require(timing_probe and reference_probe, "coordination requires isolated reference")
         self.timing_probe=timing_probe

@@ -268,6 +268,7 @@ class LC3PreStepGate:
         self.steering_sign=steering_sign
         self.steering_blend=steering_blend
         self.longitudinal_assist=bool(longitudinal_assist)
+        self.pursuit=False
         self.coordination=None
         self.reference_probe=reference_probe
         self.limit_opposition=limit_opposition is True
@@ -298,8 +299,15 @@ class LC3PreStepGate:
                     reference, pedal = coordinate(receipt, reference, final[1], provenance, *self.coordination)
                 else:
                     pedal = final[1]
-                final=[self.steering_sign*reference["steering"],pedal]
-                provenance.update(steering_owner="cubic_reference",final_action=final.copy())
+                plan = None
+                if self.pursuit and receipt["state"] in ("change_left", "change_right"):
+                    from r2_reachability import pursuit
+                    plan = pursuit(receipt)
+                final=[self.steering_sign*(plan or reference)["steering"],pedal]
+                if plan is not None:
+                    provenance.update(steering_owner="pure_pursuit", pursuit=plan, final_action=final.copy())
+                else:
+                    provenance.update(steering_owner="cubic_reference",final_action=final.copy())
         self.last_provenance=provenance
         # Receipts are single-use and cannot be replayed across steps.
         self.pending_receipt=None

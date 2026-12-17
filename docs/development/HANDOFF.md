@@ -1,5 +1,9 @@
 # AutoDrive — Next-Conversation Handoff
 
+## R2.1 phase 9 · predeclared pursuit comparison · 2026-12-17
+
+PR #77. All 11 previous pairs as regressions plus independent exploratory dense 58701–03 (.28,10), ramp 58704–05 (.14,9). Both arms including no starts. Lane tangent pure pursuit ahead max(4 m,1.5 s × speed) vs unchanged cubic. Use existing curvature scale and saturation, only during eligible outbound reference tracking. Preserve fallback, pedal, hazard response, return and deadlines. Audit native entry against event target at transition, path travelled, entry errors and time remaining, consecutive holds, ownership and non-entry vs late vs unsettled timeouts. Not a physical impossibility proof. Previous corrected run 49993253919 dense/ramp 58601–08 cubic: 5 no entry, 1 unsettled. 289 local tests passed.
+
 ## Phase 8 · Conditional steering not promoted · 2026-12-17
 
 [Corrected CI 49993253919](https://github.com/clonetimer/autodrive/actions/runs/49993253919) · [artifact 17089083204](https://github.com/clonetimer/autodrive/actions/runs/49993253919/artifacts/17089083204) · c5b9826cacf93b67839f40a15e094de40df01bf8 · sha256:079cbf682ea0bb217f12466588ab38694df5cd7d95b0e4168f345e30393033ab. 285 local tests, Windows/Ubuntu contracts and paired step passed, integrated physical gate failed. Verified 33 scene hashes, matched initial inputs, native holds, pedal isolation, recovery weights and low-speed counts. No recorded collisions or road exits.

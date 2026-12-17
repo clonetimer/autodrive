@@ -144,7 +144,7 @@ def main():
     p.add_argument("--record-reset-order",action="store_true",help="archive initial state and neighbor ordering without changing model inputs")
     p.add_argument("--canonical-reset-ties",action="store_true",help="Stage B only: order exact reset ties by encoded features")
     from r2_ablation import MODES
-    p.add_argument("--ablation",choices=MODES+("conditional",))
+    p.add_argument("--ablation",choices=MODES+("conditional","pursuit"))
     p.add_argument("--timing-probe",action="store_true")
     p.add_argument("--reentry-probe",action="store_true")
     p.add_argument("--reference-probe",action="store_true")

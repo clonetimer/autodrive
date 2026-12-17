@@ -454,13 +454,17 @@ def run_timing_pairs(args, model_hashes, *, low_speed=False, replication=False):
         cases = (tuple(("dense_progress", s, .28, 10.) for s in range(58601,58605))
                  + tuple(("ramp_merge", s, .14, 9.) for s in range(58605,58609))
                  + tuple(c for c in NEW if c[1] in REGRESSION))
-        modes = ("shadow", "steering_only", "conditional")
+        from r2_reachability import entry_report
+        REGRESSION = tuple(c[1] for c in cases)
+        cases += (tuple(("dense_progress", s, .28, 10.) for s in range(58701,58704))
+                  + tuple(("ramp_merge", s, .14, 9.) for s in range(58704,58706)))
+        modes = ("shadow", "pursuit")
     report = dict(schema="r2_low_speed_v1" if low_speed else "r2_ablation_v1", model_hashes=model_hashes, exploratory=True,
                   cases=cases, pairs=[], training=False, reserved_access=False)
     output = args.workspace/("r2_low_speed.json" if low_speed else "r2_ablation.json")
     if replication:
-        report["schema"] = "r2_conditional_v1"
-        output = args.workspace/"r2_conditional.json"
+        report["schema"] = "r2_reachability_v1"
+        output = args.workspace/"r2_reachability.json"
     write(output, report)
     for scene, seed, density, speed in cases:
         request = custom_request("101", scene, traffic_density=density, target_speed=speed,
@@ -481,19 +485,22 @@ def run_timing_pairs(args, model_hashes, *, low_speed=False, replication=False):
                                 LC3Config(max_duration_s=10.), request.get("simulation_dt_s", .1))
             steps = {m: [f["step"] for f in frames if m in (f.get("timing_decision") or {}).get("triggers", [])]
                      for m in modes[1:]}
-            for mode in ARMS[1:] + ("conditional",):
+            for mode in ARMS[1:] + ("conditional","pursuit"):
                 steps[mode] = [row["selected"] for row in summary["attempts"]]
             if replication:
                 pair["group"] = "regression" if seed in REGRESSION else "new"
                 check_isolation(frames)
                 summary["by_attempt"] = breakdown(frames, summary["attempts"])
+                summary["entry_reports"] = [
+                    entry_report(frames, row, LC3Config(max_duration_s=10.), request.get("simulation_dt_s",.1))
+                    for row in summary["by_attempt"]]
             if low_speed or replication:
                 require(not summary["deferred_frames"], "unexpected timing veto")
                 summary["low_speed"] = audit_low_speed(frames)
             pair[arm] = dict(summary, label=label, scene_sha256=run["scene_sha256"],
                              collisions=run["collisions"], out_of_road=run["out_of_road"],
                              dynamics=arm_dynamics(args.workspace, label, request), trigger_steps=steps)
-            if arm in ARMS[1:] + ("conditional",):
+            if arm in ARMS[1:] + ("conditional","pursuit"):
                 plans = [x["lc3_pre_step"]["provenance"].get("coordination") for x in frames]
                 plans = [x for x in plans if x]
                 pair[arm]["plan_counts"] = dict(total=len(plans),
