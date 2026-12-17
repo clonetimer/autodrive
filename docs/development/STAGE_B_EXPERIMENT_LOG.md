@@ -1,5 +1,13 @@
 # Stage B — Compact Experiment Ledger
 
+## R2.1 phase 4 · No single veto promoted · 2026-12-17
+
+[CI 49949644569](https://github.com/clonetimer/autodrive/actions/runs/49949644569) · [artifact 17069909033](https://github.com/clonetimer/autodrive/actions/runs/49949644569/artifacts/17069909033) · 60783552969facd2a245cafb2aa3c61ee29b4a28 · sha256:e99fb3c0542c888c0ee5cbdc01599743bcbe262abd74ec1d311ae582ce6bd939. Windows/Ubuntu contracts and paired step passed, integrated completion failed. Verified all 19 scene hashes, reset matches, native holds, dynamics and successor identity. 14 cubic references + 5 triggered reruns. No collisions or road exits recorded. Four additional scenarios produced no starts. Rear and dual deficit lack closed-loop intervention coverage.
+
+- Dense 58007 cubic stable 368, deliberate return 398 after initial timeout. Target, successor and centerline alone each lost this round trip with two timeouts (6, 19 and 5 deferrals respectively). Crossing alone deferred 7 frames, no retry. Matched 415 frames progress 0.7436 → 0.9525, jerk RMS 12.872 → 9.065. No completion credit.
+- Dense 58232 target only stable 111 vs 102, return pending. Matched 381 frames progress 0.6873 → 0.9609, jerk RMS 11.732 → 3.575.
+- Next separate opportunity generation from execution. Audit causal approach speed, available travel and low-speed occupancy after launch. Seek independent exploratory rear and crossing opportunities before intervention. Keep existing guards, cubic comparator and reserved-data boundary.
+
 ## R2.1 phase 4 · predeclared single-source ablation · 2026-12-17
 
 PR #77. All ten previous exploratory scenarios plus dense 58341/58342 (.36, 9 m/s), ramp 58343 (.18, 9), bottleneck 58344 (.20, 9). Unchanged cubic with shadow predictions, 420 steps. Run a separate closed loop for each source triggered in shadow: exact target front/rear, projected successor, centerline successor, crossing, dual deficit. Keep inactive cases explicitly, never count them as trials. Require same reset vector, pose, first action and initial trigger step. Centerline uses residual target length plus unique verified successor station minus half lengths and local tangent speeds. Require same vehicle ID and successor assignment on the previous tick. No intervention on ongoing/return maneuvers. Check starts, native holds, lost completions, returns, incidents, progress and jerk. 266 local tests including synthetic rear and crossing cases. No change to frozen controls or reserved data.
