@@ -1,5 +1,11 @@
 # AutoDrive — Current Engineering Status
 
+## Phase 8 · Conditional steering not promoted · 2026-12-17
+
+[Corrected CI 49993253919](https://github.com/clonetimer/autodrive/actions/runs/49993253919) · [artifact 17089083204](https://github.com/clonetimer/autodrive/actions/runs/49993253919/artifacts/17089083204) · c5b9826cacf93b67839f40a15e094de40df01bf8 · sha256:079cbf682ea0bb217f12466588ab38694df5cd7d95b0e4168f345e30393033ab. 285 local tests, Windows/Ubuntu contracts and paired step passed, integrated physical gate failed. Verified 33 scene hashes, matched initial inputs, native holds, pedal isolation, recovery weights and low-speed counts. No recorded collisions or road exits.
+
+New dense 58601–04 and ramp 58605–08: cubic / unconditional / conditional completions 2/3/2, timeouts 6/5/6, returns 1 each. First stable 2 of 6 starts each, two no-start pairs. Equal-seed mean stopped 16.20/16.89/16.77%, progress 71.39/71.82/71.77%, RMS jerk 8.827/9.147/8.685. Only unconditional completed the third attempt in 58602. Regression 58510 gained first completion but 58502 lost retry and 58503 later attempt timed out for both variants. Keep cubic. Next audit residual lateral distance, tracking availability and time at native entry on paired failures before further policy changes.
+
 ## Phase 8 correction · 2026-12-17
 
 Discard [run 49987903489](https://github.com/clonetimer/autodrive/actions/runs/49987903489) artifact 17087212923 on 0610f43e5e8795815cdcd4b0cd77bcab307e9f29 for efficacy. Recovery weight used history ending one step early, confirmed by replay. Include the latest unappended observation and test the recorder boundary. Same cases and policy.
