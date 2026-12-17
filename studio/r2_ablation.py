@@ -2,7 +2,7 @@
 import math
 from r2_window import lane_key, project
 
-MODES = ("shadow", "target", "successor", "arc", "crossing", "dual", "coordinate")
+MODES = ("shadow", "target", "successor", "arc", "crossing", "dual", "coordinate", "steering_only", "support_only")
 EXTRA = (("dense_progress", 58341, .36, 9.), ("dense_progress", 58342, .36, 9.),
          ("ramp_merge", 58343, .18, 9.), ("bottleneck_yield", 58344, .20, 9.),
          ("dense_progress", 58451, .28, 10.), ("dense_progress", 58452, .28, 10.),

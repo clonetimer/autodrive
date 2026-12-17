@@ -619,7 +619,7 @@ class SceneRecorder:
                 and lc3_execution_enabled and lc3_longitudinal_assist and hazard_response_enabled),
                 "timing requires isolated cubic control")
         self.ablation=ablation
-        if ablation == "coordinate":
+        if ablation in ("coordinate", "steering_only", "support_only"):
             require(timing_probe and reference_probe, "coordination requires isolated reference")
         self.timing_probe=timing_probe
         self.reentry_probe=reentry_probe
@@ -627,8 +627,8 @@ class SceneRecorder:
         self.canonical_reset_ties=canonical_reset_ties
         self.run_id=self.folder.name
         self.live_map_file=None;self.live_map_sha256=None;self.lc3=LC3Maneuver(LC3Config(max_duration_s=float(lc3_max_duration_s)))
-        if ablation == "coordinate":
-            self.lc3_gate.coordination = (self.lc3.config, float(req.get("simulation_dt_s", .1)))
+        if ablation in ("coordinate", "steering_only", "support_only"):
+            self.lc3_gate.coordination = (self.lc3.config, float(req.get("simulation_dt_s", .1)), ablation)
         self.cut_in_monitor=DynamicCutInMonitor()
         self.hazard_response_enabled=bool(hazard_response_enabled)
         self.hazard_pedal_floor=float(hazard_pedal_floor)

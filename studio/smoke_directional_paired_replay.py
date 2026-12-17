@@ -441,20 +441,23 @@ def run_reference_probe(args,selected,controls,executed,model_hashes,*,reentry=F
     return report
 
 
-def run_timing_pairs(args, model_hashes):
+def run_timing_pairs(args, model_hashes, *, low_speed=False):
     from lane_change_controller import LC3Config
     from r2_timing import CASES, summarize
     from r2_ablation import EXTRA, MODES
-    report = dict(schema="r2_ablation_v1", model_hashes=model_hashes, exploratory=True,
-                  cases=CASES+EXTRA, pairs=[], training=False, reserved_access=False)
-    output = args.workspace/"r2_ablation.json"
+    from r2_low_speed import SEEDS, ARMS, audit_low_speed
+    cases = tuple(c for c in CASES+EXTRA if not low_speed or c[1] in SEEDS)
+    modes = ARMS if low_speed else MODES[:-2]
+    report = dict(schema="r2_low_speed_v1" if low_speed else "r2_ablation_v1", model_hashes=model_hashes, exploratory=True,
+                  cases=cases, pairs=[], training=False, reserved_access=False)
+    output = args.workspace/("r2_low_speed.json" if low_speed else "r2_ablation.json")
     write(output, report)
-    for scene, seed, density, speed in CASES+EXTRA:
+    for scene, seed, density, speed in cases:
         request = custom_request("101", scene, traffic_density=density, target_speed=speed,
                                  max_steps=420, seed_start=seed, episode_count=1)
         pair = dict(scene=scene, seed=seed, paired=True, safety_regression=False, inactive=[])
         report["pairs"].append(pair)
-        for arm in MODES:
+        for arm in modes:
             if arm != "shadow" and not pair["shadow"]["trigger_steps"][arm]:
                 pair["inactive"].append(arm)
                 continue
@@ -467,12 +470,16 @@ def run_timing_pairs(args, model_hashes):
             summary = summarize(frames, run["lc3_transitions"],
                                 LC3Config(max_duration_s=10.), request.get("simulation_dt_s", .1))
             steps = {m: [f["step"] for f in frames if m in (f.get("timing_decision") or {}).get("triggers", [])]
-                     for m in MODES[1:]}
-            steps["coordinate"] = [row["selected"] for row in summary["attempts"]]
+                     for m in modes[1:]}
+            for mode in ARMS[1:]:
+                steps[mode] = [row["selected"] for row in summary["attempts"]]
+            if low_speed:
+                require(not summary["deferred_frames"], "unexpected timing veto")
+                summary["low_speed"] = audit_low_speed(frames)
             pair[arm] = dict(summary, label=label, scene_sha256=run["scene_sha256"],
                              collisions=run["collisions"], out_of_road=run["out_of_road"],
                              dynamics=arm_dynamics(args.workspace, label, request), trigger_steps=steps)
-            if arm == "coordinate":
+            if arm in ARMS[1:]:
                 plans = [x["lc3_pre_step"]["provenance"].get("coordination") for x in frames]
                 plans = [x for x in plans if x]
                 pair[arm]["plan_counts"] = dict(total=len(plans),
@@ -555,7 +562,7 @@ def main():
     cubic = {side: pair["probe"] for side, pair in reference["directions"].items()}
     reentry = run_reference_probe(args,selected,controls,cubic,model_hashes,reentry=True)
     coast=run_coast_probe(args,survey)
-    run_timing_pairs(args, model_hashes)
+    run_timing_pairs(args, model_hashes, low_speed=True)
     if set(reentry["directions"]) != {"left","right"} or any(
             d["safety_regression_vs_primary"] or d["probe"]["safety_regression_vs_baseline"]
             for d in reentry["directions"].values()):

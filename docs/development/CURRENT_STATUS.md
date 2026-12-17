@@ -1,5 +1,9 @@
 # AutoDrive — Current Engineering Status
 
+## R2.1 phase 6 · predeclared low-speed 2×2 · 2026-12-17
+
+PR #77. Retain Stage B gate and replace the optional extended sweep in this run with dense 58007, 58451, 58452 and contrasting 58232. Four 420-step arms per seed: unchanged cubic, steering shortening only, support reduction only and joint. Preserve immediate braking, +0.08 support cap, all screens and first selection. No timing veto. Compare completion, return, stopped time, progress, jerk and incidents. Attribute each outbound pre-action speed below 0.5 m/s to the ensuing applied command and measure speed differences over observed time. Not a causal acceleration estimate. Previous run 49956790500 cubic 193/250 low-speed samples at ceiling in the three difficult seeds. 274 local tests passed.
+
 ## R2.1 phase 5 · Reject joint shortening and support reduction · 2026-12-17
 
 [CI 49956790500](https://github.com/clonetimer/autodrive/actions/runs/49956790500) · [artifact 17075370220](https://github.com/clonetimer/autodrive/actions/runs/49956790500/artifacts/17075370220) · c362374a208bd1007545ed02607979706c27b734 · sha256:b7768085114d8a59742fcd463b658b1d346685197d0f5e2cabceb366ec03af20. 270 local tests, Windows/Ubuntu contracts and paired step passed. Integrated completion failed. Verified ZIP, scene hashes, paired inputs, native holds, dynamics and per-step coordination limits. 18 references, nine paired coordinate trials of 420 frames each. Cubic → coordinate: stable 7 → 6, deliberate returns 3 → 2, timeouts 4 → 5, one cancellation and one incomplete each. No recorded road exits or collisions in these pairs.
