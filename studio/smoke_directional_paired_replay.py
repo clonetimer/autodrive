@@ -13,7 +13,7 @@ from pathlib import Path
 from audit_lc3_completion import matches_completed_origin
 from contract import write, require, check_source, check_models, custom_request
 from audit_stage_b_dynamics import summarize_frames
-from scene_record import SCENE_FILE
+from scene_record import SCENE_FILE, REENTRY_RATE_PER_S
 from smoke_lc3_pre_step import run_one, experiment_provenance
 
 
@@ -206,7 +206,8 @@ def compare_reset_inputs(baseline, candidate):
             "baseline_tie_slots":baseline["tie_slots"],"candidate_tie_slots":candidate["tie_slots"]}
 
 
-def run_candidate(args,row,side,request,baseline,blend,*,limit_opposition=False,survey=False,reference_probe=False):
+def run_candidate(args,row,side,request,baseline,blend,*,limit_opposition=False,survey=False,reference_probe=False,reentry_probe=False):
+    require(not reentry_probe or reference_probe,"re-entry requires reference")
     require(not reference_probe or (not survey and not limit_opposition and
             blend==DIRECTIONAL_STEERING_BLEND and request["profile"]["steps"]==420),
             "reference requires isolated primary settings")
@@ -220,13 +221,13 @@ def run_candidate(args,row,side,request,baseline,blend,*,limit_opposition=False,
     if limit_opposition:
         prefix="opposition"
     elif reference_probe:
-        prefix="reference"
+        prefix="reentry" if reentry_probe else "reference"
     elif survey:
         prefix="return-survey"
     label=f"{prefix}-{side}-{row['scene']}-{row['seed']}-lc3-hazard"
     enabled=run_one(label,True,args,request,hazard_response=True,steering_blend=blend,
                     lc3_max_duration_s=DIRECTIONAL_MAX_DURATION_S,lc3_longitudinal_assist=True,
-                    limit_opposition=limit_opposition,reference_probe=reference_probe)
+                    limit_opposition=limit_opposition,reference_probe=reference_probe,reentry_probe=reentry_probe)
     reset=compare_reset_inputs(baseline["reset_order"],enabled["reset_order"])
     paired=(reset["identical"] and baseline["initial_ego"]==enabled["initial_ego"]
             and baseline["first_model_action"]==enabled["first_model_action"])
@@ -265,7 +266,8 @@ def run_candidate(args,row,side,request,baseline,blend,*,limit_opposition=False,
     if reference_probe:
         require(all(step.get("steering_owner") in ("cubic_reference","primary_fallback")
                     for step in applied),"missing steering owner")
-        evidence.update(evaluated_arm="unified_reference",
+        evidence.update(evaluated_arm="r2_reentry" if reentry_probe else "unified_reference",
+                        limited_steps=sum(bool(x.get("reentry_limited")) for x in applied),
                         reference_steps=sum(x["steering_owner"]=="cubic_reference" for x in applied),
                         fallback_steps=sum(x["steering_owner"]=="primary_fallback" for x in applied))
     return {**identity,**evidence}
@@ -405,15 +407,15 @@ def run_coast_probe(args,survey):
     return results
 
 
-def run_reference_probe(args,selected,controls,executed,model_hashes):
-    report={"schema":"r1_stage_b_cubic_reference_v1","model_hashes":model_hashes,
+def run_reference_probe(args,selected,controls,executed,model_hashes,*,reentry=False):
+    report={"schema":"r2_reentry_v2" if reentry else "r1_stage_b_cubic_reference_v1","model_hashes":model_hashes,
             "classification":"exploratory only, excluded from integrated acceptance",
             "training":False,"reserved_access":False,"directions":{}}
     for side,row in selected.items():
         request,baseline=controls[side]
         primary=executed[side]
         probe=run_candidate(args,row,side,request,baseline,DIRECTIONAL_STEERING_BLEND,
-                            reference_probe=True)
+                            reference_probe=True,reentry_probe=reentry)
         require(probe["provenance"]==primary["provenance"] and
                 probe["arm_scene_sha256"]["baseline"]==primary["arm_scene_sha256"]["baseline"],
                 "unmatched reference comparison")
@@ -423,8 +425,105 @@ def run_reference_probe(args,selected,controls,executed,model_hashes):
                                                 ("collisions_lc3","out_of_road_lc3")),
             "dynamics":{name:arm_dynamics(args.workspace,item["candidate_label"],request)
                         for name,item in (("primary",primary),("probe",probe))}}
-        write(args.workspace/"unified_reference.json",report)
+        if reentry:
+            report["support_policy"] = dict(negative_release="zero_with_model_floor",
+                                            positive_rate_per_s=REENTRY_RATE_PER_S)
+            from r2_feasibility import audit
+            for item in (primary, probe):
+                scene = json.loads((args.workspace/item["candidate_label"]/SCENE_FILE).read_text(encoding="utf-8"))
+                shadow = audit(scene["episodes"][0]["frames"], item["transitions"],
+                               DIRECTIONAL_MAX_DURATION_S, request.get("simulation_dt_s", 0.1))
+                report["directions"][side][item["evaluated_arm"]+"_attempts"] = shadow["attempts"]
+                item["feasibility"] = shadow
+            write(args.workspace/"r2_reentry.json",report)
+        else:
+            write(args.workspace/"unified_reference.json",report)
     return report
+
+
+def run_timing_pairs(args, model_hashes, *, low_speed=False, replication=False):
+    from lane_change_controller import LC3Config
+    from r2_timing import CASES, summarize
+    from r2_ablation import EXTRA, MODES
+    from r2_low_speed import SEEDS, ARMS, audit_low_speed
+    cases = tuple(c for c in CASES+EXTRA if not low_speed or c[1] in SEEDS)
+    modes = ARMS if low_speed else MODES[:-2]
+    if replication:
+        from r2_replication import NEW, breakdown, check_isolation
+        REGRESSION = (58502,58503,58510)
+        cases = (tuple(("dense_progress", s, .28, 10.) for s in range(58601,58605))
+                 + tuple(("ramp_merge", s, .14, 9.) for s in range(58605,58609))
+                 + tuple(c for c in NEW if c[1] in REGRESSION))
+        from r2_reachability import entry_report
+        REGRESSION = tuple(c[1] for c in cases)
+        cases += (tuple(("dense_progress", s, .28, 10.) for s in range(58701,58704))
+                  + tuple(("ramp_merge", s, .14, 9.) for s in range(58704,58706)))
+        modes = ("shadow", "pursuit")
+    report = dict(schema="r2_low_speed_v1" if low_speed else "r2_ablation_v1", model_hashes=model_hashes, exploratory=True,
+                  cases=cases, pairs=[], training=False, reserved_access=False)
+    output = args.workspace/("r2_low_speed.json" if low_speed else "r2_ablation.json")
+    if replication:
+        report["schema"] = "r2_reachability_v1"
+        output = args.workspace/"r2_reachability.json"
+    write(output, report)
+    for scene, seed, density, speed in cases:
+        request = custom_request("101", scene, traffic_density=density, target_speed=speed,
+                                 max_steps=420, seed_start=seed, episode_count=1)
+        pair = dict(scene=scene, seed=seed, paired=True, safety_regression=False, inactive=[])
+        report["pairs"].append(pair)
+        for arm in modes:
+            if not replication and arm != "shadow" and not pair["shadow"]["trigger_steps"][arm]:
+                pair["inactive"].append(arm)
+                continue
+            label = f"ablation-{scene}-{seed}-{arm}"
+            run = run_one(label, True, args, request, hazard_response=True, steering_blend=.45,
+                          lc3_max_duration_s=10., lc3_longitudinal_assist=True,
+                          reference_probe=True, timing_probe=True, ablation=arm)
+            data = json.loads((args.workspace/label/SCENE_FILE).read_text(encoding="utf-8"))
+            frames = data["episodes"][0]["frames"]
+            summary = summarize(frames, run["lc3_transitions"],
+                                LC3Config(max_duration_s=10.), request.get("simulation_dt_s", .1))
+            steps = {m: [f["step"] for f in frames if m in (f.get("timing_decision") or {}).get("triggers", [])]
+                     for m in modes[1:]}
+            for mode in ARMS[1:] + ("conditional","pursuit"):
+                steps[mode] = [row["selected"] for row in summary["attempts"]]
+            if replication:
+                pair["group"] = "regression" if seed in REGRESSION else "new"
+                check_isolation(frames)
+                summary["by_attempt"] = breakdown(frames, summary["attempts"])
+                summary["entry_reports"] = [
+                    entry_report(frames, row, LC3Config(max_duration_s=10.), request.get("simulation_dt_s",.1))
+                    for row in summary["by_attempt"]]
+            if low_speed or replication:
+                require(not summary["deferred_frames"], "unexpected timing veto")
+                summary["low_speed"] = audit_low_speed(frames)
+            pair[arm] = dict(summary, label=label, scene_sha256=run["scene_sha256"],
+                             collisions=run["collisions"], out_of_road=run["out_of_road"],
+                             dynamics=arm_dynamics(args.workspace, label, request), trigger_steps=steps)
+            if arm in ARMS[1:] + ("conditional","pursuit"):
+                plans = [x["lc3_pre_step"]["provenance"].get("coordination") for x in frames]
+                plans = [x for x in plans if x]
+                pair[arm]["plan_counts"] = dict(total=len(plans),
+                    shortened=sum(x["planned_m"] < x["nominal_m"] for x in plans),
+                    pedal_changes=sum(x["planned_pedal"] != x["original_pedal"] for x in plans),
+                    slow=sum(x["speed_mps"] < .5 for x in plans))
+            if arm == "shadow":
+                control = run
+                require(not summary["deferred_frames"], "shadow changed selection")
+            else:
+                matched = (compare_reset_inputs(control["reset_order"], run["reset_order"])["identical"]
+                           and control["initial_ego"] == run["initial_ego"]
+                           and control["first_model_action"] == run["first_model_action"]
+                           and steps[arm][:1] == pair["shadow"]["trigger_steps"][arm][:1])
+                regression = any(run[k] > control[k] for k in ("collisions", "out_of_road"))
+                pair[arm].update(paired=matched, safety_regression=regression,
+                                 lost_completions=max(0,pair["shadow"]["completions"]-summary["completions"]))
+                pair["paired"] &= matched
+                pair["safety_regression"] |= regression
+            write(output, report)
+        write(output, report)
+    require(all(p["paired"] and not p["safety_regression"] for p in report["pairs"]),
+            "timing experiment unmatched or safety regression")
 
 
 def main():
@@ -481,7 +580,14 @@ def main():
     opposition=run_opposition_probe(args,selected,controls,probe)
     survey=run_left_survey(args,discovery,executed,model_hashes)
     reference=run_reference_probe(args,selected,controls,executed,model_hashes)
+    cubic = {side: pair["probe"] for side, pair in reference["directions"].items()}
+    reentry = run_reference_probe(args,selected,controls,cubic,model_hashes,reentry=True)
     coast=run_coast_probe(args,survey)
+    run_timing_pairs(args, model_hashes, replication=True)
+    if set(reentry["directions"]) != {"left","right"} or any(
+            d["safety_regression_vs_primary"] or d["probe"]["safety_regression_vs_baseline"]
+            for d in reentry["directions"].values()):
+        raise SystemExit("re-entry comparison incomplete or safety regression")
     if set(reference["directions"])!={"left","right"} or any(
             d["safety_regression_vs_primary"] or d["probe"]["safety_regression_vs_baseline"]
             for d in reference["directions"].values()):
