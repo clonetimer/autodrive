@@ -1,5 +1,9 @@
 # AutoDrive — Next-Conversation Handoff
 
+## R2.1 phase 7 · predeclared steering replication · 2026-12-17
+
+PR #77. Preserve the phase 6 steering-only and cubic implementations unchanged. All 12 new exploratory pairs (dense 58501–58508 at .28, 10 m/s and ramp 58509–58512 at .14, 9 m/s) plus separate historical regression dense 58007/58451/58452. Run both arms for every seed, 420 steps requested. Report first attempt, retries after cancellation or timeout, subsequent changes, incomplete and no-start episodes separately. Check native holds, pedal isolation, same initial inputs, lost completions, incidents, progress, comfort, low-speed ceiling runs. No changes to safety screens or integrated acceptance. 278 local tests passed.
+
 ## R2.1 phase 6 · Retain steering-only for validation · 2026-12-17
 
 [CI 49965871148](https://github.com/clonetimer/autodrive/actions/runs/49965871148) · [artifact 17076463797](https://github.com/clonetimer/autodrive/actions/runs/49965871148/artifacts/17076463797) · 82d9a29b41ae991e2dd258b8b5a32159a98db031 · sha256:202357a0e3e42179145dbba03005360883b287b5293317a8269a36f94669aa24. 274 local tests. Windows/Ubuntu contracts and exploratory paired step passed. Integrated gate failed. Verified 16 dense_progress traces of 420 frames, hashes, resets, action isolation, native holds, measured dynamics and low-speed classifications. No collisions or road exits. Stable/return/timeout totals: cubic 2/1/4, steering-only 4/2/3, support-only and joint both 1/0/5.

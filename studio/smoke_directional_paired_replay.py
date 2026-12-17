@@ -441,16 +441,23 @@ def run_reference_probe(args,selected,controls,executed,model_hashes,*,reentry=F
     return report
 
 
-def run_timing_pairs(args, model_hashes, *, low_speed=False):
+def run_timing_pairs(args, model_hashes, *, low_speed=False, replication=False):
     from lane_change_controller import LC3Config
     from r2_timing import CASES, summarize
     from r2_ablation import EXTRA, MODES
     from r2_low_speed import SEEDS, ARMS, audit_low_speed
     cases = tuple(c for c in CASES+EXTRA if not low_speed or c[1] in SEEDS)
     modes = ARMS if low_speed else MODES[:-2]
+    if replication:
+        from r2_replication import NEW, REGRESSION, breakdown, check_isolation
+        cases = NEW + tuple(c for c in CASES+EXTRA if c[1] in REGRESSION)
+        modes = ("shadow", "steering_only")
     report = dict(schema="r2_low_speed_v1" if low_speed else "r2_ablation_v1", model_hashes=model_hashes, exploratory=True,
                   cases=cases, pairs=[], training=False, reserved_access=False)
     output = args.workspace/("r2_low_speed.json" if low_speed else "r2_ablation.json")
+    if replication:
+        report["schema"] = "r2_replication_v1"
+        output = args.workspace/"r2_replication.json"
     write(output, report)
     for scene, seed, density, speed in cases:
         request = custom_request("101", scene, traffic_density=density, target_speed=speed,
@@ -458,7 +465,7 @@ def run_timing_pairs(args, model_hashes, *, low_speed=False):
         pair = dict(scene=scene, seed=seed, paired=True, safety_regression=False, inactive=[])
         report["pairs"].append(pair)
         for arm in modes:
-            if arm != "shadow" and not pair["shadow"]["trigger_steps"][arm]:
+            if not replication and arm != "shadow" and not pair["shadow"]["trigger_steps"][arm]:
                 pair["inactive"].append(arm)
                 continue
             label = f"ablation-{scene}-{seed}-{arm}"
@@ -473,7 +480,11 @@ def run_timing_pairs(args, model_hashes, *, low_speed=False):
                      for m in modes[1:]}
             for mode in ARMS[1:]:
                 steps[mode] = [row["selected"] for row in summary["attempts"]]
-            if low_speed:
+            if replication:
+                pair["group"] = "regression" if seed in REGRESSION else "new"
+                check_isolation(frames)
+                summary["by_attempt"] = breakdown(frames, summary["attempts"])
+            if low_speed or replication:
                 require(not summary["deferred_frames"], "unexpected timing veto")
                 summary["low_speed"] = audit_low_speed(frames)
             pair[arm] = dict(summary, label=label, scene_sha256=run["scene_sha256"],
@@ -562,7 +573,7 @@ def main():
     cubic = {side: pair["probe"] for side, pair in reference["directions"].items()}
     reentry = run_reference_probe(args,selected,controls,cubic,model_hashes,reentry=True)
     coast=run_coast_probe(args,survey)
-    run_timing_pairs(args, model_hashes, low_speed=True)
+    run_timing_pairs(args, model_hashes, replication=True)
     if set(reentry["directions"]) != {"left","right"} or any(
             d["safety_regression_vs_primary"] or d["probe"]["safety_regression_vs_baseline"]
             for d in reentry["directions"].values()):
