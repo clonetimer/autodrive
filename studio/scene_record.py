@@ -826,7 +826,7 @@ class SceneRecorder:
         if self.ablation == "conditional":
             from r2_coordination import recovery_weight
             lc3_receipt["recovery_weight"] = recovery_weight(
-                self.current["frames"], float(self.req.get("simulation_dt_s", .1)))
+                self.current["frames"] + [frame], float(self.req.get("simulation_dt_s", .1)))
         self.lc3_gate.observe(lc3_receipt)
 
     def close(self):

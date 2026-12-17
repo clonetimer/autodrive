@@ -39,3 +39,22 @@ class ConditionalTests(unittest.TestCase):
                                     {},LC3Config(max_duration_s=10.),.1,"conditional")
             self.assertEqual(result["length_m"],expected)
             self.assertEqual(pedal,.08)
+
+    def test_recorder_includes_latest_unappended_frame(self):
+        from scene_record import SceneRecorder
+        from unittest.mock import Mock, patch
+        recorder = SceneRecorder.__new__(SceneRecorder)
+        recorder.world = Mock()
+        recorder.current = dict(frames=self.frames[:-1])
+        recorder.req = dict(profile=dict(speed=10.))
+        recorder.ablation = "conditional"
+        recorder.lc3 = Mock(state="change_left",target_lane_id=["B"],origin_lane_id=["A"])
+        recorder.lc3.update.return_value = self.frames[-1]["lane_change_lc3_candidate"]
+        recorder.lc3_gate = Mock(longitudinal_assist=False)
+        recorder.origin_predecessor = None
+        recorder.lc3.return_available = False
+        recorder.lc3.last_completed_origin_lane_id = None
+        recorder.lc3.last_completed_target_lane_id = None
+        with patch("scene_record.select_lc3_tracking_reference",return_value=(None,{})):
+            recorder._observe_maneuver(self.frames[-1], True)
+        self.assertAlmostEqual(recorder.lc3_gate.observe.call_args.args[0]["recovery_weight"],.5)

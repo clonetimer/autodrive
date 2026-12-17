@@ -1,5 +1,9 @@
 # Stage B — Compact Experiment Ledger
 
+## Phase 8 correction · 2026-12-17
+
+Discard [run 49987903489](https://github.com/clonetimer/autodrive/actions/runs/49987903489) artifact 17087212923 on 0610f43e5e8795815cdcd4b0cd77bcab307e9f29 for efficacy. Recovery weight used history ending one step early, confirmed by replay. Include the latest unappended observation and test the recorder boundary. Same cases and policy.
+
 ## R2.1 phase 8 · predeclared conditional steering · 2026-12-17
 
 PR #77. Dense 58601–04 (.28, 10), ramp 58605–08 (.14, 9) plus separate regression 58502/58503/58510. All 33 runs including negatives. Cubic vs unconditional steering-only vs conditional. Require 0.5 s of nondecreasing speed with no negative pedal or hazard override within one outbound target, then scale shortening by min(1,speed/0.5). No timing veto or pedal changes. Compare first starts, retries, returns, progress, stopped time, jerk, incidents and actual intervention. Historical first steering difference 58502 at 150 and 58510 at 183, both near standstill. 284 local tests passed.
