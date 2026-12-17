@@ -1,5 +1,12 @@
 # Stage B — Compact Experiment Ledger
 
+## R2.1 phase 5 · Reject joint shortening and support reduction · 2026-12-17
+
+[CI 49956790500](https://github.com/clonetimer/autodrive/actions/runs/49956790500) · [artifact 17075370220](https://github.com/clonetimer/autodrive/actions/runs/49956790500/artifacts/17075370220) · c362374a208bd1007545ed02607979706c27b734 · sha256:b7768085114d8a59742fcd463b658b1d346685197d0f5e2cabceb366ec03af20. 270 local tests, Windows/Ubuntu contracts and paired step passed. Integrated completion failed. Verified ZIP, scene hashes, paired inputs, native holds, dynamics and per-step coordination limits. 18 references, nine paired coordinate trials of 420 frames each. Cubic → coordinate: stable 7 → 6, deliberate returns 3 → 2, timeouts 4 → 5, one cancellation and one incomplete each. No recorded road exits or collisions in these pairs.
+
+- Dense 58007 lost retry. Progress 0.7463 → 0.6601, stopped fraction 8.35% → 29.83%, RMS jerk 12.795 → 10.257. Dense 58232 stable at 102 in both, progress 0.8229 → 0.9520, jerk 11.442 → 7.578. Only one support change here, no shortening.
+- Dense 58451 timed out twice in each arm. Dense 58452 timeout then incomplete in both. In 58452 all 93 planning frames shortened, 91 below 0.5 m/s and no pedal changes. Next isolate steering-only and support-only on identical pairs, distinguish braking vetoes from positive support saturation, avoid attributing joint effects to either module. Preserve all gates, frozen comparator and negatives.
+
 ## R2.1 phase 5 · predeclared outbound coordination · 2026-12-17
 
 PR #77. All previous cases plus dense 58451/58452 (.28, 10), ramp 58453 (.14, 10), intersection 58454 (.08, 9). Run coordinate only where shadow selects at least one outbound maneuver. No timing veto in coordinate. Before native target entry, shorten eligible cubic length toward speed × remaining time after eight-frame reserve, floor 6 m and three times offset. Limit only added support to model floor or positive speed error × .04 within original support. Retain immediate braking, frozen controls, steering and pedal bounds, deadlines, return and hazard handling. Compare first selections, stable holds, return, stopped fraction, progress, comfort and incidents. 270 local tests passed.
