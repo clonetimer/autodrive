@@ -17,7 +17,7 @@ CASES = (
 )
 
 
-def consider(controller, adapted, observation, speed, hazard_clear, dt, *, frame):
+def consider(controller, adapted, observation, speed, hazard_clear, dt, *, frame, mode="combined"):
     action = (adapted.get("lc2_reference") or {}).get("action")
     if (controller.state != "keep" or controller.return_available
             or adapted.get("status") != "measured" or action not in ("change_left", "change_right")):
@@ -35,8 +35,10 @@ def consider(controller, adapted, observation, speed, hazard_clear, dt, *, frame
     info = forecast(receipt, observation, controller.config, dt)
     # Pure veto. Never create, queue or redirect a maneuver.
     window = predict(frame, action[7:], lane["lane_id"], info, controller.config, dt, adapted.get("target_lateral_error_m"))
-    defer = info["advice"] == "defer" or window["blocked"]
-    record = dict(info, window=window, action=action, target=lane["lane_id"], deferred=defer)
+    from r2_ablation import triggers
+    flags, arcs = triggers(info, window, frame, action[7:], lane["lane_id"])
+    defer = (info["advice"] == "defer" or window["blocked"]) if mode == "combined" else mode in flags
+    record = dict(info, mode=mode, triggers=flags, arcs=arcs, window=window, action=action, target=lane["lane_id"], deferred=defer)
     if defer:
         return dict(adapted, lc2_reference={"action": "keep"}), record
     return adapted, record

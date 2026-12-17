@@ -24,6 +24,7 @@ def run(a):
             "LC-3 longitudinal progress assist requires isolated custom-run, LC-3 execution and hazard-response monitoring.")
     require(not a.lc3_limit_opposition or (a.lc3_longitudinal_assist and a.steering_blend==0.55),
             "LC-3 opposition probe requires the guarded 0.55 custom-run comparison.")
+    require(a.ablation is None or a.timing_probe, "ablation requires timing probe")
     require(not a.timing_probe or (a.reference_probe and not a.reentry_probe),
             "timing requires isolated reference")
     require(not a.reentry_probe or a.reference_probe,"re-entry requires reference")
@@ -91,7 +92,7 @@ def run(a):
             lc3_longitudinal_assist=a.lc3_longitudinal_assist,
             lc3_limit_opposition=a.lc3_limit_opposition,
             record_reset_order=a.record_reset_order,
-            coast_probe=a.coast_probe,reference_probe=a.reference_probe,reentry_probe=a.reentry_probe,timing_probe=a.timing_probe,
+            coast_probe=a.coast_probe,reference_probe=a.reference_probe,reentry_probe=a.reentry_probe,timing_probe=a.timing_probe,ablation=a.ablation,
             canonical_reset_ties=a.canonical_reset_ties,
             hazard_response_enabled=a.hazard_response,
             hazard_pedal_floor=a.hazard_pedal_floor,
@@ -142,6 +143,8 @@ def main():
     p.add_argument("--lc3-max-duration-s",type=float,default=8.0,help="exploratory LC-3 outbound maneuver time window; does not change completion or gap thresholds")
     p.add_argument("--record-reset-order",action="store_true",help="archive initial state and neighbor ordering without changing model inputs")
     p.add_argument("--canonical-reset-ties",action="store_true",help="Stage B only: order exact reset ties by encoded features")
+    from r2_ablation import MODES
+    p.add_argument("--ablation",choices=MODES)
     p.add_argument("--timing-probe",action="store_true")
     p.add_argument("--reentry-probe",action="store_true")
     p.add_argument("--reference-probe",action="store_true")

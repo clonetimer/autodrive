@@ -1,5 +1,9 @@
 # AutoDrive — Next-Conversation Handoff
 
+## R2.1 phase 4 · predeclared single-source ablation · 2026-12-17
+
+PR #77. All ten previous exploratory scenarios plus dense 58341/58342 (.36, 9 m/s), ramp 58343 (.18, 9), bottleneck 58344 (.20, 9). Unchanged cubic with shadow predictions, 420 steps. Run a separate closed loop for each source triggered in shadow: exact target front/rear, projected successor, centerline successor, crossing, dual deficit. Keep inactive cases explicitly, never count them as trials. Require same reset vector, pose, first action and initial trigger step. Centerline uses residual target length plus unique verified successor station minus half lengths and local tangent speeds. Require same vehicle ID and successor assignment on the previous tick. No intervention on ongoing/return maneuvers. Check starts, native holds, lost completions, returns, incidents, progress and jerk. 266 local tests including synthetic rear and crossing cases. No change to frozen controls or reserved data.
+
 ## R2.1 phase 3 · Reject combined window veto · 2026-12-16
 
 [CI 49882413366](https://github.com/clonetimer/autodrive/actions/runs/49882413366) · [artifact 17043070370](https://github.com/clonetimer/autodrive/actions/runs/49882413366/artifacts/17043070370) · e593b43a431bf66e8d90d618e07e35242154bbd4 · sha256:011fd4c8700eb6dc55889bb51d0af1e297c066da39654a20984befcba8e7616a. 261 local tests. Windows/Ubuntu contracts and paired step passed. Integrated completion failed. Verified ZIP, 20 scene hashes, all resets, first actions, poses, transitions, eight-frame holds, gap/TTC projections and metrics. Ten paired cases as listed below. Cubic → window: outbound 7 → 6, deliberate returns 3 → 2, timeouts 1 → 2, outbound cancellations 1 each. No recorded collisions or road exits. Eight pairs unchanged.

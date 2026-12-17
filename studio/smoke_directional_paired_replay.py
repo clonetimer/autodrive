@@ -444,35 +444,47 @@ def run_reference_probe(args,selected,controls,executed,model_hashes,*,reentry=F
 def run_timing_pairs(args, model_hashes):
     from lane_change_controller import LC3Config
     from r2_timing import CASES, summarize
-    report = dict(schema="r2_timing_window_v2", model_hashes=model_hashes, exploratory=True,
-                  cases=CASES, pairs=[], training=False, reserved_access=False)
-    output = args.workspace/"r2_timing.json"
+    from r2_ablation import EXTRA, MODES
+    report = dict(schema="r2_ablation_v1", model_hashes=model_hashes, exploratory=True,
+                  cases=CASES+EXTRA, pairs=[], training=False, reserved_access=False)
+    output = args.workspace/"r2_ablation.json"
     write(output, report)
-    for scene, seed, density, speed in CASES:
+    for scene, seed, density, speed in CASES+EXTRA:
         request = custom_request("101", scene, traffic_density=density, target_speed=speed,
                                  max_steps=420, seed_start=seed, episode_count=1)
-        pair = dict(scene=scene, seed=seed)
-        for arm in ("cubic", "timing"):
-            label = f"timing-{scene}-{seed}-{arm}"
+        pair = dict(scene=scene, seed=seed, paired=True, safety_regression=False, inactive=[])
+        report["pairs"].append(pair)
+        for arm in MODES:
+            if arm != "shadow" and not pair["shadow"]["trigger_steps"][arm]:
+                pair["inactive"].append(arm)
+                continue
+            label = f"ablation-{scene}-{seed}-{arm}"
             run = run_one(label, True, args, request, hazard_response=True, steering_blend=.45,
                           lc3_max_duration_s=10., lc3_longitudinal_assist=True,
-                          reference_probe=True, timing_probe=arm == "timing")
-            if arm == "cubic":
-                control = run
-            else:
-                pair["paired"] = (compare_reset_inputs(control["reset_order"], run["reset_order"])["identical"]
-                                  and control["initial_ego"] == run["initial_ego"]
-                                  and control["first_model_action"] == run["first_model_action"])
+                          reference_probe=True, timing_probe=True, ablation=arm)
             data = json.loads((args.workspace/label/SCENE_FILE).read_text(encoding="utf-8"))
-            summary = summarize(data["episodes"][0]["frames"], run["lc3_transitions"],
+            frames = data["episodes"][0]["frames"]
+            summary = summarize(frames, run["lc3_transitions"],
                                 LC3Config(max_duration_s=10.), request.get("simulation_dt_s", .1))
+            steps = {m: [f["step"] for f in frames if m in (f.get("timing_decision") or {}).get("triggers", [])]
+                     for m in MODES[1:]}
             pair[arm] = dict(summary, label=label, scene_sha256=run["scene_sha256"],
                              collisions=run["collisions"], out_of_road=run["out_of_road"],
-                             dynamics=arm_dynamics(args.workspace, label, request))
-        pair["lost_completions"] = max(0, pair["cubic"]["completions"]-pair["timing"]["completions"])
-        pair["safety_regression"] = any(pair["timing"][k] > pair["cubic"][k]
-                                        for k in ("collisions", "out_of_road"))
-        report["pairs"].append(pair)
+                             dynamics=arm_dynamics(args.workspace, label, request), trigger_steps=steps)
+            if arm == "shadow":
+                control = run
+                require(not summary["deferred_frames"], "shadow changed selection")
+            else:
+                matched = (compare_reset_inputs(control["reset_order"], run["reset_order"])["identical"]
+                           and control["initial_ego"] == run["initial_ego"]
+                           and control["first_model_action"] == run["first_model_action"]
+                           and steps[arm][:1] == pair["shadow"]["trigger_steps"][arm][:1])
+                regression = any(run[k] > control[k] for k in ("collisions", "out_of_road"))
+                pair[arm].update(paired=matched, safety_regression=regression,
+                                 lost_completions=max(0,pair["shadow"]["completions"]-summary["completions"]))
+                pair["paired"] &= matched
+                pair["safety_regression"] |= regression
+            write(output, report)
         write(output, report)
     require(all(p["paired"] and not p["safety_regression"] for p in report["pairs"]),
             "timing experiment unmatched or safety regression")
