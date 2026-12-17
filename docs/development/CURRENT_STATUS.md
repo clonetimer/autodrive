@@ -1,5 +1,13 @@
 # AutoDrive — Current Engineering Status
 
+## R2.1 phase 7 · Do not promote global steering shortening · 2026-12-17
+
+[CI 49981671274](https://github.com/clonetimer/autodrive/actions/runs/49981671274) · [artifact 17085220669](https://github.com/clonetimer/autodrive/actions/runs/49981671274/artifacts/17085220669) · 5ca361cc7cc40194bfc0f1e2cba2b14d7993a854 · sha256:c440b9e8938b14421ba815d2eb198da8f03d0abcabcfc337b28739f35b40e9f5. 278 local tests, Windows/Ubuntu contracts and paired replay passed. Integrated gate failed. Verified ZIP, 30 scene digests, paired inputs, native holds, pedal isolation and low-speed counts. Zero recorded collisions or exits.
+
+New dense 58501–08, ramp 58509–12. Two no-start pairs (58501/06). Cubic → steering-only first stable 5/10 → 6/10, retry stable 2 → 1, subsequent stable 3 each. Total completions 10 each, deliberate returns 4 each, timeouts 4 each. Gained first round trip 58510, lost retry round trip 58502, 58503 subsequent incomplete → timeout. Equal-seed means stopped fraction 5.96 → 7.51%, progress .85541 → .85598, RMS jerk 8.186 → 8.301. Outbound low-speed frames 166 → 243, at ceiling 114 → 168, longest continuous ceiling 28 → 25 frames.
+
+Historical dense 58007/58451/58452: stable 1 → 3, returns 1 → 2, zero first successes in both. Keep baseline. Next compare first divergence, braking and traffic effects on 58510 vs 58502/58503. Evaluate conditional intervention on fresh seeds only after predeclaring it. No gate changes.
+
 ## R2.1 phase 7 · predeclared steering replication · 2026-12-17
 
 PR #77. Preserve the phase 6 steering-only and cubic implementations unchanged. All 12 new exploratory pairs (dense 58501–58508 at .28, 10 m/s and ramp 58509–58512 at .14, 9 m/s) plus separate historical regression dense 58007/58451/58452. Run both arms for every seed, 420 steps requested. Report first attempt, retries after cancellation or timeout, subsequent changes, incomplete and no-start episodes separately. Check native holds, pedal isolation, same initial inputs, lost completions, incidents, progress, comfort, low-speed ceiling runs. No changes to safety screens or integrated acceptance. 278 local tests passed.
