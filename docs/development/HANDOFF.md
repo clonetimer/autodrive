@@ -1,5 +1,13 @@
 # AutoDrive — Next-Conversation Handoff
 
+## Phase 9 · Reject pursuit replacement · 2026-12-17
+
+[CI 50001501732](https://github.com/clonetimer/autodrive/actions/runs/50001501732) · [artifact 17092209480](https://github.com/clonetimer/autodrive/actions/runs/50001501732/artifacts/17092209480) · fba2cee845d2134611d44dc641c13b1bd5d61d78 · sha256:fc95f68050a725917c52df9d0f1ef92013d3c5f25c778ab6473d98a9aa4f3db4. 289 local tests, Windows/Ubuntu contracts and paired replay passed. Integrated gate failed. Verified 32 scene digests, paired inputs, pursuit actions and native holds. No recorded collisions or exits.
+
+New dense 58701–03 and ramp 58704–05: cubic → pursuit first successes 3 → 4 of four starts, total stable 5 → 4, returns 1 → 2, timeout 2 → 1. History dense 58502/03, 58601–04, ramp 58510, 58605–08: stable 4 → 1, returns 3 → 0, timeout 8 → 9. Six non-entry timeouts per arm on history. Across all cases cubic 7 no-entry, 3 unsettled, none late. Pursuit 6 no-entry, 4 unsettled, none late. Preserve cubic. Next isolate insufficient travel vs tracking loss before further tuning.
+
+User workflow: run local tests and relevant offline replay before submitting changes to Actions. From repo root use python -m unittest discover -s studio and python docs/development/replay_pursuit_local.py eight.zip seven.zip (corrected phase 8 and phase 7 archives). This run's local replay was added after CI started: 26 episodes, 10824 frames, 2060 pursuit actions, no pedal divergence. Open-loop only. Adapt checks to the next candidate before CI.
+
 ## R2.1 phase 9 · predeclared pursuit comparison · 2026-12-17
 
 PR #77. All 11 previous pairs as regressions plus independent exploratory dense 58701–03 (.28,10), ramp 58704–05 (.14,9). Both arms including no starts. Lane tangent pure pursuit ahead max(4 m,1.5 s × speed) vs unchanged cubic. Use existing curvature scale and saturation, only during eligible outbound reference tracking. Preserve fallback, pedal, hazard response, return and deadlines. Audit native entry against event target at transition, path travelled, entry errors and time remaining, consecutive holds, ownership and non-entry vs late vs unsettled timeouts. Not a physical impossibility proof. Previous corrected run 49993253919 dense/ramp 58601–08 cubic: 5 no entry, 1 unsettled. 289 local tests passed.
