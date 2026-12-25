@@ -1,0 +1,64 @@
+name: R1 scale failure recurrence audit
+on:
+  pull_request:
+    paths:
+      - 'scripts/audit_r1_scale_recurrence.py'
+      - 'tests/test_r1_scale_recurrence.py'
+      - '.github/workflows/r1-scale-failure-recurrence.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install "pytest>=8,<9"
+      - run: python -m pytest --noconftest -q tests/test_r1_scale_recurrence.py
+      - uses: actions/download-artifact@v4
+        with:
+          name: r1-curriculum-46131274369-101-mixed
+          run-id: 46131274369
+          github-token: ${{ github.token }}
+          path: archives60/101
+      - uses: actions/download-artifact@v4
+        with:
+          name: r1-curriculum-46131274369-202-mixed
+          run-id: 46131274369
+          github-token: ${{ github.token }}
+          path: archives60/202
+      - uses: actions/download-artifact@v4
+        with:
+          name: r1-curriculum-46131274369-303-mixed
+          run-id: 46131274369
+          github-token: ${{ github.token }}
+          path: archives60/303
+      - uses: actions/download-artifact@v4
+        with:
+          name: r1-scale-46142768852-101-mixed-300
+          run-id: 46142768852
+          github-token: ${{ github.token }}
+          path: archives300/101
+      - uses: actions/download-artifact@v4
+        with:
+          name: r1-scale-46142768852-202-mixed-300
+          run-id: 46142768852
+          github-token: ${{ github.token }}
+          path: archives300/202
+      - uses: actions/download-artifact@v4
+        with:
+          name: r1-scale-46142768852-303-mixed-300
+          run-id: 46142768852
+          github-token: ${{ github.token }}
+          path: archives300/303
+      - run: python scripts/audit_r1_scale_recurrence.py --scale60 archives60 --scale300 archives300 --output reports/r1_scale_failure_recurrence.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: r1-scale-failure-recurrence
+          path: reports/r1_scale_failure_recurrence.json
+          retention-days: 90
