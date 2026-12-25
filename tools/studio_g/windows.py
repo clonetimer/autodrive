@@ -28,20 +28,21 @@ def assemble():
         "uv",
         "python",
         "install",
-        "3.11",
+        "3.11.18",
         "--no-bin",
         "--no-registry",
         "--install-dir",
         work / "py",
     )
-    candidates = [
-        p
+    # uv also creates a 3.11 directory junction. Resolve it before moving the tree.
+    candidates = set(
+        p.resolve(strict=True)
         for p in (work / "py").rglob("python.exe")
         if (p.parent / "Lib" / "os.py").exists()
-    ]
+    )
     if len(candidates) != 1:
         raise RuntimeError(f"Unexpected Python layout {candidates}")
-    shutil.move(candidates[0].parent, target)
+    shutil.move(candidates.pop().parent, target)
     python = target / "python.exe"
     site = target / "Lib" / "site-packages"
     call(
