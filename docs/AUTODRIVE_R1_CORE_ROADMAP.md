@@ -99,27 +99,38 @@ The old frozen artifacts contain exact stage interaction counts, but do not cons
 - Generate one hash-linked full-pipeline resource ledger per lineage.
 - Reconcile the historical static exposure receipt with the actual archived stage artifacts.
 
-### P2 — build an R1 failure atlas before designing another architecture
-For every failed R1 development episode, retain:
-- scenario seed, lineage, stage/profile and exact event type;
-- collision/offroad onset time and time-to-event;
-- route completion, speed, stall fraction, lane error and jerk;
-- visible-neighbour count, attention/presence state, learned gate authority;
-- base longitudinal action, raw residual, effective residual and final action;
-- whether the teacher/supervisor disagreed and what correction it requested.
+### P2 — failure attribution (first evidence slice complete)
 
-Group failures by causal pattern (collision, offroad, missed braking, excessive braking/stall, curve/route tracking). Do not assume a failure is a perception problem or a gate problem without trajectory evidence.
+PR #28 failure atlas, PR #29 mixed60/mixed300 recurrence audit and PR #30 paired base/curve/full-R1 replay are complete. The 126-episode replay found 2/36 interaction successes for PPO base, 17/36 for PPO+curve and 31/36 for full R1. GPL resolves 14 scale-development failures with no scale success-to-failure transitions, but introduces one focused bottleneck collision regression in the SOTA failure cohort. Preserve GPL as the incumbent contribution while investigating its remaining failure modes; do not interpret this replay as causal proof or final generalization.
 
-### P3 — one failure-driven R1 improvement, not another generic module
-Only after P2 identifies a repeated failure mechanism, design one controlled treatment. The leading hypothesis is event-window DAgger: collect and label short pre-failure windows from raw R1 rollouts, then train the same GPL architecture with a predeclared failure-window weighting/sampling rule. Keep the current mixed300 arm as the control, preserve the same PPO/BC/curve anchors, use three lineages and a fixed environment-interaction/teacher-query budget, and report both standard capability and interaction suites.
+For new or re-examined failures, retain scenario seed, lineage, profile, event type, onset time, route completion, speed, stall, lane error, jerk, neighbour context, gate authority, base action, raw/effective residual, final action and teacher disagreement. Keep the intersection lateral-control recurrence separate from longitudinal GPL hypotheses.
 
-This is a hypothesis, not an approved performance claim. If the failure atlas does not show a repeated, learnable action-correction pattern, do not run this treatment; choose the intervention from the observed failure mechanism instead.
+### P3 — directional GPL calibration: matched training complete; new-cohort evaluation pending
+
+PR #33 / CI run [46257941330](https://github.com/clonetimer/autodrive/actions/runs/46257941330) reproduced the frozen v4.2 directional-calibration audit. PR #34 corrected v4.3 initialization to load each exact frozen v4.2 GPL state dict before fine-tuning; no-op initialization tests check all three variants against v4.2 outputs.
+
+Matched training run [46258361492](https://github.com/clonetimer/autodrive/actions/runs/46258361492) completed 11/11 jobs: contract tests, nine candidate trainings (3 lineages x 3 variants), and strict aggregation. Training summary artifact [15309197302](https://github.com/clonetimer/autodrive/actions/runs/46258361492/artifacts/15309197302), SHA-256 `1f2f3f5793049c6047369752e4adac04971f044ddecd1f89546da2c09391a24d`.
+
+Per variant, optimizer resources were matched across the three treatments within each lineage:
+- lineage 101: 13,920 updates / 7,090,000 sample exposures;
+- lineage 202: 13,680 / 6,997,280;
+- lineage 303: 13,520 / 6,890,920.
+Each treatment used 41,120 updates and 20,978,200 sample exposures across all three lineages. All nine receipts report zero new environment interactions, zero teacher calls, no validation/release/final access and no promotion.
+
+Original training-data diagnostic holdout (not independent validation):
+- Rear-closing-only / low-severity / teacher-negative gate false positives: v4.2 95/662 (14.35%); direction-only 79/662 (11.93%); brake-tail 72/662 (10.88%); combined 64/662 (9.67%).
+- Strong front-braking under-delivery: v4.2 132/210 (62.86%); direction-only 132/210 (62.86%); brake-tail 127/210 (60.48%); combined 126/210 (60.00%).
+- Lineage 101 regresses on both diagnostics for all three variants; lineage 202 improves clearly; lineage 303 changes little. The pooled improvements do not establish stable cross-lineage gains.
+
+Next: run paired raw MetaDrive evaluation of frozen v4.2 and all three v4.3 variants across all three lineages on the reserved 27-scenario P3 cohort 66000–66026 (15 capability + 12 interaction). Runtime SafetySupervisor and RouteAssist remain disabled. Report every paired transition, two-way lineage/scenario bootstrap intervals, collisions, offroad, timeouts, completion, speed, lane error, jerk, stall and exact resources. Keep v4.2 as incumbent unless a candidate passes the predeclared non-regression gate. The 65000–65599 final reserve remains sealed.
 
 ### P4 — paired development evaluation
-- Use the same 27 already-consumed SOTA development scenarios for all lineages and candidates.
-- Report every lineage, all failed episodes and paired transitions.
-- No best-seed selection, no tuning against the final holdout.
-- A candidate must improve interaction safety without trading away standard capability, speed or comfort.
+- Use only the new reserved cohort 66000–66026: 15 capability and 12 interaction scenarios.
+- Compare frozen v4.2, direction-only, brake-tail-only and combined candidates for all three lineages.
+- Verify all 24 lineage/arm/suite receipts and checkpoint hashes; report every episode and paired transition.
+- Use two-way paired bootstrap over training lineages and scenario seeds; no best-seed selection.
+- Provisional gate: reduce interaction catastrophic failures, do not increase capability catastrophic failures, and preserve route completion/speed within 5% and jerk/lane error within 5%.
+- No final holdout tuning; no model promotion from this development evaluation.
 
 ### P5 — final evaluation gate
 The final reserve 65000–65599 (600 seeds) remains sealed. First freeze candidate roster, all checkpoint hashes, code/dependency manifests and the analysis script; final execution requires explicit authorization.
@@ -128,7 +139,7 @@ The final reserve 65000–65599 (600 seeds) remains sealed. First freeze candida
 
 - Classic PPO/SAC/TD3 200k and BC/DAgger 200k are complete.
 - SAC-Lag/SAC-PID 200k run 46232604353 is complete; R1 remains far ahead on the shared development matrix, but the R1 reference is not budget matched.
-- EGPO-adapted 200k run 46232610688 was still running at the last verified status; do not report a result until its aggregate and artifacts finish.
+- EGPO-adapted 200k run 46232610688 completed all seven jobs but achieved 0/45 capability and 0/36 interaction successes, with 44/45 and 33/36 offroad failures respectively. Retain as a negative result; stop EGPO budget scaling.
 - CAT remains asset/provenance blocked; SAFER remains paper-only pending official code.
 
 ## 6. Decision
