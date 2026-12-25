@@ -1,5 +1,7 @@
 # AutoDrive R1 — core research and performance roadmap
 
+> **2026-11-30 stage closeout (proposed documentation update):** See [R1 stage closeout](R1_STAGE_CLOSEOUT_20261130.md) for the current decision and [evidence ledger](r1_stage_closeout_20261130.json). Retain frozen v4.2; stop the completed exploratory lines. The earlier roadmap below is historical planning, not authorization to restart deferred experiments. Do not merge this documentation change while the final execution tree is frozen.
+
 **Status:** R1 remains the primary in-house algorithm candidate. External methods are controls, not the project destination.  
 **Evidence snapshot:** 2026-11-29. All results below are simulation-development evidence; no model is promoted and no real-vehicle claim is made.
 
