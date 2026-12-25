@@ -1,0 +1,82 @@
+name: AutoDrive Studio R2.3-G Windows preview
+on:
+  push:
+    branches: ['release/studio-r2.3-g-preview.1']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: studio-r23g-preview-1
+  cancel-in-progress: false
+jobs:
+  windows:
+    if: github.ref == 'refs/heads/release/studio-r2.3-g-preview.1'
+    runs-on: windows-latest
+    timeout-minutes: 25
+    env:
+      PYTHONUTF8: "1"
+      UV_HTTP_TIMEOUT: "180"
+      UV_HTTP_RETRIES: "4"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: false
+      - name: Verify Studio and driving contracts
+        run: |
+          python -m pip install playwright
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -m unittest discover -s studio
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -m unittest discover -s studio/driving
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -m compileall -q studio tools/studio_g
+      - name: Package standalone Python, MetaDrive and Studio, extract and exercise EXE
+        run: python tools/studio_g/windows.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Studio-G-Windows
+          path: dist/AutoDrive-Studio-R2.3-G-Windows-x64.zip
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 10
+  release:
+    needs: windows
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    timeout-minutes: 12
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Studio-G-Windows
+      - name: Verify accepted ZIP and create preview without replacing stable releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          file=AutoDrive-Studio-R2.3-G-Windows-x64.zip
+          unzip -tq "$file"
+          test "$(unzip -p "$file" AutoDrive/VERSION.txt | tail -n1 | tr -d '\r')" = "$GITHUB_SHA"
+          sha=$(sha256sum "$file" | cut -d' ' -f1)
+          cat > notes.md <<'NOTES'
+          ## Windows x64 试用版
+
+          下载下方 Windows x64 ZIP，完整解压到本地短路径，双击 **AutoDrive.exe**。保留终端窗口，在浏览器内点击「开始仿真」。首次建议使用默认复合交互、短程、种子 2026。
+
+          新增多车横移意图预测、抢道预制动与 5 / 7.5 / 10 公里连续道路。支持事件定位、倍速回看、历史记录和 JSON 导出。自带 Python 与 MetaDrive 0.4.3，默认入口无需训练或模型。经典工作台仍需要原研究环境。
+
+          本预览仅供仿真体验，未签名。长距离初始化和计算需要时间。出现未通过任务时可下载原始记录。退出前请停止仿真，再在终端按 Ctrl+C。
+          NOTES
+          printf '\nZIP SHA-256 `%s`\n' "$sha" >> notes.md
+          gh release create studio-r2.3-g-preview.1 "$file" --target "$GITHUB_SHA" --prerelease --latest=false \
+            --title "AutoDrive Studio R2.3-G · Windows x64 试用版 1" --notes-file notes.md
+          gh release view studio-r2.3-g-preview.1 --json url,assets,isPrerelease

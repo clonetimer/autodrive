@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AutoDrive Studio · 自主驾驶仿真</title>
+<link rel="stylesheet" href="/drive.css">
+<script defer src="/drive.js"></script>
+</head>
+<body>
+<header>
+  <div class="shell mast">
+    <div class="brand">
+      <svg viewBox="0 0 40 40" width="36" height="36" aria-hidden="true">
+        <rect x="0" width="40" height="40" rx="10" fill="#006b62"/>
+        <path d="M6 31 17 9h6l11 22h-6l-8-17-8 17Z" fill="#fff"/>
+        <path d="M20 21v3m0 3v5" stroke="#8cf3ce" stroke-width="2.5"/>
+      </svg>
+      <span>AutoDrive <b>Studio</b></span>
+      <small>R2.3-G</small>
+    </div>
+    <div class="connection" id="connection">连接中</div>
+    <a href="/classic" class="classic" title="经典工作台需要已有模型环境">经典工作台 <span>需模型环境</span> ↗</a>
+  </div>
+</header>
+<main class="shell">
+  <div id="alert" role="alert" hidden></div>
+  <div class="layout">
+    <form id="config" class="card">
+      <h1>自主驾驶仿真</h1>
+      <fieldset id="fields">
+        <label for="scene">交通场景</label>
+        <select id="scene" name="scene">
+          <option value="mixed">复合交互</option>
+          <option value="weave">连续切入</option>
+          <option value="contest">双侧抢道</option>
+          <option value="panic">前车急停</option>
+          <option value="queue">拥堵启停</option>
+          <option value="navigate">导航选道</option>
+        </select>
+        <p id="guide"></p>
+        <fieldset class="lengths">
+          <legend>路线长度 <span>km</span></legend>
+          <div>
+            <label><input type="radio" name="km" value="0" checked><span>短程</span></label>
+            <label><input type="radio" name="km" value="5"><span>5</span></label>
+            <label><input type="radio" name="km" value="7.5"><span>7.5</span></label>
+            <label><input type="radio" name="km" value="10"><span>10</span></label>
+          </div>
+        </fieldset>
+        <div class="seed-heading"><label for="seed">随机种子</label><button id="shuffle" type="button">换一组</button></div>
+        <input id="seed" type="number" min="1" max="999999" step="1" value="2026" required>
+      </fieldset>
+      <button id="run" type="submit" class="primary" disabled>▶　开始仿真</button>
+      <button id="stop" type="button" hidden>■　停止仿真</button>
+      <p id="hint">首次体验建议选择短程。</p>
+    </form>
+    <section class="card driving">
+      <div class="line">
+        <h2 id="heading">复合交互</h2><span id="context"></span>
+        <span id="status" role="status">准备就绪</span>
+      </div>
+      <div class="stage">
+        <canvas id="road" aria-label="跟随自车的道路俯视图，青绿色为自车，琥珀色为交通车辆"></canvas>
+        <div class="hud">
+          <div><strong id="speed">—</strong> km/h</div>
+          <div id="phase">场景示意</div>
+        </div>
+        <div id="nav"></div>
+        <div class="key"><i></i>自车<i></i>周车<span id="traffic"></span></div>
+        <div id="progress">等待开始</div>
+      </div>
+      <div class="controls">
+        <input type="range" id="slider" min="0" max="0" value="0" step="1" aria-label="按仿真帧定位" disabled>
+        <div class="row">
+          <button id="play" disabled>▶ 播放</button>
+          <button id="home" disabled>回到起点</button>
+          <select id="rate" aria-label="回放倍速">
+            <option value="0.5">0.5×</option>
+            <option value="1" selected>1×</option>
+            <option value="2">2×</option>
+            <option value="4">4×</option>
+            <option value="8">8×</option>
+            <option value="16">16×</option>
+          </select>
+          <button id="latest" hidden>跟随最新</button>
+          <output id="time">0:00 / 0:00</output>
+        </div>
+      </div>
+      <div class="kpis">
+        <div><span>目标速度 <small>km/h</small></span><strong id="targetSpeed">—</strong></div>
+        <div><span>前车净空 <small>m</small></span><strong id="gap">—</strong></div>
+        <div><span>目标车道</span><strong id="lane">—</strong></div>
+        <div><span>转向指令</span><strong id="steer">—</strong></div>
+        <div><span id="pedalLabel">纵向指令</span><strong id="pedal">—</strong></div>
+      </div>
+      <div class="insight"><b>周车意图</b><span id="intent">开始仿真后显示周车意图与控制状态。</span></div>
+    </section>
+    <section class="card archive">
+      <div class="line"><h2>仿真历史</h2><button id="refresh">刷新</button></div>
+      <div id="history"></div>
+    </section>
+    <section class="card analysis">
+      <div class="line">
+        <h2>事件回看</h2><span id="eventCount"></span>
+        <a id="download" hidden download>下载数据 ↓</a>
+      </div>
+      <div id="summary" hidden></div>
+      <div id="events"></div>
+    </section>
+  </div>
+</main>
+<footer class="shell">MetaDrive · 仅供仿真研究　<span>车道从左至右编号，前车净空为估算值。方向与踏板均显示归一化指令。</span></footer>
+</body>
+</html>

@@ -162,8 +162,8 @@ function detail(d){
 }
 async function refresh(){
  if(refreshing){refreshPending=true;return;}refreshing=true;
- try{const next=await api("/api/state");const first=!state;state=next;if(first)init(state);controls();history();
- if(!selected)selected=state.active||state.history[0]?.id||null;
+ try{const next=await api("/api/state");const first=!state;state=next;state.history=state.history.filter(r=>r.kind!=="drive");if(first)init(state);controls();history();
+ if(!selected)selected=state.history.find(r=>r.id===state.active)?.id||state.history[0]?.id||null;
  const selectedId=selected;
  if(selectedId){const current=await api("/api/run/"+selectedId);if(selected===selectedId)detail(current);}
  else $("viewEmpty").hidden=false;

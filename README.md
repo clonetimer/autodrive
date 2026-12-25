@@ -1,3 +1,5 @@
+**[AutoDrive Studio R2.3-G 试用说明与验证结果](docs/development/R23G/README.md)** · [Windows x64 试用版](https://github.com/clonetimer/autodrive/releases/tag/studio-r2.3-g-preview.1)
+
 # RL AutoDrive Agent
 
 **自动驾驶强化学习仿真与研究项目｜使用指南**

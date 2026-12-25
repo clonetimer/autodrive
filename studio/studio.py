@@ -9,6 +9,7 @@ from replay import build_replay
 from scene_record import load_scene,SCENE_MARKER
 from comparison import EXPORTS,MARKER as COMPARE_MARKER,load_comparison,check_comparison_models,trajectory_overlay
 from live import read_live
+import drive_api
 def now():return datetime.now(timezone.utc).isoformat()
 ID=re.compile(r"^[0-9a-f]{24}$")
 TERMINAL={"complete","failed","cancelled"}
@@ -39,22 +40,28 @@ class Studio:
         return out[:100]
     def start(self,kind,lineage=None,scene=None,custom_parameters=None):
         with self.lock:
-            require(kind in ("doctor","run","compare","custom-run"),"无效任务。");require(self.active is None,"已有任务正在运行。")
-            self.precheck();req=None
+            require(kind in ("doctor","run","compare","custom-run","drive"),"无效任务。");require(self.active is None,"已有任务正在运行。")
+            req=None
+            if kind=="drive":
+                req=drive_api.validate(custom_parameters)
+                lineage,scene="R2.3-G",req["scene"]
+            else:self.precheck()
             if kind in ("run","compare","custom-run"):
                 require(self.doctor is not None,"请先完成本次环境自检。")
                 req=custom_request(lineage,scene,**custom_parameters) if kind=="custom-run" else request(lineage,scene)
                 if kind=="compare":check_comparison_models(self.models)
-            else:self.doctor=None
+            elif kind=="doctor":self.doctor=None
             i=secrets.token_hex(12);folder=self.workspace/i;folder.mkdir()
             if req:write(folder/"request.json",req)
             r={"id":i,"kind":kind,"status":"running","started":now(),"lineage":lineage,"scene":scene,"scene_capture":kind in ("run","custom-run")}
             write(folder/"receipt.json",r)
             cmd=[sys.executable,str(ROOT/("compare_runner.py" if kind=="compare" else "worker.py")),"--kind",kind,"--engine",str(self.engine),"--models",str(self.models),"--output",str(folder)]
+            if kind=="drive":
+                cmd=[sys.executable, str(ROOT/"driving"/"runner.py"),"--output",str(folder)]
             try:
                 with (folder/"worker.log").open("wb") as log:
-                    self.proc=subprocess.Popen(cmd,cwd=self.engine,stdout=log,stderr=subprocess.STDOUT,
-                         env={**os.environ,"PYTHONUNBUFFERED":"1","OMP_NUM_THREADS":"1","MKL_NUM_THREADS":"1"},
+                    self.proc=subprocess.Popen(cmd,cwd=ROOT if kind=="drive" else self.engine,stdout=log,stderr=subprocess.STDOUT,
+                         env={**os.environ,"PYTHONUNBUFFERED":"1","PYTHONUTF8":"1","OPENBLAS_NUM_THREADS":"1","OMP_NUM_THREADS":"1","MKL_NUM_THREADS":"1"},
                          start_new_session=(os.name=="posix"),creationflags=subprocess.CREATE_NEW_PROCESS_GROUP if os.name=="nt" else 0)
             except Exception as e:
                 r.update(status="failed",error=str(e),ended=now());write(folder/"receipt.json",r);raise
@@ -72,20 +79,21 @@ class Studio:
             p.wait(timeout=3)
         except ProcessLookupError:pass
     def monitor(self,i,req,p):
-        f=self.folder(i);kind=read(f/"receipt.json")["kind"];deadline=time.monotonic()+(180 if req is None else 1200 if kind=="compare" else 900)
-        marker=f/("doctor.json" if req is None else COMPARE_MARKER if kind=="compare" else SCENE_MARKER)
+        f=self.folder(i);kind=read(f/"receipt.json")["kind"];deadline=time.monotonic()+(180 if req is None else 3600 if kind=="drive" else 1200 if kind=="compare" else 900)
+        marker=f/("doctor.json" if req is None else "finished.json" if kind=="drive" else COMPARE_MARKER if kind=="compare" else SCENE_MARKER)
         while True:
             with self.lock:
                 if self.active!=i:return
                 r=read(f/"receipt.json")
                 try:
-                    if marker.exists():
+                    if marker.exists() and (kind!="drive" or p.poll()==0):
                         if req is None:
                             d=read(marker)
                             require(d["status"]=="passed" and d["real_steps"]==1 and d["backend"]=="metadrive"
                                     and d["model_hashes"]==ANCHORS and d["source"]=={"commit":SOURCE_COMMIT,"tree":SOURCE_TREE}
                                     and d["reserved_access"] is False,"环境自检回执无效。")
                             result=d
+                        elif kind=="drive":result=drive_api.finish(f,req)
                         elif kind=="compare":result=load_comparison(f,req)
                         else:
                             result=verify_any_report(f,req)
@@ -115,7 +123,7 @@ class Studio:
             r["log_tail"]=tail
             if (f/"request.json").is_file():
                 r["request"]=read(f/"request.json")
-            r["downloads"]=[n for n in (*FILES,*EXPORTS,COMPARE_MARKER) if (f/n).is_file() and (r["status"]=="complete" or n in ("receipt.json","worker.log","request.json"))]
+            r["downloads"]=[n for n in (*FILES,*EXPORTS,COMPARE_MARKER,"drive.json") if (f/n).is_file() and (r["status"]=="complete" or n in ("receipt.json","worker.log","request.json"))]
             return r
 
 def serve(app,port,open_browser):
@@ -132,13 +140,17 @@ def serve(app,port,open_browser):
         def do_GET(self):
             try:
                 require(self.host_ok(),"仅允许本地访问。");p=urllib.parse.urlsplit(self.path).path
-                assets={"/":("index.html","text/html"),"/app.js":("app.js","text/javascript"),"/style.css":("style.css","text/css"),"/road.js":("road.js","text/javascript"),"/replay.js":("replay.js","text/javascript"),"/live.js":("live.js","text/javascript")}
+                assets={"/":("drive.html","text/html"),"/drive.js":("drive.js","text/javascript"),"/drive.css":("drive.css","text/css"),"/classic":("index.html","text/html"),"/index.html":("index.html","text/html"),"/app.js":("app.js","text/javascript"),"/style.css":("style.css","text/css"),"/road.js":("road.js","text/javascript"),"/replay.js":("replay.js","text/javascript"),"/live.js":("live.js","text/javascript")}
                 if p in assets:
                     n,t=assets[p];self.send_bytes((ROOT/"web"/n).read_bytes(),t+"; charset=utf-8");return
                 if p=="/api/state":
                     with app.lock:self.json({"token":app.token,"active":app.active,"doctor":app.doctor,"profiles":PROFILES,
                          "lineages":list(ANCHORS),"history":app.records(),"engine":str(app.engine),"models":str(app.models)})
                     return
+                m=re.fullmatch(r"/api/drive/([0-9a-f]{24})",p)
+                if m:
+                    after=int(urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query).get("after",["-1"])[0])
+                    self.json(drive_api.snapshot(app.folder(m[1]),after));return
                 m=re.fullmatch(r"/api/live/([0-9a-f]{24})",p)
                 if m:
                     with app.lock:
@@ -178,6 +190,7 @@ def serve(app,port,open_browser):
                 n=int(self.headers.get("Content-Length","0"));require(0<=n<=4096,"请求过大。")
                 require(self.headers.get("Content-Type","").split(";")[0]=="application/json","需要 JSON 请求。")
                 d=json.loads(self.rfile.read(n) or b"{}");require(isinstance(d,dict),"需要对象。")
+                if self.path=="/api/drive":self.json(app.start("drive",custom_parameters=d));return
                 if self.path=="/api/doctor" and not d:self.json(app.start("doctor"));return
                 if self.path=="/api/run" and set(d)=={"lineage","scene"}:self.json(app.start("run",d["lineage"],d["scene"]));return
                 if self.path=="/api/run-custom" and set(d)=={"lineage","scene","traffic_density","target_speed","max_steps","seed_start","episode_count"}:
@@ -197,8 +210,8 @@ def serve(app,port,open_browser):
         if app.active is not None:app.stop()
         httpd.server_close()
 def main():
-    p=argparse.ArgumentParser(description="AutoDrive R1 Studio 仿真科研工作台")
-    p.add_argument("--engine",type=Path,required=True);p.add_argument("--models",type=Path,default=ROOT/"models")
+    p=argparse.ArgumentParser(description="AutoDrive Studio R2.3-G 仿真工作台")
+    p.add_argument("--engine",type=Path,default=ROOT.parent/"r1_engine");p.add_argument("--models",type=Path,default=ROOT/"models")
     p.add_argument("--workspace",type=Path,default=ROOT.parent/"studio_runs")
     p.add_argument("--port",type=int,default=8765);p.add_argument("--no-browser",action="store_true")
     a=p.parse_args();serve(Studio(a.engine,a.models,a.workspace),a.port,not a.no_browser)

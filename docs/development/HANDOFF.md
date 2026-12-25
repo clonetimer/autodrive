@@ -1,5 +1,9 @@
 # AutoDrive — Next-Conversation Handoff
 
+## Studio R2.3-G Windows preview · 2026-12-25
+
+See [closed-loop results and limits](R23G/README.md). The default local page uses the independent MetaDrive planner. No model training. Keep the original unobserved interaction in 82003 in all reports. Future tuning needs a fresh holdout.
+
 ## Phase 9 · Reject pursuit replacement · 2026-12-17
 
 [CI 50001501732](https://github.com/clonetimer/autodrive/actions/runs/50001501732) · [artifact 17092209480](https://github.com/clonetimer/autodrive/actions/runs/50001501732/artifacts/17092209480) · fba2cee845d2134611d44dc641c13b1bd5d61d78 · sha256:fc95f68050a725917c52df9d0f1ef92013d3c5f25c778ab6473d98a9aa4f3db4. 289 local tests, Windows/Ubuntu contracts and paired replay passed. Integrated gate failed. Verified 32 scene digests, paired inputs, pursuit actions and native holds. No recorded collisions or exits.

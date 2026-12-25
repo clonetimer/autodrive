@@ -1,0 +1,3092 @@
+{
+  "cases": {
+    "78000": {
+      "actors": 14,
+      "bad": [],
+      "changes": 0,
+      "checks": {
+        "clean": true,
+        "comfort": true,
+        "cutins": true,
+        "gap": true,
+        "route": true,
+        "settled": true,
+        "tracking": true,
+        "traffic": true
+      },
+      "cutins": [
+        [
+          36,
+          0,
+          39.81268310546875
+        ],
+        [
+          86,
+          1,
+          17.164398193359375
+        ]
+      ],
+      "distance_m": 405.14497598572234,
+      "family": "weave",
+      "frames": 455,
+      "gap_m": 11.104928628225046,
+      "lat_jerk_mean": 0.23122894291096907,
+      "launch_s": [],
+      "low_mps": 6.145690091443788,
+      "margin_m": null,
+      "max_brake_step": 0.11500000000000002,
+      "near_initial": 8,
+      "near_mean": 8.189010989010988,
+      "npc": [],
+      "ok": true,
+      "peak_error_m": 0.02493060269068259,
+      "peak_lateral": 1.3435837281800107,
+      "rear_gap_m": 11.104928628225046,
+      "responses": 1831,
+      "rms": 0.005806406089858742,
+      "steer_mean": 0.001207248987026712,
+      "steer_step": 0.015027698728731331,
+      "stops": [],
+      "ttc_s": 17.81795183258822
+    },
+    "78001": {
+      "actors": 14,
+      "bad": [],
+      "changes": 0,
+      "checks": {
+        "clean": true,
+        "comfort": true,
+        "contest": true,
+        "cutins": true,
+        "gap": true,
+        "route": true,
+        "settled": true,
+        "tracking": true,
+        "traffic": true
+      },
+      "cutins": [
+        [
+          37,
+          0,
+          32.31829833984375
+        ],
+        [
+          45,
+          1,
+          12.6180419921875
+        ]
+      ],
+      "distance_m": 409.297846867082,
+      "family": "contest",
+      "frames": 487,
+      "gap_m": 7.64205274182118,
+      "lat_jerk_mean": 0.17100855193401515,
+      "launch_s": [],
+      "low_mps": 5.791282176971436,
+      "margin_m": null,
+      "max_brake_step": 0.11999999999999998,
+      "near_initial": 8,
+      "near_mean": 7.482546201232033,
+      "npc": [],
+      "ok": true,
+      "peak_error_m": 0.018645010347629665,
+      "peak_lateral": 0.9738745309761402,
+      "rear_gap_m": 10.011474609375002,
+      "responses": 2078,
+      "rms": 0.00380697694633866,
+      "steer_mean": 0.0009909437150637695,
+      "steer_step": 0.012487633994019746,
+      "stops": [],
+      "ttc_s": 12.851787874655978
+    },
+    "78002": {
+      "actors": 15,
+      "bad": [],
+      "changes": 0,
+      "checks": {
+        "brake": true,
+        "clean": true,
+        "comfort": true,
+        "cycles": true,
+        "gap": true,
+        "launch": true,
+        "retention": true,
+        "route": true,
+        "settled": true,
+        "tracking": true,
+        "traffic": true
+      },
+      "cutins": [],
+      "distance_m": 410.67952726640965,
+      "family": "panic",
+      "frames": 560,
+      "gap_m": 4.800476074218777,
+      "lat_jerk_mean": 0.1893727851518559,
+      "launch_s": [
+        1.6
+      ],
+      "low_mps": 0.0007370101520794121,
+      "margin_m": null,
+      "max_brake_step": 0.08200000000000002,
+      "near_initial": 12,
+      "near_mean": 9.475,
+      "npc": [],
+      "ok": true,
+      "peak_error_m": 0.02471182552623219,
+      "peak_lateral": 1.3425803876268951,
+      "rear_gap_m": 4.800476074218777,
+      "responses": 3023,
+      "retention": [
+        {
+          "begin": 63,
+          "drift_m": 0.02734375,
+          "end": 138,
+          "first": 114,
+          "ok": true,
+          "peak_speed": 0.1490046083927437
+        }
+      ],
+      "rms": 0.004509557021144115,
+      "steer_mean": 0.0010513403367061658,
+      "steer_step": 0.015719611336405745,
+      "stops": [
+        [
+          114,
+          146,
+          154
+        ]
+      ],
+      "ttc_s": 3.7858601649682804
+    },
+    "78003": {
+      "actors": 15,
+      "bad": [],
+      "changes": 0,
+      "checks": {
+        "brake": true,
+        "clean": true,
+        "comfort": true,
+        "cycles": true,
+        "gap": true,
+        "launch": true,
+        "retention": true,
+        "route": true,
+        "settled": true,
+        "tracking": true,
+        "traffic": true
+      },
+      "cutins": [],
+      "distance_m": 369.48372924390634,
+      "family": "queue",
+      "frames": 780,
+      "gap_m": 4.90138195651601,
+      "lat_jerk_mean": 0.15415544186802432,
+      "launch_s": [
+        1.6,
+        1.6,
+        1.6
+      ],
+      "low_mps": 0.00132664968441135,
+      "margin_m": null,
+      "max_brake_step": 0.11500000000000002,
+      "near_initial": 12,
+      "near_mean": 8.497435897435897,
+      "npc": [],
+      "ok": true,
+      "peak_error_m": 0.042586958615921766,
+      "peak_lateral": 1.4283905339233096,
+      "rear_gap_m": 4.90138195651601,
+      "responses": 3103,
+      "retention": [
+        {
+          "begin": 57,
+          "drift_m": 0.027587890625,
+          "end": 134,
+          "first": 87,
+          "ok": true,
+          "peak_speed": 0.13849878311157526
+        },
+        {
+          "begin": 224,
+          "drift_m": 0.0340576171875,
+          "end": 295,
+          "first": 251,
+          "ok": true,
+          "peak_speed": 0.16001474857331133
+        },
+        {
+          "begin": 398,
+          "drift_m": 0.03818637432067362,
+          "end": 481,
+          "first": 427,
+          "ok": true,
+          "peak_speed": 0.17684399775961765
+        }
+      ],
+      "rms": 0.01601811913666576,
+      "steer_mean": 0.0007931586579599304,
+      "steer_step": 0.015079981800749521,
+      "stops": [
+        [
+          87,
+          142,
+          150
+        ],
+        [
+          251,
+          303,
+          311
+        ],
+        [
+          427,
+          489,
+          497
+        ]
+      ],
+      "ttc_s": 2.7547163068486347
+    },
+    "78004": {
+      "actors": 13,
+      "bad": [],
+      "changes": 3,
+      "checks": {
+        "clean": true,
+        "comfort": true,
+        "gap": true,
+        "navigation": true,
+        "passing": true,
+        "route": true,
+        "settled": true,
+        "tracking": true,
+        "traffic": true
+      },
+      "cutins": [],
+      "distance_m": 368.06172818530604,
+      "family": "navigate",
+      "frames": 388,
+      "gap_m": 12.900427496175869,
+      "lat_jerk_mean": 0.8796364240117812,
+      "launch_s": [],
+      "low_mps": 7.11744978846348,
+      "margin_m": 83.66105186966251,
+      "max_brake_step": 0.065,
+      "near_initial": 9,
+      "near_mean": 6.043814432989691,
+      "npc": [],
+      "ok": true,
+      "peak_error_m": 0.09138484374216826,
+      "peak_lateral": 2.3882700105566275,
+      "rear_gap_m": 12.900427496175869,
+      "responses": 1443,
+      "rms": 0.023931768396182468,
+      "steer_mean": 0.004024689039599602,
+      "steer_step": 0.025526932977143292,
+      "stops": [],
+      "ttc_s": 5.544924009402089
+    },
+    "78005": {
+      "actors": 14,
+      "bad": [],
+      "changes": 1,
+      "checks": {
+        "brake": true,
+        "clean": true,
+        "comfort": true,
+        "cutins": true,
+        "cycles": true,
+        "gap": true,
+        "launch": true,
+        "navigation": true,
+        "retention": true,
+        "route": true,
+        "settled": true,
+        "tracking": true,
+        "traffic": true
+      },
+      "cutins": [
+        [
+          37,
+          0,
+          39.5831298828125
+        ],
+        [
+          72,
+          1,
+          16.02203369140625
+        ]
+      ],
+      "distance_m": 392.09796944452046,
+      "family": "mixed",
+      "frames": 509,
+      "gap_m": 4.667968750000027,
+      "lat_jerk_mean": 0.46184385505218073,
+      "launch_s": [
+        1.6
+      ],
+      "low_mps": 0.004757677205392494,
+      "margin_m": 145.62498646356357,
+      "max_brake_step": 0.11500000000000002,
+      "near_initial": 8,
+      "near_mean": 5.349705304518664,
+      "npc": [],
+      "ok": true,
+      "peak_error_m": 0.036309017433876496,
+      "peak_lateral": 2.1315311527530447,
+      "rear_gap_m": 4.667968750000027,
+      "responses": 1964,
+      "retention": [
+        {
+          "begin": 105,
+          "drift_m": 0.03240966796875,
+          "end": 187,
+          "first": 150,
+          "ok": true,
+          "peak_speed": 0.15217620134353643
+        }
+      ],
+      "rms": 0.011311315636226381,
+      "steer_mean": 0.002132748685313861,
+      "steer_step": 0.016074169310618017,
+      "stops": [
+        [
+          150,
+          195,
+          203
+        ]
+      ],
+      "ttc_s": 2.348651404204381
+    },
+    "78006": {
+      "actors": 14,
+      "bad": [],
+      "changes": 1,
+      "checks": {
+        "clean": true,
+        "comfort": true,
+        "cutins": true,
+        "gap": true,
+        "route": true,
+        "settled": true,
+        "tracking": true,
+        "traffic": true
+      },
+      "cutins": [
+        [
+          32,
+          0,
+          37.50030517578125
+        ],
+        [
+          76,
+          1,
+          15.79425048828125
+        ]
+      ],
+      "distance_m": 431.6438234298075,
+      "family": "weave",
+      "frames": 465,
+      "gap_m": 10.792007277104812,
+      "lat_jerk_mean": 0.5341108843490253,
+      "launch_s": [],
+      "low_mps": 7.295200898605544,
+      "margin_m": null,
+      "max_brake_step": 0.065,
+      "near_initial": 8,
+      "near_mean": 7.701075268817204,
+      "npc": [],
+      "ok": true,
+      "peak_error_m": 0.06990502266829489,
+      "peak_lateral": 2.4731613906460694,
+      "rear_gap_m": 10.792007277104812,
+      "responses": 906,
+      "rms": 0.014232072661497796,
+      "steer_mean": 0.0027338168759790784,
+      "steer_step": 0.021287558498640953,
+      "stops": [],
+      "ttc_s": 23.628861411507433
+    },
+    "78007": {
+      "actors": 14,
+      "bad": [],
+      "changes": 0,
+      "checks": {
+        "clean": true,
+        "comfort": true,
+        "contest": true,
+        "cutins": true,
+        "gap": true,
+        "route": true,
+        "settled": true,
+        "tracking": true,
+        "traffic": true
+      },
+      "cutins": [
+        [
+          33,
+          0,
+          33.48028564453125
+        ],
+        [
+          35,
+          1,
+          12.85162353515625
+        ]
+      ],
+      "distance_m": 378.21729529785955,
+      "family": "contest",
+      "frames": 439,
+      "gap_m": 7.9617507085993555,
+      "lat_jerk_mean": 0.25597247930091843,
+      "launch_s": [],
+      "low_mps": 6.802763938903865,
+      "margin_m": null,
+      "max_brake_step": 0.105,
+      "near_initial": 8,
+      "near_mean": 7.785876993166287,
+      "npc": [],
+      "ok": true,
+      "peak_error_m": 0.02563774521886586,
+      "peak_lateral": 1.3601305958066592,
+      "rear_gap_m": 9.914062500000048,
+      "responses": 1721,
+      "rms": 0.005166572383003994,
+      "steer_mean": 0.0013790071992595652,
+      "steer_step": 0.015252994485626635,
+      "stops": [],
+      "ttc_s": 17.974899541897155
+    },
+    "78008": {
+      "actors": 15,
+      "bad": [],
+      "changes": 0,
+      "checks": {
+        "brake": true,
+        "clean": true,
+        "comfort": true,
+        "cycles": true,
+        "gap": true,
+        "launch": true,
+        "retention": true,
+        "route": true,
+        "settled": true,
+        "tracking": true,
+        "traffic": true
+      },
+      "cutins": [],
+      "distance_m": 377.451108810446,
+      "family": "panic",
+      "frames": 522,
+      "gap_m": 3.478759765625014,
+      "lat_jerk_mean": 0.22708033204646877,
+      "launch_s": [
+        1.8
+      ],
+      "low_mps": 0.00381494779156229,
+      "margin_m": null,
+      "max_brake_step": 0.11499999999999999,
+      "near_initial": 12,
+      "near_mean": 9.496168582375478,
+      "npc": [],
+      "ok": true,
+      "peak_error_m": 0.0252105017544908,
+      "peak_lateral": 1.3839846463031247,
+      "rear_gap_m": 4.995544433593761,
+      "responses": 2737,
+      "retention": [
+        {
+          "begin": 55,
+          "drift_m": 0.041748046875,
+          "end": 136,
+          "first": 112,
+          "ok": true,
+          "peak_speed": 0.15854887664319242
+        }
+      ],
+      "rms": 0.0050408228825522166,
+      "steer_mean": 0.0012265897237366688,
+      "steer_step": 0.01565784689875378,
+      "stops": [
+        [
+          112,
+          145,
+          154
+        ]
+      ],
+      "ttc_s": 2.388578691982546
+    },
+    "78009": {
+      "actors": 15,
+      "bad": [],
+      "changes": 0,
+      "checks": {
+        "brake": true,
+        "clean": true,
+        "comfort": true,
+        "cycles": true,
+        "gap": true,
+        "launch": true,
+        "retention": true,
+        "route": true,
+        "settled": true,
+        "tracking": true,
+        "traffic": true
+      },
+      "cutins": [],
+      "distance_m": 419.3697306143801,
+      "family": "queue",
+      "frames": 819,
+      "gap_m": 4.7202715834325115,
+      "lat_jerk_mean": 0.13553807261967024,
+      "launch_s": [
+        1.7,
+        1.7,
+        1.7
+      ],
+      "low_mps": 1.4493916168590282e-05,
+      "margin_m": null,
+      "max_brake_step": 0.10500000000000001,
+      "near_initial": 12,
+      "near_mean": 8.072039072039072,
+      "npc": [],
+      "ok": true,
+      "peak_error_m": 0.035772174881533836,
+      "peak_lateral": 1.2482074315129992,
+      "rear_gap_m": 4.7202715834325115,
+      "responses": 3738,
+      "retention": [
+        {
+          "begin": 75,
+          "drift_m": 0.04803466796875,
+          "end": 143,
+          "first": 114,
+          "ok": true,
+          "peak_speed": 0.18329425156116566
+        },
+        {
+          "begin": 238,
+          "drift_m": 0.036956787109375,
+          "end": 316,
+          "first": 266,
+          "ok": true,
+          "peak_speed": 0.15541656315326718
+        },
+        {
+          "begin": 423,
+          "drift_m": 0.03512715365476993,
+          "end": 498,
+          "first": 465,
+          "ok": true,
+          "peak_speed": 0.15367481770369268
+        }
+      ],
+      "rms": 0.012743011777638282,
+      "steer_mean": 0.0006666631954697625,
+      "steer_step": 0.012283620582486669,
+      "stops": [
+        [
+          114,
+          152,
+          160
+        ],
+        [
+          266,
+          325,
+          333
+        ],
+        [
+          465,
+          507,
+          515
+        ]
+      ],
+      "ttc_s": 3.367977891915883
+    },
+    "78010": {
+      "actors": 13,
+      "bad": [],
+      "changes": 3,
+      "checks": {
+        "clean": true,
+        "comfort": true,
+        "gap": true,
+        "navigation": true,
+        "passing": true,
+        "route": true,
+        "settled": true,
+        "tracking": true,
+        "traffic": true
+      },
+      "cutins": [],
+      "distance_m": 397.9836837768896,
+      "family": "navigate",
+      "frames": 415,
+      "gap_m": 15.63067800357733,
+      "lat_jerk_mean": 0.9699410185022004,
+      "launch_s": [],
+      "low_mps": 7.787099838256836,
+      "margin_m": 61.567637419048935,
+      "max_brake_step": 0.06500000000000006,
+      "near_initial": 10,
+      "near_mean": 5.551807228915663,
+      "npc": [],
+      "ok": true,
+      "peak_error_m": 0.0753737322361232,
+      "peak_lateral": 2.441849312876058,
+      "rear_gap_m": 17.554870632155954,
+      "responses": 1326,
+      "rms": 0.024701612642326884,
+      "steer_mean": 0.004424010794265016,
+      "steer_step": 0.025977080231837556,
+      "stops": [],
+      "ttc_s": 5.252649429994861
+    },
+    "78011": {
+      "actors": 14,
+      "bad": [],
+      "changes": 1,
+      "checks": {
+        "brake": true,
+        "clean": true,
+        "comfort": true,
+        "cutins": true,
+        "cycles": true,
+        "gap": true,
+        "launch": true,
+        "navigation": true,
+        "retention": true,
+        "route": true,
+        "settled": true,
+        "tracking": true,
+        "traffic": true
+      },
+      "cutins": [
+        [
+          36,
+          0,
+          35.69256591796875
+        ],
+        [
+          75,
+          1,
+          13.97833251953125
+        ]
+      ],
+      "distance_m": 405.66879652376525,
+      "family": "mixed",
+      "frames": 533,
+      "gap_m": 4.744323730158785,
+      "lat_jerk_mean": 0.4590332809924811,
+      "launch_s": [
+        1.8
+      ],
+      "low_mps": 0.0010502304714158062,
+      "margin_m": 166.48093637840685,
+      "max_brake_step": 0.115,
+      "near_initial": 8,
+      "near_mean": 5.936210131332083,
+      "npc": [],
+      "ok": true,
+      "peak_error_m": 0.08023695185727142,
+      "peak_lateral": 2.717135834334462,
+      "rear_gap_m": 4.767669679327767,
+      "responses": 1095,
+      "retention": [
+        {
+          "begin": 111,
+          "drift_m": 0.041961669921875,
+          "end": 187,
+          "first": 158,
+          "ok": true,
+          "peak_speed": 0.17181622868256363
+        }
+      ],
+      "rms": 0.015338004744767137,
+      "steer_mean": 0.0020562851512652787,
+      "steer_step": 0.015923649794131984,
+      "stops": [
+        [
+          158,
+          197,
+          205
+        ]
+      ],
+      "ttc_s": 2.6901608440651503
+    },
+    "79000": {
+      "actors": 17,
+      "bad": [],
+      "changes": 1,
+      "checks": {
+        "clean": true,
+        "comfort": true,
+        "cutins": true,
+        "gap": true,
+        "route": true,
+        "settled": true,
+        "tracking": true,
+        "traffic": true
+      },
+      "cutins": [
+        [
+          37,
+          0,
+          36.75762939453125
+        ],
+        [
+          89,
+          1,
+          16.09088134765625
+        ]
+      ],
+      "distance_m": 1300.3925224733644,
+      "family": "weave",
+      "frames": 1420,
+      "gap_m": 11.143886882017185,
+      "lat_jerk_mean": 0.34683753499624176,
+      "launch_s": [],
+      "low_mps": 7.277506862982341,
+      "margin_m": null,
+      "max_brake_step": 0.082,
+      "near_initial": 8,
+      "near_mean": 6.700704225352113,
+      "npc": [],
+      "ok": true,
+      "peak_error_m": 0.10725511521992548,
+      "peak_lateral": 2.527361458854611,
+      "rear_gap_m": 12.883679376615333,
+      "responses": 8466,
+      "rms": 0.012239828496703046,
+      "steer_mean": 0.0017344524714247031,
+      "steer_step": 0.016895181949300172,
+      "stops": [],
+      "ttc_s": 38.78248816881857
+    },
+    "79001": {
+      "actors": 17,
+      "bad": [],
+      "changes": 0,
+      "checks": {
+        "clean": true,
+        "comfort": true,
+        "contest": true,
+        "cutins": true,
+        "gap": true,
+        "route": true,
+        "settled": true,
+        "tracking": true,
+        "traffic": true
+      },
+      "cutins": [
+        [
+          30,
+          0,
+          36.00347900390625
+        ],
+        [
+          35,
+          1,
+          13.87579345703125
+        ]
+      ],
+      "distance_m": 1256.85647313485,
+      "family": "contest",
+      "frames": 1442,
+      "gap_m": 8.97823688797015,
+      "lat_jerk_mean": 0.20748072533078232,
+      "launch_s": [],
+      "low_mps": 6.014978408813516,
+      "margin_m": null,
+      "max_brake_step": 0.11499999999999999,
+      "near_initial": 8,
+      "near_mean": 6.635922330097087,
+      "npc": [],
+      "ok": true,
+      "peak_error_m": 0.02216533237314211,
+      "peak_lateral": 1.2290576898523915,
+      "rear_gap_m": 10.088409423828132,
+      "responses": 12627,
+      "rms": 0.0044735556911893,
+      "steer_mean": 0.0011665301196006506,
+      "steer_step": 0.013860317588049863,
+      "stops": [],
+      "ttc_s": 13.382087104220616
+    },
+    "79002": {
+      "actors": 18,
+      "bad": [],
+      "changes": 0,
+      "checks": {
+        "brake": true,
+        "clean": true,
+        "comfort": true,
+        "cycles": true,
+        "gap": true,
+        "launch": true,
+        "retention": true,
+        "route": true,
+        "settled": true,
+        "tracking": true,
+        "traffic": true
+      },
+      "cutins": [],
+      "distance_m": 1288.6892275936013,
+      "family": "panic",
+      "frames": 1493,
+      "gap_m": 5.0770263671875,
+      "lat_jerk_mean": 0.25099215410473985,
+      "launch_s": [
+        1.6
+      ],
+      "low_mps": 0.003963620868085061,
+      "margin_m": null,
+      "max_brake_step": 0.11500000000000002,
+      "near_initial": 12,
+      "near_mean": 9.158070997990622,
+      "npc": [],
+      "ok": true,
+      "peak_error_m": 0.02579591645869872,
+      "peak_lateral": 1.4097541072636923,
+      "rear_gap_m": 5.0770263671875,
+      "responses": 9563,
+      "retention": [
+        {
+          "begin": 50,
+          "drift_m": 0.03375244140625,
+          "end": 118,
+          "first": 92,
+          "ok": true,
+          "peak_speed": 0.16012945771219633
+        }
+      ],
+      "rms": 0.005324274361817682,
+      "steer_mean": 0.0013047847142253844,
+      "steer_step": 0.014519920384556484,
+      "stops": [
+        [
+          92,
+          126,
+          134
+        ]
+      ],
+      "ttc_s": 2.494619597362159
+    },
+    "79003": {
+      "actors": 18,
+      "bad": [],
+      "changes": 0,
+      "checks": {
+        "brake": true,
+        "clean": true,
+        "comfort": true,
+        "cycles": true,
+        "gap": true,
+        "launch": true,
+        "retention": true,
+        "route": true,
+        "settled": true,
+        "tracking": true,
+        "traffic": true
+      },
+      "cutins": [],
+      "distance_m": 1292.995088730587,
+      "family": "queue",
+      "frames": 1845,
+      "gap_m": 4.722790155694037,
+      "lat_jerk_mean": 0.17881660957503714,
+      "launch_s": [
+        1.6,
+        1.6,
+        1.6
+      ],
+      "low_mps": 0.001947703538493144,
+      "margin_m": null,
+      "max_brake_step": 0.10500000000000001,
+      "near_initial": 12,
+      "near_mean": 5.436856368563686,
+      "npc": [],
+      "ok": true,
+      "peak_error_m": 0.0379684864778822,
+      "peak_lateral": 1.3612297712562242,
+      "rear_gap_m": 4.722790155694037,
+      "responses": 7519,
+      "retention": [
+        {
+          "begin": 64,
+          "drift_m": 0.05352783203125,
+          "end": 147,
+          "first": 105,
+          "ok": true,
+          "peak_speed": 0.1965302973985683
+        },
+        {
+          "begin": 261,
+          "drift_m": 0.03216552734375,
+          "end": 342,
+          "first": 278,
+          "ok": true,
+          "peak_speed": 0.08698470890524833
+        },
+        {
+          "begin": 436,
+          "drift_m": 0.02669777355606584,
+          "end": 514,
+          "first": 457,
+          "ok": true,
+          "peak_speed": 0.08730388749479522
+        }
+      ],
+      "rms": 0.008852387864020423,
+      "steer_mean": 0.0009636250870316608,
+      "steer_step": 0.014743748687538716,
+      "stops": [
+        [
+          105,
+          155,
+          163
+        ],
+        [
+          278,
+          350,
+          358
+        ],
+        [
+          457,
+          522,
+          530
+        ]
+      ],
+      "ttc_s": 4.015582693342083
+    },
+    "79004": {
+      "actors": 16,
+      "bad": [],
+      "changes": 3,
+      "checks": {
+        "clean": true,
+        "comfort": true,
+        "gap": true,
+        "navigation": true,
+        "passing": true,
+        "route": true,
+        "settled": true,
+        "tracking": true,
+        "traffic": true
+      },
+      "cutins": [],
+      "distance_m": 1253.7526279558115,
+      "family": "navigate",
+      "frames": 1301,
+      "gap_m": 7.670897767768871,
+      "lat_jerk_mean": 0.5459282008175873,
+      "launch_s": [],
+      "low_mps": 7.51519003657706,
+      "margin_m": 190.800902813506,
+      "max_brake_step": 0.065,
+      "near_initial": 10,
+      "near_mean": 5.392774788624135,
+      "npc": [],
+      "ok": true,
+      "peak_error_m": 0.08471341557602496,
+      "peak_lateral": 2.459319360583566,
+      "rear_gap_m": 7.670897767768871,
+      "responses": 8170,
+      "rms": 0.014623073862269754,
+      "steer_mean": 0.0025932354911789722,
+      "steer_step": 0.01733525961497346,
+      "stops": [],
+      "ttc_s": 5.7522782034840665
+    },
+    "79005": {
+      "actors": 17,
+      "bad": [],
+      "changes": 1,
+      "checks": {
+        "brake": true,
+        "clean": true,
+        "comfort": true,
+        "cutins": true,
+        "cycles": true,
+        "gap": true,
+        "launch": true,
+        "navigation": true,
+        "retention": true,
+        "route": true,
+        "settled": true,
+        "tracking": true,
+        "traffic": true
+      },
+      "cutins": [
+        [
+          39,
+          0,
+          38.07989501953125
+        ],
+        [
+          90,
+          1,
+          16.074676513671875
+        ]
+      ],
+      "distance_m": 1347.050159572608,
+      "family": "mixed",
+      "frames": 1513,
+      "gap_m": 5.036560058593775,
+      "lat_jerk_mean": 0.37452556661779635,
+      "launch_s": [
+        1.6
+      ],
+      "low_mps": 0.00047577982070525225,
+      "margin_m": 307.11517837145743,
+      "max_brake_step": 0.11500000000000002,
+      "near_initial": 8,
+      "near_mean": 6.175148711169861,
+      "npc": [],
+      "ok": true,
+      "peak_error_m": 0.05969522756644885,
+      "peak_lateral": 1.8166452680555005,
+      "rear_gap_m": 5.036560058593775,
+      "responses": 9289,
+      "retention": [
+        {
+          "begin": 126,
+          "drift_m": 0.051300048828125,
+          "end": 194,
+          "first": 161,
+          "ok": true,
+          "peak_speed": 0.1936643123626878
+        }
+      ],
+      "rms": 0.009940916521283009,
+      "steer_mean": 0.0018253552048379568,
+      "steer_step": 0.01714786713331435,
+      "stops": [
+        [
+          161,
+          202,
+          210
+        ]
+      ],
+      "ttc_s": 2.8143827114873745
+    },
+    "79006": {
+      "actors": 17,
+      "bad": [],
+      "changes": 0,
+      "checks": {
+        "clean": true,
+        "comfort": true,
+        "cutins": true,
+        "gap": true,
+        "route": true,
+        "settled": true,
+        "tracking": true,
+        "traffic": true
+      },
+      "cutins": [
+        [
+          41,
+          0,
+          38.11724853515625
+        ],
+        [
+          81,
+          1,
+          13.86541748046875
+        ]
+      ],
+      "distance_m": 1361.4042104720882,
+      "family": "weave",
+      "frames": 1516,
+      "gap_m": 8.954009586450693,
+      "lat_jerk_mean": 0.21871000353248513,
+      "launch_s": [],
+      "low_mps": 6.730474926077761,
+      "margin_m": null,
+      "max_brake_step": 0.082,
+      "near_initial": 8,
+      "near_mean": 7.156332453825858,
+      "npc": [],
+      "ok": true,
+      "peak_error_m": 0.02444995098847791,
+      "peak_lateral": 1.2827124617652441,
+      "rear_gap_m": 9.779974077519427,
+      "responses": 6618,
+      "rms": 0.0049277415021052,
+      "steer_mean": 0.0011589009410174669,
+      "steer_step": 0.013547545293608052,
+      "stops": [],
+      "ttc_s": 21.672598144459748
+    },
+    "79007": {
+      "actors": 17,
+      "bad": [],
+      "changes": 1,
+      "checks": {
+        "clean": true,
+        "comfort": true,
+        "contest": true,
+        "cutins": true,
+        "gap": true,
+        "route": true,
+        "settled": true,
+        "tracking": true,
+        "traffic": true
+      },
+      "cutins": [
+        [
+          39,
+          0,
+          29.75335693359375
+        ],
+        [
+          45,
+          1,
+          9.6138916015625
+        ]
+      ],
+      "distance_m": 1289.6081060505187,
+      "family": "contest",
+      "frames": 1435,
+      "gap_m": 4.738847697295746,
+      "lat_jerk_mean": 0.33552586574571025,
+      "launch_s": [],
+      "low_mps": 5.727271080017162,
+      "margin_m": null,
+      "max_brake_step": 0.10500000000000001,
+      "near_initial": 8,
+      "near_mean": 5.283623693379791,
+      "npc": [],
+      "ok": true,
+      "peak_error_m": 0.14164050702134912,
+      "peak_lateral": 1.9771658079901022,
+      "rear_gap_m": 10.038452148437507,
+      "responses": 4865,
+      "rms": 0.014577014919743019,
+      "steer_mean": 0.00175444054185163,
+      "steer_step": 0.028464414138069983,
+      "stops": [],
+      "ttc_s": 28.688562827938206
+    },
+    "79008": {
+      "actors": 18,
+      "bad": [],
+      "changes": 0,
+      "checks": {
+        "brake": true,
+        "clean": true,
+        "comfort": true,
+        "cycles": true,
+        "gap": true,
+        "launch": true,
+        "retention": true,
+        "route": true,
+        "settled": true,
+        "tracking": true,
+        "traffic": true
+      },
+      "cutins": [],
+      "distance_m": 1265.3140110849365,
+      "family": "panic",
+      "frames": 1503,
+      "gap_m": 4.916748046875027,
+      "lat_jerk_mean": 0.22995919473939425,
+      "launch_s": [
+        1.7
+      ],
+      "low_mps": 0.00127963675233787,
+      "margin_m": null,
+      "max_brake_step": 0.11499999999999999,
+      "near_initial": 12,
+      "near_mean": 9.225548902195609,
+      "npc": [],
+      "ok": true,
+      "peak_error_m": 0.025498913412735913,
+      "peak_lateral": 1.3653602189901417,
+      "rear_gap_m": 4.916748046875027,
+      "responses": 10305,
+      "retention": [
+        {
+          "begin": 73,
+          "drift_m": 0.042236328125,
+          "end": 150,
+          "first": 122,
+          "ok": true,
+          "peak_speed": 0.18235063552857614
+        }
+      ],
+      "rms": 0.004978346402287202,
+      "steer_mean": 0.0012420953472148124,
+      "steer_step": 0.01637275432228785,
+      "stops": [
+        [
+          122,
+          159,
+          167
+        ]
+      ],
+      "ttc_s": 2.760218402795515
+    },
+    "79009": {
+      "actors": 18,
+      "bad": [],
+      "changes": 0,
+      "checks": {
+        "brake": true,
+        "clean": true,
+        "comfort": true,
+        "cycles": true,
+        "gap": true,
+        "launch": true,
+        "retention": true,
+        "route": true,
+        "settled": true,
+        "tracking": true,
+        "traffic": true
+      },
+      "cutins": [],
+      "distance_m": 1267.796994938905,
+      "family": "queue",
+      "frames": 1711,
+      "gap_m": 4.488037109375,
+      "lat_jerk_mean": 0.24942210099669976,
+      "launch_s": [
+        1.7,
+        1.7,
+        1.7
+      ],
+      "low_mps": 0.0007504248963829314,
+      "margin_m": null,
+      "max_brake_step": 0.11500000000000002,
+      "near_initial": 12,
+      "near_mean": 5.409701928696669,
+      "npc": [],
+      "ok": true,
+      "peak_error_m": 0.03560686861683049,
+      "peak_lateral": 1.4725948259861439,
+      "rear_gap_m": 4.95712191542208,
+      "responses": 6123,
+      "retention": [
+        {
+          "begin": 59,
+          "drift_m": 0.03082275390625,
+          "end": 130,
+          "first": 94,
+          "ok": true,
+          "peak_speed": 0.14527454972276757
+        },
+        {
+          "begin": 233,
+          "drift_m": 0.01934814453125,
+          "end": 301,
+          "first": 253,
+          "ok": true,
+          "peak_speed": 0.12085121870041225
+        },
+        {
+          "begin": 416,
+          "drift_m": 0.03858734186366064,
+          "end": 484,
+          "first": 449,
+          "ok": true,
+          "peak_speed": 0.17056905592878993
+        }
+      ],
+      "rms": 0.010115476731950882,
+      "steer_mean": 0.0012312008397935956,
+      "steer_step": 0.01560095750533005,
+      "stops": [
+        [
+          94,
+          139,
+          147
+        ],
+        [
+          253,
+          310,
+          318
+        ],
+        [
+          449,
+          493,
+          501
+        ]
+      ],
+      "ttc_s": 2.363049922180183
+    },
+    "79010": {
+      "actors": 16,
+      "bad": [],
+      "changes": 3,
+      "checks": {
+        "clean": true,
+        "comfort": true,
+        "gap": true,
+        "navigation": true,
+        "passing": true,
+        "route": true,
+        "settled": true,
+        "tracking": true,
+        "traffic": true
+      },
+      "cutins": [],
+      "distance_m": 1282.6265941541003,
+      "family": "navigate",
+      "frames": 1373,
+      "gap_m": 9.659520749926289,
+      "lat_jerk_mean": 0.5010649993298716,
+      "launch_s": [],
+      "low_mps": 5.324850391437296,
+      "margin_m": 134.49023728594807,
+      "max_brake_step": 0.06500000000000006,
+      "near_initial": 10,
+      "near_mean": 5.566642388929352,
+      "npc": [],
+      "ok": true,
+      "peak_error_m": 0.08121367011861924,
+      "peak_lateral": 1.9444387071258828,
+      "rear_gap_m": 9.659520749926289,
+      "responses": 8939,
+      "rms": 0.015121735369511422,
+      "steer_mean": 0.0025139049556628292,
+      "steer_step": 0.0366438465519581,
+      "stops": [],
+      "ttc_s": 5.438952628477707
+    },
+    "79011": {
+      "actors": 17,
+      "bad": [],
+      "changes": 1,
+      "checks": {
+        "brake": true,
+        "clean": true,
+        "comfort": true,
+        "cutins": true,
+        "cycles": true,
+        "gap": true,
+        "launch": true,
+        "navigation": true,
+        "retention": true,
+        "route": true,
+        "settled": true,
+        "tracking": true,
+        "traffic": true
+      },
+      "cutins": [
+        [
+          38,
+          0,
+          37.74908447265625
+        ],
+        [
+          90,
+          1,
+          16.684748055724526
+        ]
+      ],
+      "distance_m": 1269.9818234652441,
+      "family": "mixed",
+      "frames": 1469,
+      "gap_m": 2.8890005918038746,
+      "lat_jerk_mean": 0.3411602739196552,
+      "launch_s": [
+        1.8
+      ],
+      "low_mps": 0.00046313808175980003,
+      "margin_m": 182.16459836291654,
+      "max_brake_step": 0.115,
+      "near_initial": 8,
+      "near_mean": 3.904016337644656,
+      "npc": [],
+      "ok": true,
+      "peak_error_m": 0.07060901678624543,
+      "peak_lateral": 2.252245576175817,
+      "rear_gap_m": 4.9651259676025745,
+      "responses": 11745,
+      "retention": [
+        {
+          "begin": 122,
+          "drift_m": 0.06996308089819081,
+          "end": 187,
+          "first": 162,
+          "ok": true,
+          "peak_speed": 0.19745179266431087
+        }
+      ],
+      "rms": 0.01256371281257712,
+      "steer_mean": 0.0016761003856271082,
+      "steer_step": 0.01698828473213361,
+      "stops": [
+        [
+          162,
+          197,
+          205
+        ]
+      ],
+      "ttc_s": 1.5246960167733246
+    },
+    "79012": {
+      "actors": 17,
+      "bad": [],
+      "changes": 0,
+      "checks": {
+        "clean": true,
+        "comfort": true,
+        "cutins": true,
+        "gap": true,
+        "route": true,
+        "settled": true,
+        "tracking": true,
+        "traffic": true
+      },
+      "cutins": [
+        [
+          33,
+          0,
+          37.37445068359375
+        ],
+        [
+          81,
+          1,
+          16.6737060546875
+        ]
+      ],
+      "distance_m": 1284.8183763214092,
+      "family": "weave",
+      "frames": 1449,
+      "gap_m": 10.800578020630427,
+      "lat_jerk_mean": 0.23119553179401262,
+      "launch_s": [],
+      "low_mps": 5.167122356227615,
+      "margin_m": null,
+      "max_brake_step": 0.11500000000000002,
+      "near_initial": 8,
+      "near_mean": 8.026915113871636,
+      "npc": [],
+      "ok": true,
+      "peak_error_m": 0.02697200770815744,
+      "peak_lateral": 1.3771663409281605,
+      "rear_gap_m": 10.800578020630427,
+      "responses": 8714,
+      "rms": 0.005349198994737803,
+      "steer_mean": 0.00125677767814993,
+      "steer_step": 0.01550683044090109,
+      "stops": [],
+      "ttc_s": 10.99140652956026
+    },
+    "79013": {
+      "actors": 17,
+      "bad": [],
+      "changes": 1,
+      "checks": {
+        "clean": true,
+        "comfort": true,
+        "contest": true,
+        "cutins": true,
+        "gap": true,
+        "route": true,
+        "settled": true,
+        "tracking": true,
+        "traffic": true
+      },
+      "cutins": [
+        [
+          39,
+          0,
+          33.50830078125
+        ],
+        [
+          49,
+          1,
+          12.5673828125
+        ]
+      ],
+      "distance_m": 1315.23287014742,
+      "family": "contest",
+      "frames": 1532,
+      "gap_m": 7.429340250590975,
+      "lat_jerk_mean": 0.2713283545848746,
+      "launch_s": [],
+      "low_mps": 6.155393600463998,
+      "margin_m": null,
+      "max_brake_step": 0.11999999999999998,
+      "near_initial": 8,
+      "near_mean": 9.120757180156659,
+      "npc": [],
+      "ok": true,
+      "peak_error_m": 0.13359530721198531,
+      "peak_lateral": 2.7727658714746277,
+      "rear_gap_m": 10.038765832648409,
+      "responses": 10216,
+      "rms": 0.013076378546318919,
+      "steer_mean": 0.0015726182656217245,
+      "steer_step": 0.028239024410275128,
+      "stops": [],
+      "ttc_s": 13.08132991292469
+    },
+    "79014": {
+      "actors": 18,
+      "bad": [],
+      "changes": 0,
+      "checks": {
+        "brake": true,
+        "clean": true,
+        "comfort": true,
+        "cycles": true,
+        "gap": true,
+        "launch": true,
+        "retention": true,
+        "route": true,
+        "settled": true,
+        "tracking": true,
+        "traffic": true
+      },
+      "cutins": [],
+      "distance_m": 1293.9699224027702,
+      "family": "panic",
+      "frames": 1540,
+      "gap_m": 4.908325195312546,
+      "lat_jerk_mean": 0.22673149690464203,
+      "launch_s": [
+        1.6
+      ],
+      "low_mps": 0.005103155039313485,
+      "margin_m": null,
+      "max_brake_step": 0.065,
+      "near_initial": 12,
+      "near_mean": 9.163636363636364,
+      "npc": [],
+      "ok": true,
+      "peak_error_m": 0.02543472211454567,
+      "peak_lateral": 1.3512998198563904,
+      "rear_gap_m": 4.908325195312546,
+      "responses": 10496,
+      "retention": [
+        {
+          "begin": 63,
+          "drift_m": 0.02398681640625,
+          "end": 146,
+          "first": 119,
+          "ok": true,
+          "peak_speed": 0.1398212909698574
+        }
+      ],
+      "rms": 0.004927166601564106,
+      "steer_mean": 0.001218064772699928,
+      "steer_step": 0.01533123367701364,
+      "stops": [
+        [
+          119,
+          154,
+          162
+        ]
+      ],
+      "ttc_s": 4.551742754291828
+    },
+    "79015": {
+      "actors": 18,
+      "bad": [],
+      "changes": 0,
+      "checks": {
+        "brake": true,
+        "clean": true,
+        "comfort": true,
+        "cycles": true,
+        "gap": true,
+        "launch": true,
+        "retention": true,
+        "route": true,
+        "settled": true,
+        "tracking": true,
+        "traffic": true
+      },
+      "cutins": [],
+      "distance_m": 1314.6413484365673,
+      "family": "queue",
+      "frames": 1865,
+      "gap_m": 4.220306898371643,
+      "lat_jerk_mean": 0.16556727299684448,
+      "launch_s": [
+        1.6,
+        1.6,
+        1.6
+      ],
+      "low_mps": 0.0004984783019562004,
+      "margin_m": null,
+      "max_brake_step": 0.105,
+      "near_initial": 12,
+      "near_mean": 5.7238605898123325,
+      "npc": [],
+      "ok": true,
+      "peak_error_m": 0.04145725643338949,
+      "peak_lateral": 1.203854404472516,
+      "rear_gap_m": 4.220306898371643,
+      "responses": 9530,
+      "retention": [
+        {
+          "begin": 65,
+          "drift_m": 0.04779052734375,
+          "end": 142,
+          "first": 104,
+          "ok": true,
+          "peak_speed": 0.1914712041616456
+        },
+        {
+          "begin": 250,
+          "drift_m": 0.045318603515625,
+          "end": 333,
+          "first": 292,
+          "ok": true,
+          "peak_speed": 0.18548945578992657
+        },
+        {
+          "begin": 440,
+          "drift_m": 0.016605011272304182,
+          "end": 510,
+          "first": 459,
+          "ok": true,
+          "peak_speed": 0.06470149658253553
+        }
+      ],
+      "rms": 0.010971929054411187,
+      "steer_mean": 0.0008981077137393765,
+      "steer_step": 0.014512710450111425,
+      "stops": [
+        [
+          104,
+          150,
+          158
+        ],
+        [
+          292,
+          341,
+          349
+        ],
+        [
+          459,
+          518,
+          526
+        ]
+      ],
+      "ttc_s": 3.9179668626990516
+    },
+    "79016": {
+      "actors": 16,
+      "bad": [],
+      "changes": 3,
+      "checks": {
+        "clean": true,
+        "comfort": true,
+        "gap": true,
+        "navigation": true,
+        "passing": true,
+        "route": true,
+        "settled": true,
+        "tracking": true,
+        "traffic": true
+      },
+      "cutins": [],
+      "distance_m": 1274.5912415204177,
+      "family": "navigate",
+      "frames": 1335,
+      "gap_m": 10.578994366108674,
+      "lat_jerk_mean": 0.5238925583934623,
+      "launch_s": [],
+      "low_mps": 6.6717916499287115,
+      "margin_m": 151.57963328915343,
+      "max_brake_step": 0.065,
+      "near_initial": 10,
+      "near_mean": 4.281647940074906,
+      "npc": [],
+      "ok": true,
+      "peak_error_m": 0.06635048108903518,
+      "peak_lateral": 1.8103738095472313,
+      "rear_gap_m": 18.67120361328125,
+      "responses": 6061,
+      "rms": 0.011913349030464346,
+      "steer_mean": 0.0025232976453114174,
+      "steer_step": 0.017437985582748918,
+      "stops": [],
+      "ttc_s": 5.196079582040471
+    },
+    "79017": {
+      "actors": 17,
+      "bad": [],
+      "changes": 1,
+      "checks": {
+        "brake": true,
+        "clean": true,
+        "comfort": true,
+        "cutins": true,
+        "cycles": true,
+        "gap": true,
+        "launch": true,
+        "navigation": true,
+        "retention": true,
+        "route": true,
+        "settled": true,
+        "tracking": true,
+        "traffic": true
+      },
+      "cutins": [
+        [
+          31,
+          0,
+          39.894775390625
+        ],
+        [
+          68,
+          1,
+          16.13653564453125
+        ]
+      ],
+      "distance_m": 1313.0555943826132,
+      "family": "mixed",
+      "frames": 1504,
+      "gap_m": 3.4124328916437694,
+      "lat_jerk_mean": 0.32348668583624507,
+      "launch_s": [
+        1.6
+      ],
+      "low_mps": 0.0020857835922830034,
+      "margin_m": 190.64591410081664,
+      "max_brake_step": 0.11499999999999999,
+      "near_initial": 8,
+      "near_mean": 4.721409574468085,
+      "npc": [],
+      "ok": true,
+      "peak_error_m": 0.06104349258665681,
+      "peak_lateral": 2.278713828068619,
+      "rear_gap_m": 4.803408432112542,
+      "responses": 9748,
+      "retention": [
+        {
+          "begin": 103,
+          "drift_m": 0.04764436511290171,
+          "end": 183,
+          "first": 150,
+          "ok": true,
+          "peak_speed": 0.17387000519656842
+        }
+      ],
+      "rms": 0.011499356407400931,
+      "steer_mean": 0.0015712280779922633,
+      "steer_step": 0.019332716196764754,
+      "stops": [
+        [
+          150,
+          191,
+          199
+        ]
+      ],
+      "ttc_s": 1.9463205252278537
+    },
+    "79018": {
+      "actors": 17,
+      "bad": [],
+      "changes": 1,
+      "checks": {
+        "clean": true,
+        "comfort": true,
+        "cutins": true,
+        "gap": true,
+        "route": true,
+        "settled": true,
+        "tracking": true,
+        "traffic": true
+      },
+      "cutins": [
+        [
+          32,
+          0,
+          35.6617431640625
+        ],
+        [
+          79,
+          1,
+          14.392333984375
+        ]
+      ],
+      "distance_m": 1271.3950632422434,
+      "family": "weave",
+      "frames": 1487,
+      "gap_m": 9.478292594740296,
+      "lat_jerk_mean": 0.24045062034267278,
+      "launch_s": [],
+      "low_mps": 7.119395256042717,
+      "margin_m": null,
+      "max_brake_step": 0.06500000000000006,
+      "near_initial": 8,
+      "near_mean": 8.381977135171486,
+      "npc": [],
+      "ok": true,
+      "peak_error_m": 0.07300188577368116,
+      "peak_lateral": 2.479095792503879,
+      "rear_gap_m": 9.568752829767952,
+      "responses": 8539,
+      "rms": 0.008860606077006644,
+      "steer_mean": 0.001367585628436209,
+      "steer_step": 0.022547168239091274,
+      "stops": [],
+      "ttc_s": 32.77454859735262
+    },
+    "79019": {
+      "actors": 17,
+      "bad": [],
+      "changes": 0,
+      "checks": {
+        "clean": true,
+        "comfort": true,
+        "contest": true,
+        "cutins": true,
+        "gap": true,
+        "route": true,
+        "settled": true,
+        "tracking": true,
+        "traffic": true
+      },
+      "cutins": [
+        [
+          31,
+          0,
+          35.76177978515625
+        ],
+        [
+          37,
+          1,
+          16.29901123046875
+        ]
+      ],
+      "distance_m": 1287.2197323671392,
+      "family": "contest",
+      "frames": 1456,
+      "gap_m": 10.539611816406252,
+      "lat_jerk_mean": 0.2185661543945396,
+      "launch_s": [],
+      "low_mps": 6.0118141174317214,
+      "margin_m": null,
+      "max_brake_step": 0.11499999999999999,
+      "near_initial": 8,
+      "near_mean": 7.081730769230769,
+      "npc": [],
+      "ok": true,
+      "peak_error_m": 0.025580952374364863,
+      "peak_lateral": 1.3859801470937734,
+      "rear_gap_m": 10.539611816406252,
+      "responses": 11861,
+      "rms": 0.004692844068999707,
+      "steer_mean": 0.0012113588009715374,
+      "steer_step": 0.015984832485942114,
+      "stops": [],
+      "ttc_s": 10.448212357025316
+    },
+    "79020": {
+      "actors": 18,
+      "bad": [],
+      "changes": 0,
+      "checks": {
+        "brake": true,
+        "clean": true,
+        "comfort": true,
+        "cycles": true,
+        "gap": true,
+        "launch": true,
+        "retention": true,
+        "route": true,
+        "settled": true,
+        "tracking": true,
+        "traffic": true
+      },
+      "cutins": [],
+      "distance_m": 1314.3757642679436,
+      "family": "panic",
+      "frames": 1519,
+      "gap_m": 4.480590820312527,
+      "lat_jerk_mean": 0.2563129716652333,
+      "launch_s": [
+        1.7
+      ],
+      "low_mps": 0.0024288338616157462,
+      "margin_m": null,
+      "max_brake_step": 0.11499999999999999,
+      "near_initial": 12,
+      "near_mean": 9.18564845292956,
+      "npc": [],
+      "ok": true,
+      "peak_error_m": 0.027426436861301084,
+      "peak_lateral": 1.3804787079044603,
+      "rear_gap_m": 4.787231445312546,
+      "responses": 7307,
+      "retention": [
+        {
+          "begin": 73,
+          "drift_m": 0.049560546875,
+          "end": 143,
+          "first": 119,
+          "ok": true,
+          "peak_speed": 0.19220717251302563
+        }
+      ],
+      "rms": 0.005393556590017038,
+      "steer_mean": 0.0013077667402397795,
+      "steer_step": 0.016504548364454814,
+      "stops": [
+        [
+          119,
+          152,
+          160
+        ]
+      ],
+      "ttc_s": 2.350945297234162
+    },
+    "79021": {
+      "actors": 18,
+      "bad": [],
+      "changes": 0,
+      "checks": {
+        "brake": true,
+        "clean": true,
+        "comfort": true,
+        "cycles": true,
+        "gap": true,
+        "launch": true,
+        "retention": true,
+        "route": true,
+        "settled": true,
+        "tracking": true,
+        "traffic": true
+      },
+      "cutins": [],
+      "distance_m": 1307.3860737876084,
+      "family": "queue",
+      "frames": 1771,
+      "gap_m": 4.4739990234375036,
+      "lat_jerk_mean": 0.23981240203899912,
+      "launch_s": [
+        1.7,
+        1.7,
+        1.7
+      ],
+      "low_mps": 0.001189335983884794,
+      "margin_m": null,
+      "max_brake_step": 0.11500000000000002,
+      "near_initial": 12,
+      "near_mean": 5.683229813664596,
+      "npc": [],
+      "ok": true,
+      "peak_error_m": 0.03146355916855681,
+      "peak_lateral": 1.5704666390744428,
+      "rear_gap_m": 4.4739990234375036,
+      "responses": 6543,
+      "retention": [
+        {
+          "begin": 73,
+          "drift_m": 0.02191162109375,
+          "end": 147,
+          "first": 104,
+          "ok": true,
+          "peak_speed": 0.1299618780612974
+        },
+        {
+          "begin": 262,
+          "drift_m": 0.02227783203125,
+          "end": 333,
+          "first": 307,
+          "ok": true,
+          "peak_speed": 0.13168701529503457
+        },
+        {
+          "begin": 444,
+          "drift_m": 0.02450483691472982,
+          "end": 526,
+          "first": 456,
+          "ok": true,
+          "peak_speed": 0.0809019673000602
+        }
+      ],
+      "rms": 0.009186163359530417,
+      "steer_mean": 0.0011671403376971596,
+      "steer_step": 0.01698306971830733,
+      "stops": [
+        [
+          104,
+          156,
+          164
+        ],
+        [
+          307,
+          342,
+          350
+        ],
+        [
+          456,
+          535,
+          543
+        ]
+      ],
+      "ttc_s": 2.8815018360716205
+    },
+    "79022": {
+      "actors": 16,
+      "bad": [],
+      "changes": 3,
+      "checks": {
+        "clean": true,
+        "comfort": true,
+        "gap": true,
+        "navigation": true,
+        "passing": true,
+        "route": true,
+        "settled": true,
+        "tracking": true,
+        "traffic": true
+      },
+      "cutins": [],
+      "distance_m": 1322.9962992100316,
+      "family": "navigate",
+      "frames": 1392,
+      "gap_m": 11.198016419824967,
+      "lat_jerk_mean": 0.4958633233341438,
+      "launch_s": [],
+      "low_mps": 5.44176648752131,
+      "margin_m": 161.48284261110587,
+      "max_brake_step": 0.065,
+      "near_initial": 10,
+      "near_mean": 4.214798850574713,
+      "npc": [],
+      "ok": true,
+      "peak_error_m": 0.07003638153792524,
+      "peak_lateral": 2.161638499949031,
+      "rear_gap_m": 18.84271240234375,
+      "responses": 6189,
+      "rms": 0.013159890748225402,
+      "steer_mean": 0.0023969749784263548,
+      "steer_step": 0.016074448056377953,
+      "stops": [],
+      "ttc_s": 5.4175814368867945
+    },
+    "79023": {
+      "actors": 17,
+      "bad": [],
+      "changes": 1,
+      "checks": {
+        "brake": true,
+        "clean": true,
+        "comfort": true,
+        "cutins": true,
+        "cycles": true,
+        "gap": true,
+        "launch": true,
+        "navigation": true,
+        "retention": true,
+        "route": true,
+        "settled": true,
+        "tracking": true,
+        "traffic": true
+      },
+      "cutins": [
+        [
+          33,
+          0,
+          33.94146728515625
+        ],
+        [
+          74,
+          1,
+          12.64910888671875
+        ]
+      ],
+      "distance_m": 1307.19766555322,
+      "family": "mixed",
+      "frames": 1540,
+      "gap_m": 3.3970112667968273,
+      "lat_jerk_mean": 0.281020524411143,
+      "launch_s": [
+        1.7
+      ],
+      "low_mps": 3.064235112342644e-05,
+      "margin_m": 182.16540909770583,
+      "max_brake_step": 0.115,
+      "near_initial": 8,
+      "near_mean": 5.336363636363636,
+      "npc": [],
+      "ok": true,
+      "peak_error_m": 0.05456824648463995,
+      "peak_lateral": 1.975770989653264,
+      "rear_gap_m": 5.010375976562546,
+      "responses": 7544,
+      "retention": [
+        {
+          "begin": 105,
+          "drift_m": 0.03875732421875,
+          "end": 176,
+          "first": 148,
+          "ok": true,
+          "peak_speed": 0.15727889537812387
+        }
+      ],
+      "rms": 0.007692721241103065,
+      "steer_mean": 0.0014119045463742222,
+      "steer_step": 0.016753055653217032,
+      "stops": [
+        [
+          148,
+          185,
+          193
+        ]
+      ],
+      "ttc_s": 1.9302360933491673
+    },
+    "80000": {
+      "actors": 18,
+      "bad": [],
+      "changes": 0,
+      "checks": {
+        "brake": true,
+        "clean": true,
+        "comfort": true,
+        "cycles": true,
+        "gap": true,
+        "launch": true,
+        "retention": true,
+        "route": true,
+        "settled": true,
+        "tracking": true,
+        "traffic": true
+      },
+      "cutins": [],
+      "distance_m": 1284.8957496613766,
+      "family": "panic",
+      "frames": 1526,
+      "gap_m": 5.036437988281296,
+      "lat_jerk_mean": 0.23165859498979377,
+      "launch_s": [
+        1.6
+      ],
+      "low_mps": 0.004043310880671586,
+      "margin_m": null,
+      "max_brake_step": 0.0837363123893749,
+      "near_initial": 12,
+      "near_mean": 8.071428571428571,
+      "npc": [],
+      "ok": true,
+      "peak_error_m": 0.02807784082717646,
+      "peak_lateral": 1.4252524402374516,
+      "rear_gap_m": 5.075134277343794,
+      "responses": 3265,
+      "retention": [
+        {
+          "begin": 64,
+          "drift_m": 0.0350341796875,
+          "end": 139,
+          "first": 109,
+          "ok": true,
+          "peak_speed": 0.14993324875831618
+        }
+      ],
+      "rms": 0.005005918381699751,
+      "steer_mean": 0.0012348024263369873,
+      "steer_step": 0.01465532834804481,
+      "stops": [
+        [
+          109,
+          147,
+          155
+        ]
+      ],
+      "ttc_s": 2.5879215629927037
+    },
+    "80001": {
+      "actors": 18,
+      "bad": [],
+      "changes": 0,
+      "checks": {
+        "brake": true,
+        "clean": true,
+        "comfort": true,
+        "cycles": true,
+        "gap": true,
+        "launch": true,
+        "retention": true,
+        "route": true,
+        "settled": true,
+        "tracking": true,
+        "traffic": true
+      },
+      "cutins": [],
+      "distance_m": 1256.6885001483927,
+      "family": "queue",
+      "frames": 1712,
+      "gap_m": 4.671122820526241,
+      "lat_jerk_mean": 0.2597510187628919,
+      "launch_s": [
+        1.6,
+        1.6,
+        1.6
+      ],
+      "low_mps": 0.0008590992648389996,
+      "margin_m": null,
+      "max_brake_step": 0.105,
+      "near_initial": 12,
+      "near_mean": 5.632593457943925,
+      "npc": [],
+      "ok": true,
+      "peak_error_m": 0.0340805879876287,
+      "peak_lateral": 1.620741254244399,
+      "rear_gap_m": 4.671122820526241,
+      "responses": 8157,
+      "retention": [
+        {
+          "begin": 65,
+          "drift_m": 0.02618408203125,
+          "end": 137,
+          "first": 112,
+          "ok": true,
+          "peak_speed": 0.13565300405026992
+        },
+        {
+          "begin": 236,
+          "drift_m": 0.012576846650375728,
+          "end": 316,
+          "first": 253,
+          "ok": true,
+          "peak_speed": 0.06822022944556717
+        },
+        {
+          "begin": 422,
+          "drift_m": 0.02008134770073866,
+          "end": 503,
+          "first": 435,
+          "ok": true,
+          "peak_speed": 0.1426964277537145
+        }
+      ],
+      "rms": 0.011491786254863978,
+      "steer_mean": 0.0012688692448013655,
+      "steer_step": 0.016406961026504883,
+      "stops": [
+        [
+          112,
+          145,
+          153
+        ],
+        [
+          253,
+          324,
+          332
+        ],
+        [
+          435,
+          511,
+          519
+        ]
+      ],
+      "ttc_s": 3.993556122993169
+    },
+    "80002": {
+      "actors": 17,
+      "bad": [],
+      "changes": 1,
+      "checks": {
+        "brake": true,
+        "clean": true,
+        "comfort": true,
+        "cutins": true,
+        "cycles": true,
+        "gap": true,
+        "launch": true,
+        "navigation": true,
+        "retention": true,
+        "route": true,
+        "settled": true,
+        "tracking": true,
+        "traffic": true
+      },
+      "cutins": [
+        [
+          34,
+          0,
+          39.13079833984375
+        ],
+        [
+          75,
+          1,
+          16.90069580078125
+        ]
+      ],
+      "distance_m": 1339.9337613872738,
+      "family": "mixed",
+      "frames": 1496,
+      "gap_m": 4.8363970291171885,
+      "lat_jerk_mean": 0.34175988165287763,
+      "launch_s": [
+        1.6
+      ],
+      "low_mps": 0.003244421025579374,
+      "margin_m": 198.20115390428532,
+      "max_brake_step": 0.11500000000000002,
+      "near_initial": 8,
+      "near_mean": 3.620320855614973,
+      "npc": [],
+      "ok": true,
+      "peak_error_m": 0.06793384391857996,
+      "peak_lateral": 2.265468519438439,
+      "rear_gap_m": 4.8363970291171885,
+      "responses": 9634,
+      "retention": [
+        {
+          "begin": 108,
+          "drift_m": 0.028385641434709896,
+          "end": 187,
+          "first": 145,
+          "ok": true,
+          "peak_speed": 0.14976588336766705
+        }
+      ],
+      "rms": 0.011335162973601084,
+      "steer_mean": 0.0016060207798273903,
+      "steer_step": 0.01978626836769375,
+      "stops": [
+        [
+          145,
+          195,
+          203
+        ]
+      ],
+      "ttc_s": 2.455916374595772
+    },
+    "80003": {
+      "actors": 18,
+      "bad": [],
+      "changes": 0,
+      "checks": {
+        "brake": true,
+        "clean": true,
+        "comfort": true,
+        "cycles": true,
+        "gap": true,
+        "launch": true,
+        "retention": true,
+        "route": true,
+        "settled": true,
+        "tracking": true,
+        "traffic": true
+      },
+      "cutins": [],
+      "distance_m": 1310.897840357781,
+      "family": "panic",
+      "frames": 1583,
+      "gap_m": 3.43743896484375,
+      "lat_jerk_mean": 0.20019920951675818,
+      "launch_s": [
+        1.7
+      ],
+      "low_mps": 0.0038450630381975377,
+      "margin_m": null,
+      "max_brake_step": 0.11500000000000002,
+      "near_initial": 12,
+      "near_mean": 9.094756790903348,
+      "npc": [],
+      "ok": true,
+      "peak_error_m": 0.026082490082918408,
+      "peak_lateral": 1.370409418232246,
+      "rear_gap_m": 4.5557250976562536,
+      "responses": 4039,
+      "retention": [
+        {
+          "begin": 71,
+          "drift_m": 0.05029296875,
+          "end": 142,
+          "first": 117,
+          "ok": true,
+          "peak_speed": 0.18327057361605525
+        }
+      ],
+      "rms": 0.004522350548988182,
+      "steer_mean": 0.001104631952144435,
+      "steer_step": 0.016790214702453208,
+      "stops": [
+        [
+          117,
+          151,
+          159
+        ]
+      ],
+      "ttc_s": 1.9620454388130868
+    },
+    "80004": {
+      "actors": 18,
+      "bad": [],
+      "changes": 0,
+      "checks": {
+        "brake": true,
+        "clean": true,
+        "comfort": true,
+        "cycles": true,
+        "gap": true,
+        "launch": true,
+        "retention": true,
+        "route": true,
+        "settled": true,
+        "tracking": true,
+        "traffic": true
+      },
+      "cutins": [],
+      "distance_m": 1273.659170592918,
+      "family": "queue",
+      "frames": 1835,
+      "gap_m": 3.7478027343750124,
+      "lat_jerk_mean": 0.1582343999445201,
+      "launch_s": [
+        1.7,
+        1.7,
+        1.8
+      ],
+      "low_mps": 0.0009611422999891156,
+      "margin_m": null,
+      "max_brake_step": 0.11500000000000002,
+      "near_initial": 12,
+      "near_mean": 5.652861035422343,
+      "npc": [],
+      "ok": true,
+      "peak_error_m": 0.042437858345199864,
+      "peak_lateral": 1.1951326751156668,
+      "rear_gap_m": 4.598968505859387,
+      "responses": 8348,
+      "retention": [
+        {
+          "begin": 53,
+          "drift_m": 0.054931640625,
+          "end": 134,
+          "first": 98,
+          "ok": true,
+          "peak_speed": 0.17616096138956944
+        },
+        {
+          "begin": 230,
+          "drift_m": 0.042938232421875,
+          "end": 312,
+          "first": 272,
+          "ok": true,
+          "peak_speed": 0.16357398033142231
+        },
+        {
+          "begin": 423,
+          "drift_m": 0.054081969576259326,
+          "end": 503,
+          "first": 457,
+          "ok": true,
+          "peak_speed": 0.18278986374617348
+        }
+      ],
+      "rms": 0.010535246226742777,
+      "steer_mean": 0.0008867323020835565,
+      "steer_step": 0.015332436369882607,
+      "stops": [
+        [
+          98,
+          143,
+          151
+        ],
+        [
+          272,
+          321,
+          329
+        ],
+        [
+          457,
+          512,
+          521
+        ]
+      ],
+      "ttc_s": 2.3315307101247753
+    },
+    "80005": {
+      "actors": 17,
+      "bad": [],
+      "changes": 1,
+      "checks": {
+        "brake": true,
+        "clean": true,
+        "comfort": true,
+        "cutins": true,
+        "cycles": true,
+        "gap": true,
+        "launch": true,
+        "navigation": true,
+        "retention": true,
+        "route": true,
+        "settled": true,
+        "tracking": true,
+        "traffic": true
+      },
+      "cutins": [
+        [
+          42,
+          0,
+          40.62548828125
+        ],
+        [
+          92,
+          1,
+          16.394134521484375
+        ]
+      ],
+      "distance_m": 1341.3507530676663,
+      "family": "mixed",
+      "frames": 1536,
+      "gap_m": 4.845634518194164,
+      "lat_jerk_mean": 0.3199213516771474,
+      "launch_s": [
+        1.7
+      ],
+      "low_mps": 0.00022005169502268524,
+      "margin_m": 189.09644595213354,
+      "max_brake_step": 0.11500000000000002,
+      "near_initial": 8,
+      "near_mean": 3.6595052083333335,
+      "npc": [],
+      "ok": true,
+      "peak_error_m": 0.05855861349291744,
+      "peak_lateral": 2.0613004259292165,
+      "rear_gap_m": 4.845634518194164,
+      "responses": 8751,
+      "retention": [
+        {
+          "begin": 121,
+          "drift_m": 0.03066034116523042,
+          "end": 196,
+          "first": 161,
+          "ok": true,
+          "peak_speed": 0.14521635424944485
+        }
+      ],
+      "rms": 0.01241910702025261,
+      "steer_mean": 0.0015343312195068802,
+      "steer_step": 0.015623191076597497,
+      "stops": [
+        [
+          161,
+          205,
+          213
+        ]
+      ],
+      "ttc_s": 2.195508677262849
+    },
+    "80006": {
+      "actors": 18,
+      "bad": [],
+      "changes": 0,
+      "checks": {
+        "brake": true,
+        "clean": true,
+        "comfort": true,
+        "cycles": true,
+        "gap": true,
+        "launch": true,
+        "retention": true,
+        "route": true,
+        "settled": true,
+        "tracking": true,
+        "traffic": true
+      },
+      "cutins": [],
+      "distance_m": 1353.9194982430101,
+      "family": "panic",
+      "frames": 1649,
+      "gap_m": 4.643432617187512,
+      "lat_jerk_mean": 0.18609845703559827,
+      "launch_s": [
+        1.6
+      ],
+      "low_mps": 0.005476512015107775,
+      "margin_m": null,
+      "max_brake_step": 0.115,
+      "near_initial": 12,
+      "near_mean": 9.161916312916919,
+      "npc": [],
+      "ok": true,
+      "peak_error_m": 0.024380530729860794,
+      "peak_lateral": 1.3316516584551967,
+      "rear_gap_m": 4.643432617187512,
+      "responses": 12335,
+      "retention": [
+        {
+          "begin": 67,
+          "drift_m": 0.04205322265625,
+          "end": 142,
+          "first": 104,
+          "ok": true,
+          "peak_speed": 0.19108313322074402
+        }
+      ],
+      "rms": 0.004388974966751314,
+      "steer_mean": 0.0010534958423449065,
+      "steer_step": 0.015844603336292194,
+      "stops": [
+        [
+          104,
+          150,
+          158
+        ]
+      ],
+      "ttc_s": 2.7372847940563356
+    },
+    "80007": {
+      "actors": 18,
+      "bad": [],
+      "changes": 0,
+      "checks": {
+        "brake": true,
+        "clean": true,
+        "comfort": true,
+        "cycles": true,
+        "gap": true,
+        "launch": true,
+        "retention": true,
+        "route": true,
+        "settled": true,
+        "tracking": true,
+        "traffic": true
+      },
+      "cutins": [],
+      "distance_m": 1265.3752029284103,
+      "family": "queue",
+      "frames": 1842,
+      "gap_m": 4.4885864257812536,
+      "lat_jerk_mean": 0.14986509583693217,
+      "launch_s": [
+        1.6,
+        1.6,
+        1.6
+      ],
+      "low_mps": 0.0017295235311289708,
+      "margin_m": null,
+      "max_brake_step": 0.10499999999999998,
+      "near_initial": 12,
+      "near_mean": 5.978827361563518,
+      "npc": [],
+      "ok": true,
+      "peak_error_m": 0.039101921055907596,
+      "peak_lateral": 1.1525531054162037,
+      "rear_gap_m": 4.4885864257812536,
+      "responses": 6641,
+      "retention": [
+        {
+          "begin": 67,
+          "drift_m": 0.033447265625,
+          "end": 143,
+          "first": 104,
+          "ok": true,
+          "peak_speed": 0.1525486260652544
+        },
+        {
+          "begin": 245,
+          "drift_m": 0.04541015625,
+          "end": 322,
+          "first": 277,
+          "ok": true,
+          "peak_speed": 0.18252930045129434
+        },
+        {
+          "begin": 425,
+          "drift_m": 0.020055545398719232,
+          "end": 504,
+          "first": 444,
+          "ok": true,
+          "peak_speed": 0.09044145745621722
+        }
+      ],
+      "rms": 0.010139181205439699,
+      "steer_mean": 0.0008551578644301645,
+      "steer_step": 0.014679354589870517,
+      "stops": [
+        [
+          104,
+          151,
+          159
+        ],
+        [
+          277,
+          330,
+          338
+        ],
+        [
+          444,
+          512,
+          520
+        ]
+      ],
+      "ttc_s": 2.9375713827343177
+    },
+    "80008": {
+      "actors": 17,
+      "bad": [],
+      "changes": 1,
+      "checks": {
+        "brake": true,
+        "clean": true,
+        "comfort": true,
+        "cutins": true,
+        "cycles": true,
+        "gap": true,
+        "launch": true,
+        "navigation": true,
+        "retention": true,
+        "route": true,
+        "settled": true,
+        "tracking": true,
+        "traffic": true
+      },
+      "cutins": [
+        [
+          36,
+          0,
+          33.6103515625
+        ],
+        [
+          84,
+          1,
+          12.35150146484375
+        ]
+      ],
+      "distance_m": 1311.1629732388153,
+      "family": "mixed",
+      "frames": 1576,
+      "gap_m": 2.716881435784032,
+      "lat_jerk_mean": 0.22335998634907567,
+      "launch_s": [
+        1.7
+      ],
+      "low_mps": 0.0013677853951296066,
+      "margin_m": 184.26235783567301,
+      "max_brake_step": 0.11499999999999999,
+      "near_initial": 8,
+      "near_mean": 7.061548223350254,
+      "npc": [],
+      "ok": true,
+      "peak_error_m": 0.05315408686656964,
+      "peak_lateral": 1.8892056506899468,
+      "rear_gap_m": 4.637229860850775,
+      "responses": 5900,
+      "retention": [
+        {
+          "begin": 117,
+          "drift_m": 0.06577829495850551,
+          "end": 189,
+          "first": 171,
+          "ok": true,
+          "peak_speed": 0.1917133803210462
+        }
+      ],
+      "rms": 0.008875207283052942,
+      "steer_mean": 0.0012151967477966562,
+      "steer_step": 0.01502313713121295,
+      "stops": [
+        [
+          171,
+          198,
+          206
+        ]
+      ],
+      "ttc_s": 2.1758783505370847
+    },
+    "80009": {
+      "actors": 18,
+      "bad": [],
+      "changes": 0,
+      "checks": {
+        "brake": true,
+        "clean": true,
+        "comfort": true,
+        "cycles": true,
+        "gap": true,
+        "launch": true,
+        "retention": true,
+        "route": true,
+        "settled": true,
+        "tracking": true,
+        "traffic": true
+      },
+      "cutins": [],
+      "distance_m": 1280.8979086389554,
+      "family": "panic",
+      "frames": 1511,
+      "gap_m": 3.13043212890625,
+      "lat_jerk_mean": 0.24506447765996586,
+      "launch_s": [
+        1.8
+      ],
+      "low_mps": 0.0005560269347318245,
+      "margin_m": null,
+      "max_brake_step": 0.105,
+      "near_initial": 12,
+      "near_mean": 8.161482461945731,
+      "npc": [],
+      "ok": true,
+      "peak_error_m": 0.030137785058934607,
+      "peak_lateral": 1.477616253866036,
+      "rear_gap_m": 4.952575683593775,
+      "responses": 6576,
+      "retention": [
+        {
+          "begin": 69,
+          "drift_m": 0.055419921875,
+          "end": 149,
+          "first": 121,
+          "ok": true,
+          "peak_speed": 0.18608826398849526
+        }
+      ],
+      "rms": 0.005270289646565557,
+      "steer_mean": 0.0012809507617578821,
+      "steer_step": 0.015104407449923966,
+      "stops": [
+        [
+          121,
+          158,
+          167
+        ]
+      ],
+      "ttc_s": 2.150248437181121
+    },
+    "80010": {
+      "actors": 18,
+      "bad": [],
+      "changes": 0,
+      "checks": {
+        "brake": true,
+        "clean": true,
+        "comfort": true,
+        "cycles": true,
+        "gap": true,
+        "launch": true,
+        "retention": true,
+        "route": true,
+        "settled": true,
+        "tracking": true,
+        "traffic": true
+      },
+      "cutins": [],
+      "distance_m": 1323.0023489655525,
+      "family": "queue",
+      "frames": 1825,
+      "gap_m": 5.04486083984375,
+      "lat_jerk_mean": 0.19002384165535632,
+      "launch_s": [
+        1.7,
+        1.7,
+        1.7
+      ],
+      "low_mps": 0.00015660236346725986,
+      "margin_m": null,
+      "max_brake_step": 0.115,
+      "near_initial": 12,
+      "near_mean": 5.751780821917809,
+      "npc": [],
+      "ok": true,
+      "peak_error_m": 0.03686408551350606,
+      "peak_lateral": 1.4435815057567098,
+      "rear_gap_m": 5.04486083984375,
+      "responses": 7708,
+      "retention": [
+        {
+          "begin": 66,
+          "drift_m": 0.04827880859375,
+          "end": 134,
+          "first": 97,
+          "ok": true,
+          "peak_speed": 0.19943584501743564
+        },
+        {
+          "begin": 240,
+          "drift_m": 0.01409912109375,
+          "end": 318,
+          "first": 255,
+          "ok": true,
+          "peak_speed": 0.03381561860443645
+        },
+        {
+          "begin": 408,
+          "drift_m": 0.01581176640959825,
+          "end": 484,
+          "first": 426,
+          "ok": true,
+          "peak_speed": 0.0647795608677931
+        }
+      ],
+      "rms": 0.009212150858195028,
+      "steer_mean": 0.0009925101021203558,
+      "steer_step": 0.01695302504199897,
+      "stops": [
+        [
+          97,
+          143,
+          151
+        ],
+        [
+          255,
+          327,
+          335
+        ],
+        [
+          426,
+          493,
+          501
+        ]
+      ],
+      "ttc_s": 2.3525064828043614
+    },
+    "80011": {
+      "actors": 17,
+      "bad": [],
+      "changes": 1,
+      "checks": {
+        "brake": true,
+        "clean": true,
+        "comfort": true,
+        "cutins": true,
+        "cycles": true,
+        "gap": true,
+        "launch": true,
+        "navigation": true,
+        "retention": true,
+        "route": true,
+        "settled": true,
+        "tracking": true,
+        "traffic": true
+      },
+      "cutins": [
+        [
+          36,
+          0,
+          36.98663330078125
+        ],
+        [
+          82,
+          1,
+          14.34637451171875
+        ]
+      ],
+      "distance_m": 1286.2900181059451,
+      "family": "mixed",
+      "frames": 1497,
+      "gap_m": 3.516215224223192,
+      "lat_jerk_mean": 0.3278408912118529,
+      "launch_s": [
+        1.7
+      ],
+      "low_mps": 0.002158622956956785,
+      "margin_m": 187.0914581673469,
+      "max_brake_step": 0.115,
+      "near_initial": 8,
+      "near_mean": 5.556446225784903,
+      "npc": [],
+      "ok": true,
+      "peak_error_m": 0.0914757613562811,
+      "peak_lateral": 2.6259204271408074,
+      "rear_gap_m": 4.889526367187511,
+      "responses": 7288,
+      "retention": [
+        {
+          "begin": 118,
+          "drift_m": 0.04461669921875,
+          "end": 193,
+          "first": 163,
+          "ok": true,
+          "peak_speed": 0.17203417420395062
+        }
+      ],
+      "rms": 0.009974488802219357,
+      "steer_mean": 0.0016322668545241865,
+      "steer_step": 0.022230383708866604,
+      "stops": [
+        [
+          163,
+          202,
+          210
+        ]
+      ],
+      "ttc_s": 1.992764217717877
+    }
+  },
+  "summary": {
+    "actors": {
+      "max": 18,
+      "mean": 16.541666666666668,
+      "min": 13
+    },
+    "changes": 33,
+    "cutins": 44,
+    "distance_m": {
+      "max": 1361.4042104720882,
+      "mean": 1072.4275360843374,
+      "min": 368.06172818530604
+    },
+    "expected": 50,
+    "failures": {},
+    "frames": 62371,
+    "gap_m": {
+      "max": 15.63067800357733,
+      "mean": 6.388611060576102,
+      "min": 2.716881435784032
+    },
+    "incidents": {},
+    "km": 51.47652173204818,
+    "lat_jerk_mean": {
+      "max": 0.9699410185022004,
+      "mean": 0.3074448000298995,
+      "min": 0.13553807261967024
+    },
+    "launch_s": {
+      "max": 1.8,
+      "mean": 1.662,
+      "min": 1.6
+    },
+    "launches": 50,
+    "margin_m": {
+      "max": 307.11517837145743,
+      "mean": 169.77692149517065,
+      "min": 61.567637419048935
+    },
+    "max_brake_step": {
+      "max": 0.11999999999999998,
+      "mean": 0.10145283984144532,
+      "min": 0.065
+    },
+    "near_mean": {
+      "max": 9.496168582375478,
+      "mean": 6.748989082820477,
+      "min": 3.620320855614973
+    },
+    "npc_contact": {},
+    "passed": 48,
+    "peak_error_m": {
+      "max": 0.14164050702134912,
+      "mean": 0.050761102961858144,
+      "min": 0.018645010347629665
+    },
+    "peak_lateral": {
+      "max": 2.7727658714746277,
+      "mean": 1.748687979050905,
+      "min": 0.9738745309761402
+    },
+    "reactions": 320584,
+    "rear_gap_m": {
+      "max": 18.84271240234375,
+      "mean": 7.392330316769273,
+      "min": 4.220306898371643
+    },
+    "rms": {
+      "max": 0.024701612642326884,
+      "mean": 0.009796611036287758,
+      "min": 0.00380697694633866
+    },
+    "stops": 50,
+    "total": 48,
+    "ttc_s": {
+      "max": 38.78248816881857,
+      "mean": 7.4053570867051555,
+      "min": 1.5246960167733246
+    }
+  }
+}
