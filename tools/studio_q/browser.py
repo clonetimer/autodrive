@@ -10,7 +10,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 
-def check(python, chromium):
+def check(python, chromium, versions=("P", "Q")):
     if not __debug__:
         raise RuntimeError("Enable assertions")
     studio = Path(__file__).resolve().parents[2] / "studio/studio.py"
@@ -30,7 +30,7 @@ def check(python, chromium):
             page.on("pageerror", lambda e: errors.append(str(e)))
             page.goto(base)
             assert page.locator("#planner").input_value() == "P"
-            for version in ("P", "Q"):
+            for version in versions:
                 page.locator("#planner").select_option(version)
                 page.locator("#run").click()
                 page.wait_for_function(
@@ -64,7 +64,7 @@ def check(python, chromium):
                     version, len(samples), "frames", len(expected), "events", flush=True
                 )
             page.reload()
-            for version in ("P", "Q"):
+            for version in versions:
                 page.locator("#history button").filter(
                     has_text="R2.3-" + version
                 ).first.click()
@@ -79,7 +79,7 @@ def check(python, chromium):
                     == "R2.3-" + version
                 )
             assert not errors, errors
-            print("PASS both histories, event seeking and JSON export")
+            print("PASS", versions, "history, event seeking and JSON export")
             browser.close()
         finally:
             proc.terminate()

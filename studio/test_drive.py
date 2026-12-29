@@ -45,7 +45,7 @@ class DriveContract(unittest.TestCase):
 class PlannerVersion(unittest.TestCase):
     def test_optional_planner_only(self):
         request = dict(scene="panic", km=0, seed=123)
-        for planner in ("P", "Q"):
+        for planner in ("P", "Q", "R"):
             qualified = dict(request, planner=planner)
             self.assertEqual(drive_api.validate(qualified), qualified)
         for value in (None, "R2.3-Q", "QQ", "q", True, {}, ["P"]):

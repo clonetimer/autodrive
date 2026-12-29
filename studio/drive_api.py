@@ -20,7 +20,7 @@ def validate(req):
         type(req["seed"]) is int and 1 <= req["seed"] <= 999999,
         "种子应为 1 至 999999 的整数。",
     )
-    require(req.get("planner", "P") in ("P", "Q"), "未知规划版本。")
+    require(req.get("planner", "P") in ("P", "Q", "R"), "未知规划版本。")
     return req
 
 

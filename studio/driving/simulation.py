@@ -32,13 +32,20 @@ def planner_class(long, planner="P"):
         from planner_q23 import CorridorPlanner, ShortPlanner as ShortQ
 
         return CorridorPlanner if long else ShortQ
+    if planner == "R":
+        from planner_r23 import CorridorPlanner, ShortPlanner as ShortR
+
+        return CorridorPlanner if long else ShortR
     raise ValueError("Unknown planner")
 
 
 def drive(seed, p, consumer=None, *, planner="P"):
     long = "start_position" in p
     controller = planner_class(long, planner)
-    env, road = route_g23.world(seed, p, flow_k23) if long else route_f23.world(seed, p)
+    traffic = flow_k23
+    if planner == "R" and long:
+        import flow_r23 as traffic
+    env, road = route_g23.world(seed, p, traffic) if long else route_f23.world(seed, p)
     try:
         road["goal_lane"] = p["goal_lane"]
         road["goal_s"] = (

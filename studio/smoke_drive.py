@@ -106,6 +106,6 @@ if __name__ == "__main__":
         action="store_true",
         help="Exercise long-road planning via a 5 km request",
     )
-    parser.add_argument("--planner", choices=("P", "Q"), default="P")
+    parser.add_argument("--planner", choices=("P", "Q", "R"), default="P")
     args = parser.parse_args()
     main(args.long, args.planner)
