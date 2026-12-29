@@ -293,3 +293,8 @@ dialog p{font-size:12px;color:var(--sub);margin-top:15px}
   .kpis>div{padding-inline:8px}
   .analysis .line{gap:10px}
 }
+
+.course{display:inline-flex;align-items:center;gap:6px;font-size:13px;white-space:nowrap}
+.course .icon{width:17px;height:17px}
+@media(max-width:720px){.course span{display:none}}
+@media(max-width:395px){.mast{gap:8px}.mast .brand{font-size:15px}.connection{font-size:11px}.classic{padding-left:7px}}

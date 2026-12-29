@@ -141,6 +141,12 @@ def serve(app,port,open_browser):
             try:
                 require(self.host_ok(),"仅允许本地访问。");p=urllib.parse.urlsplit(self.path).path
                 assets={"/":("drive.html","text/html"),"/drive.js":("drive.js","text/javascript"),"/drive.css":("drive.css","text/css"),"/classic":("index.html","text/html"),"/index.html":("index.html","text/html"),"/app.js":("app.js","text/javascript"),"/style.css":("style.css","text/css"),"/road.js":("road.js","text/javascript"),"/replay.js":("replay.js","text/javascript"),"/live.js":("live.js","text/javascript")}
+                assets.update({
+                    "/learn": ("learn.html", "text/html"),
+                    "/learn.css": ("learn.css", "text/css"),
+                    "/learn.js": ("learn.js", "text/javascript"),
+                    "/learn-data.js": ("learn-data.js", "text/javascript"),
+                })
                 if p in assets:
                     n,t=assets[p];self.send_bytes((ROOT/"web"/n).read_bytes(),t+"; charset=utf-8");return
                 if p=="/api/state":

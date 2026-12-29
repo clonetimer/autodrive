@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>智驾开发课 · AutoDrive Studio</title>
+  <link rel="stylesheet" href="/learn.css">
+  <script defer src="/learn-data.js"></script>
+  <script defer src="/learn.js"></script>
+</head>
+<body>
+<header>
+  <div class="wrap top">
+    <div class="brand">
+      <svg viewBox="0 0 40 40" width="34" height="34" aria-hidden="true">
+        <rect width="40" height="40" rx="11" fill="#00796d"/>
+        <path d="M6 31 17 9h6l11 22h-6l-8-17-8 17Z" fill="#fff"/>
+        <path d="M20 21v3m0 3v5" stroke="#8cf3ce" stroke-width="2.5"/>
+      </svg>
+      <span>AutoDrive <b>Studio</b></span>
+    </div>
+    <strong class="product">智驾开发课</strong>
+    <div class="actions">
+      <button id="startGuide" aria-haspopup="dialog">使用指南</button>
+      <button id="import" class="outline">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M4 14v6h16v-6"/></svg>导入回放
+      </button>
+      <input type="file" id="files" accept=".json,application/json" multiple hidden>
+    </div>
+  </div>
+</header>
+<div class="wrap" id="load" role="status">正在打开本地样例…</div>
+<main class="wrap" hidden>
+  <aside>
+    <div class="progress"><strong>学习进度</strong><span id="amount"></span></div>
+    <progress max="9" value="0" id="progress" aria-label="课程进度"></progress>
+    <details id="directory" open>
+      <summary>课程目录</summary>
+      <nav id="toc" aria-label="课程目录"></nav>
+    </details>
+    <div class="tools">
+      <button id="kit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>下载 Python 实验包</button>
+      <button id="notes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h10l4 4v14H5zM9 11h6m-6 4h4"/></svg>导出学习记录</button>
+    </div>
+  </aside>
+  <article>
+    <p id="notice" role="alert" hidden></p>
+    <div class="intro">
+      <div><div class="overline" id="unit"></div><h1 tabindex="-1" id="title"></h1></div>
+      <button id="help" aria-haspopup="dialog">指标词典 <span>?</span></button>
+    </div>
+    <p id="lead"></p>
+    <div class="desk">
+      <section class="viewer card" aria-label="交互实验">
+        <div id="trace">
+          <div class="bar">
+            <strong id="scene"></strong><span id="source"></span>
+            <button id="save" class="text" title="下载这段回放的完整 JSON 文件">下载数据</button>
+          </div>
+          <div class="stage">
+            <canvas id="road" aria-label="实测轨迹俯视图，青绿色为自车，黄色为周车，图中车辆向右行驶"></canvas>
+            <div class="hud"><b id="v"></b> km/h <span id="phase"></span></div>
+            <span id="lane"></span>
+            <div class="legend"><i></i>自车<i></i>周车</div>
+            <span id="frame"></span>
+          </div>
+          <div class="controls">
+            <button id="play" aria-label="播放" title="播放">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l12-8Z" fill="currentColor"/></svg>
+            </button>
+            <button id="prevFrame" aria-label="上一帧" title="上一帧"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5v14M19 5 9 12l10 7Z" fill="currentColor"/></svg></button>
+            <button id="nextFrame" aria-label="下一帧" title="下一帧"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 5v14M5 5l10 7-10 7Z" fill="currentColor"/></svg></button>
+            <input id="seek" aria-label="回放帧号" type="range" min="0" step="1" value="0">
+            <span id="clock"></span>
+            <select id="rate" aria-label="回放倍速"><option>0.5×</option><option selected>1×</option><option>2×</option><option>4×</option><option>8×</option><option>16×</option></select>
+          </div>
+          <div class="metrics">
+            <div>目标速度 <small>km/h</small><b id="target"></b></div>
+            <div>前车净空 <small>m</small><b id="gap"></b></div>
+            <div>转向指令<b id="steer"></b></div>
+            <div><span id="pedalName">纵向指令</span><b id="pedal"></b></div>
+          </div>
+          <div class="plot">
+            <div class="plot-head"><b>车速变化</b><span>km/h</span><em>实际</em><em>目标</em></div>
+            <canvas id="chart" aria-label="实际与目标速度曲线，竖线为当前时刻。可用上方滑块逐帧定位。"></canvas>
+          </div>
+          <div class="event-head">事件回看 <span id="count"></span><small id="intent"></small></div>
+          <div id="events"></div>
+        </div>
+        <div id="experiment" hidden></div>
+      </section>
+      <section class="lesson card" aria-label="操作和检查">
+        <div id="lesson"></div>
+        <div id="response" aria-live="polite" hidden></div>
+        <div id="extras"></div>
+        <div class="buttons">
+          <button id="previous" class="outline">上一课</button>
+          <button id="next" class="solid">下一课 →</button>
+        </div>
+      </section>
+    </div>
+    <div class="foot"><span>AutoDrive R2.3-R Preview 1 · 仅供仿真教学</span><span id="storage"></span></div>
+  </article>
+</main>
+<dialog id="dialog" aria-labelledby="modal-title">
+  <div class="bar"><h2 id="modal-title"></h2><button id="close" aria-label="关闭" autofocus>×</button></div>
+  <div id="modal-body"></div>
+</dialog>
+</body>
+</html>
