@@ -11,8 +11,7 @@ import cases_h23
 import flow_o23 as flow_k23
 import route_f23
 import route_g23
-from planner_j23 import ShortPlanner
-from planner_o23 import IntegratedPlanner as CooperativePlanner
+from planner_p23 import CorridorPlanner as CooperativePlanner, ShortPlanner
 from retention import retention
 from score_f23 import measure
 from sensing import Sensing

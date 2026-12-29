@@ -25,7 +25,7 @@ def validate(req):
 def finish(folder, req):
     marker = read(folder / "finished.json")
     require(
-        marker["request"] == req and marker["version"] == "R2.3-O",
+        marker["request"] == req and marker["version"] == "R2.3-P",
         "本次驾驶记录不匹配。",
     )
     m = marker["metrics"]

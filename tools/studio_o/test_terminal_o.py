@@ -43,7 +43,8 @@ class EndStudy(unittest.TestCase):
             self.assertFalse(self.mask(2, 9, **state))
 
     def test_original_entry_and_new_ids(self):
-        self.assertIs(t.J, t.c.simulation.ShortPlanner)
+        self.assertIs(t.J, t.c.LegacyShort)
+        self.assertIsNot(t.J, t.c.simulation.ShortPlanner)
         self.assertEqual(len(t.runs()), 56)
         samples = t.draw("terminal-test")
         self.assertEqual(len(samples), 16)

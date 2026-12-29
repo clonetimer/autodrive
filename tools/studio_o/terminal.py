@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 from tools.studio_o import campaign as c
 
-J = c.simulation.ShortPlanner
+J = c.LegacyShort
 docs = ROOT / "docs/development/R23O"
 
 

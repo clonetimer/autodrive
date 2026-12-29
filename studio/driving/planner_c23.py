@@ -71,6 +71,10 @@ class Cruise(Rolling):
             value.append(best[-1][0] + 0.85 * project(v, cars[l], self.desired))
         return best, value, scores, rear, block, enter
 
+    def voluntary_room(self, s, v):
+        # Historical policies have no common end-of-route constraint.
+        return True
+
     def decide(self, i, x, y, yaw, v, cars, best, value, rear, block, enter):
         a = self.lane
         moving = self.target != a
@@ -97,6 +101,12 @@ class Cruise(Rolling):
                 self.origin = y
                 self.slope = clip(tan(yaw), -0.3, 0.3)
         if self.recover or self.target != a or i < self.cool or self.locked:
+            return
+        # Navigation and lane drops have their own entry checks upstream.
+        # A change in progress must always retain its abort/return path.
+        if not self.voluntary_room(x, v):
+            self.votes = 0
+            self.ballot = None
             return
         gap, u = front(0, cars[a])
         available = (gap - 3) / (0.76 * max(0.05, 1 - u / max(v, 0.1)))

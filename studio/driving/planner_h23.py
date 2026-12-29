@@ -1,5 +1,6 @@
 """Require stable advantage before discretionary changes in heavy traffic."""
 
+from maneuver import runout
 from planner_a23 import front
 from planner_g23 import IntentPlanner
 
@@ -33,7 +34,7 @@ class InteractionPlanner(IntentPlanner):
                     b not in rear | enter | block
                     and lane not in enter
                     and value[b] > value[lane] + 4
-                    and left >= max(62, 8 * v)
+                    and left >= runout(v)
                     and room
                     and best[b][2] > 1.5
                 )

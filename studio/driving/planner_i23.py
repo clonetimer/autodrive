@@ -1,5 +1,6 @@
 """Navigation on dense three-lane corridors, simulation only."""
 
+from maneuver import runout
 from planner_f23 import position
 from planner_h23 import InteractionPlanner
 
@@ -45,7 +46,7 @@ class CorridorPlanner(InteractionPlanner):
                 # Keep guidance active between hops, even if a slot opens or
                 # the speed drops. The parent still checks each actual gap.
                 self.navigation_reserve = max(180, left)
-            if idle and left <= max(62, v * 8) + 360 + (count + 1) * (
+            if idle and left <= runout(v) + 360 + (count + 1) * (
                 max(230, 25 * v) + 130
             ):
                 for lane in (self.lane - 1, self.lane + 1):

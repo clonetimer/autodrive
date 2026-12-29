@@ -50,7 +50,7 @@ def main(long=False):
                 with opener.open(req, timeout=10) as response:
                     return json.load(response)
 
-            assert b"R2.3-O" in get("/") and b"drive.js" in get("/")
+            assert b"R2.3-P" in get("/") and b"drive.js" in get("/")
             assert b"app.js" in get("/classic")
             assert get("/drive.js") and get("/drive.css")
             token = json.loads(get("/api/state"))["token"]
@@ -78,7 +78,7 @@ def main(long=False):
             m = r["metrics"]
             assert result["frames"] == samples and result["request"] == req
             assert [s["i"] for s in samples] == list(range(m["frames"]))
-            assert result["version"] == "R2.3-O"
+            assert result["version"] == "R2.3-P"
             assert result["metrics"] == m and m["ok"], m
             assert not m["bad"] and not m["npc"]
             if long:
@@ -91,7 +91,7 @@ def main(long=False):
                 assert len(m["retention"]) == 1 and m["changes"] >= 1
                 assert m["margin_m"] >= 0
             assert any(t["intent"] != "未见明显横移" for t in samples)
-            print("Studio R2.3-O default drive passed", m, flush=True)
+            print("Studio R2.3-P default drive passed", m, flush=True)
         finally:
             proc.terminate()
             proc.wait(timeout=15)

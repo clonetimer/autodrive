@@ -1,0 +1,552 @@
+{
+  "pilot1": {
+    "mixin_sha256": "8e18244aeac56f94105677a3c9de66928e2ffb14d3dbd78cfeb303cd4fa46939",
+    "98003": {
+      "O": {
+        "frames": 11071,
+        "passed": true,
+        "brake_jerk_integral_mps2": 134.55187513337788,
+        "high_jerk": {
+          "runs": 23,
+          "longest": 4,
+          "peak": [
+            9046,
+            4,
+            9048,
+            13.140173228519636
+          ],
+          "phases": {
+            "brake": 14,
+            "change": 4,
+            "prepare": 21
+          },
+          "direction": {
+            "falling_acceleration": 39
+          },
+          "over_5": 39
+        },
+        "events": [
+          [
+            13,
+            "start",
+            1,
+            2,
+            26.99526100932343
+          ],
+          [
+            61,
+            "complete",
+            1,
+            2,
+            0.0
+          ],
+          [
+            653,
+            "start",
+            2,
+            1,
+            9.307571107690478
+          ],
+          [
+            694,
+            "complete",
+            2,
+            1,
+            0.0
+          ],
+          [
+            1055,
+            "start",
+            1,
+            0,
+            27.41353462276288
+          ],
+          [
+            1095,
+            "complete",
+            1,
+            0,
+            0.0
+          ],
+          [
+            5072,
+            "start",
+            0,
+            1,
+            23.30392805806373
+          ],
+          [
+            5114,
+            "complete",
+            0,
+            1,
+            0.0
+          ],
+          [
+            5536,
+            "start",
+            1,
+            2,
+            13.628831361221728
+          ],
+          [
+            5587,
+            "complete",
+            1,
+            2,
+            0.0
+          ],
+          [
+            9747,
+            "start",
+            2,
+            1,
+            0.0
+          ],
+          [
+            9794,
+            "complete",
+            2,
+            1,
+            0.0
+          ],
+          [
+            10156,
+            "start",
+            1,
+            0,
+            0.0
+          ],
+          [
+            10206,
+            "complete",
+            1,
+            0,
+            0.0
+          ]
+        ],
+        "quality": {
+          "brake_jerk_mean": 1.0390106187905628,
+          "brake_jerk_peak": 13.140173228519636,
+          "peak_deceleration": 4.509015117484001,
+          "brake_frames": 1295,
+          "hard_brake_frames": 0
+        },
+        "gap_m": 6.51373291015625,
+        "rear_gap_m": 6.51373291015625,
+        "trace_sha256": "bcfbd8f395b2f8b66343e2d2bd0f7e43e5bca38bd85c82838143d5af4a70eb0b"
+      },
+      "candidate": {
+        "frames": 11071,
+        "passed": true,
+        "brake_jerk_integral_mps2": 150.23163852795898,
+        "high_jerk": {
+          "runs": 21,
+          "longest": 4,
+          "peak": [
+            10712,
+            1,
+            10712,
+            13.163964711557163
+          ],
+          "phases": {
+            "brake": 15,
+            "prepare": 14
+          },
+          "direction": {
+            "falling_acceleration": 29
+          },
+          "over_5": 29
+        },
+        "events": [
+          [
+            13,
+            "start",
+            1,
+            2,
+            26.99526100932343
+          ],
+          [
+            61,
+            "complete",
+            1,
+            2,
+            0.0
+          ],
+          [
+            653,
+            "start",
+            2,
+            1,
+            9.307571107690478
+          ],
+          [
+            694,
+            "complete",
+            2,
+            1,
+            0.0
+          ],
+          [
+            1055,
+            "start",
+            1,
+            0,
+            27.41353462276288
+          ],
+          [
+            1095,
+            "complete",
+            1,
+            0,
+            0.0
+          ],
+          [
+            5072,
+            "start",
+            0,
+            1,
+            23.30392805806373
+          ],
+          [
+            5114,
+            "complete",
+            0,
+            1,
+            0.0
+          ],
+          [
+            5536,
+            "start",
+            1,
+            2,
+            13.628831361221728
+          ],
+          [
+            5587,
+            "complete",
+            1,
+            2,
+            0.0
+          ],
+          [
+            9748,
+            "start",
+            2,
+            1,
+            0.0
+          ],
+          [
+            9795,
+            "complete",
+            2,
+            1,
+            0.0
+          ],
+          [
+            10262,
+            "start",
+            1,
+            0,
+            0.0
+          ],
+          [
+            10310,
+            "complete",
+            1,
+            0,
+            0.0
+          ]
+        ],
+        "quality": {
+          "brake_jerk_mean": 1.146806400976786,
+          "brake_jerk_peak": 13.163964711557163,
+          "peak_deceleration": 4.509015117484001,
+          "brake_frames": 1310,
+          "hard_brake_frames": 0
+        },
+        "gap_m": 6.989990234375,
+        "rear_gap_m": 6.989990234375,
+        "trace_sha256": "5296a4f24fc5699369cd27fe0436e12dbd5a0280cf06549aba221bdf6295f060"
+      },
+      "shaped_frames": [
+        9677,
+        9679,
+        9681,
+        9682,
+        9683,
+        9685,
+        9686,
+        9687,
+        9689,
+        10072,
+        10073,
+        10074,
+        10075,
+        10076,
+        10077,
+        10094,
+        10099,
+        10117,
+        10120,
+        10122,
+        10123,
+        10174,
+        10175,
+        10176,
+        10177,
+        10178,
+        10179,
+        10180,
+        10181,
+        10182,
+        10183,
+        10184,
+        10185,
+        10186,
+        10187,
+        10188,
+        10189,
+        10191,
+        10223,
+        10224,
+        10225,
+        10226,
+        10227,
+        10228,
+        10229,
+        10230,
+        10231,
+        10232,
+        10233,
+        10234
+      ]
+    },
+    "98010": {
+      "O": {
+        "frames": 6930,
+        "passed": true,
+        "brake_jerk_integral_mps2": 71.48001505509492,
+        "high_jerk": {
+          "runs": 17,
+          "longest": 4,
+          "peak": [
+            119,
+            4,
+            120,
+            13.764572143981457
+          ],
+          "phases": {
+            "brake": 13,
+            "hold": 1,
+            "prepare": 28
+          },
+          "direction": {
+            "falling_acceleration": 41,
+            "rising_acceleration": 1
+          },
+          "over_5": 42
+        },
+        "events": [
+          [
+            6330,
+            "start",
+            1,
+            2,
+            0.0
+          ],
+          [
+            6376,
+            "complete",
+            1,
+            2,
+            0.0
+          ]
+        ],
+        "quality": {
+          "brake_jerk_mean": 1.3461396432221266,
+          "brake_jerk_peak": 13.764572143981457,
+          "peak_deceleration": 4.98847961427205,
+          "brake_frames": 531,
+          "hard_brake_frames": 0
+        },
+        "gap_m": 4.99053955078125,
+        "rear_gap_m": 4.99053955078125,
+        "trace_sha256": "597e405c7e88f14a4b295a016cd05ed407d7fb232baacc6c2162f3c9d9d03e03"
+      },
+      "candidate": {
+        "frames": 6930,
+        "passed": true,
+        "brake_jerk_integral_mps2": 72.31005501520268,
+        "high_jerk": {
+          "runs": 20,
+          "longest": 4,
+          "peak": [
+            119,
+            4,
+            120,
+            13.764572143981457
+          ],
+          "phases": {
+            "brake": 13,
+            "hold": 1,
+            "prepare": 22
+          },
+          "direction": {
+            "falling_acceleration": 35,
+            "rising_acceleration": 1
+          },
+          "over_5": 36
+        },
+        "events": [
+          [
+            6330,
+            "start",
+            1,
+            2,
+            0.0
+          ],
+          [
+            6376,
+            "complete",
+            1,
+            2,
+            0.0
+          ]
+        ],
+        "quality": {
+          "brake_jerk_mean": 1.3566614449381365,
+          "brake_jerk_peak": 13.764572143981457,
+          "peak_deceleration": 4.98847961427205,
+          "brake_frames": 533,
+          "hard_brake_frames": 0
+        },
+        "gap_m": 4.99053955078125,
+        "rear_gap_m": 4.99053955078125,
+        "trace_sha256": "8bba957854c96e273d7c5fddaf2692c8a1931a51a442a6cfb5bf512f7cb4caff"
+      },
+      "shaped_frames": [
+        5842,
+        5843,
+        5844,
+        6053,
+        6054
+      ]
+    }
+  },
+  "pilot2": {
+    "mixin_sha256": "b6eac9ae73d3ed7835a6e604118d62db6d6a20fac7db28dde55fa1f24ff9ba67",
+    "98010": {
+      "O": {
+        "frames": 6930,
+        "passed": true,
+        "brake_jerk_integral_mps2": 71.48001505509492,
+        "high_jerk": {
+          "runs": 17,
+          "longest": 4,
+          "peak": [
+            119,
+            4,
+            120,
+            13.764572143981457
+          ],
+          "phases": {
+            "brake": 13,
+            "hold": 1,
+            "prepare": 28
+          },
+          "direction": {
+            "falling_acceleration": 41,
+            "rising_acceleration": 1
+          },
+          "over_5": 42
+        },
+        "events": [
+          [
+            6330,
+            "start",
+            1,
+            2,
+            0.0
+          ],
+          [
+            6376,
+            "complete",
+            1,
+            2,
+            0.0
+          ]
+        ],
+        "quality": {
+          "brake_jerk_mean": 1.3461396432221266,
+          "brake_jerk_peak": 13.764572143981457,
+          "peak_deceleration": 4.98847961427205,
+          "brake_frames": 531,
+          "hard_brake_frames": 0
+        },
+        "gap_m": 4.99053955078125,
+        "rear_gap_m": 4.99053955078125,
+        "trace_sha256": "597e405c7e88f14a4b295a016cd05ed407d7fb232baacc6c2162f3c9d9d03e03"
+      },
+      "candidate": {
+        "frames": 6930,
+        "passed": true,
+        "brake_jerk_integral_mps2": 72.13112070725553,
+        "high_jerk": {
+          "runs": 17,
+          "longest": 4,
+          "peak": [
+            119,
+            4,
+            120,
+            13.764572143981457
+          ],
+          "phases": {
+            "brake": 13,
+            "hold": 1,
+            "prepare": 21
+          },
+          "direction": {
+            "falling_acceleration": 34,
+            "rising_acceleration": 1
+          },
+          "over_5": 35
+        },
+        "events": [
+          [
+            6330,
+            "start",
+            1,
+            2,
+            0.0
+          ],
+          [
+            6376,
+            "complete",
+            1,
+            2,
+            0.0
+          ]
+        ],
+        "quality": {
+          "brake_jerk_mean": 1.3533043284663326,
+          "brake_jerk_peak": 13.764572143981457,
+          "peak_deceleration": 4.98847961427205,
+          "brake_frames": 533,
+          "hard_brake_frames": 0
+        },
+        "gap_m": 4.99053955078125,
+        "rear_gap_m": 4.99053955078125,
+        "trace_sha256": "89e06a198079edb1ab0eab564bcabcb57373ec4b2cc2b016ce717629035433a9"
+      },
+      "shaped_frames": [
+        6004,
+        6005,
+        6017,
+        6018,
+        6052,
+        6053
+      ]
+    }
+  }
+}

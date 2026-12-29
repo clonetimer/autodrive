@@ -8,6 +8,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from tools.studio_o import campaign as c
+from planner_p23 import CorridorPlanner, ShortPlanner
 
 
 class DesignTests(unittest.TestCase):
@@ -41,7 +42,7 @@ class DesignTests(unittest.TestCase):
             return c.simulation.CooperativePlanner, c.simulation.flow_k23
 
         observed = state()
-        self.assertEqual(observed, (c.IntegratedPlanner, c.flow_o23))
+        self.assertEqual(observed, (CorridorPlanner, c.flow_o23))
         expected = [
             (c.IntegratedPlanner, c.flow_o23),
             (c.StablePlanner, c.flow_k23),
@@ -65,5 +66,6 @@ class DesignTests(unittest.TestCase):
             self.assertRaises(ValueError),
         ):
             c.worker(job)
-        self.assertIs(c.simulation.CooperativePlanner, c.IntegratedPlanner)
+        self.assertIs(c.simulation.CooperativePlanner, CorridorPlanner)
+        self.assertIs(c.simulation.ShortPlanner, ShortPlanner)
         self.assertIs(c.simulation.flow_k23, c.flow_o23)

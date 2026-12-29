@@ -16,6 +16,7 @@ sys.path.insert(0, str(ROOT / "studio/driving"))
 import flow_k23
 import flow_o23
 import simulation
+from planner_j23 import ShortPlanner as LegacyShort
 from planner_n23 import StablePlanner
 from planner_o23 import IntegratedPlanner
 
@@ -94,6 +95,7 @@ def worker(job):
     planner, flow = ARMS[arm]
     with (
         patch.object(simulation, "CooperativePlanner", planner),
+        patch.object(simulation, "ShortPlanner", LegacyShort),
         patch.object(simulation, "flow_k23", flow),
     ):
         return audit.job((folder, group, key, params, mode))
