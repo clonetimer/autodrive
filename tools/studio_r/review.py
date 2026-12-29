@@ -105,15 +105,21 @@ def short(r, part, arm):
         )
 
 
-def long(q, r, quality):
-    for k, label in [
-        ("103011", "排队起步与撤销"),
-        ("103003", "空隙争用与加速"),
-        ("105008", "长路末段车流"),
-        ("105000", "弱信号与预制动"),
-        ("90001", "周车增多的代价"),
-        ("100003", "预制动的取舍"),
-    ]:
+def long(q, r, quality, blind=False):
+    examples = (
+        [("113009", "盲测 · 车程缩短"), ("113011", "盲测 · 制动冲击增加")]
+        if blind
+        else [
+            ("103011", "排队起步与撤销"),
+            ("103003", "空隙争用与加速"),
+            ("103008", "新增两次撤销"),
+            ("105008", "长路末段车流"),
+            ("105000", "弱信号与预制动"),
+            ("90001", "周车增多的代价"),
+            ("100003", "预制动的取舍"),
+        ]
+    )
+    for k, label in examples:
         b, c = [quality["pairs"][k][a] for a in ("Q", "R")]
         z = [load(d / (k + ".json.gz"), s["sha256"]) for d, s in [(q, b), (r, c)]]
         left, right = (x["rows"] for x in z)
@@ -129,7 +135,7 @@ def long(q, r, quality):
                 key=lambda t: fronts(right[t]) - fronts(left[t]),
             )
             hint = f"末段 60 米内平均周车数由 {b['final_near']:.2f} 增至 {c['final_near']:.2f}。周车数量由车流模型和自车行程共同决定。两条轨迹按仿真时间对齐，同一帧的路程可能不同。"
-        elif k in ("103011", "90001") and ticks:
+        elif k in ("103011", "90001", "103008") and ticks:
             tick = min(ticks)
             hint = "选取最早一次撤销变道的时刻。对比两组的目标车道、邻车速度和踏板变化，留意等待时长。"
         else:
@@ -158,7 +164,88 @@ def long(q, r, quality):
         )
 
 
-def build(q, r, rl):
+def stop_window(rl, stop):
+    k = "112029-stop"
+    report = read(stop / "probe.json")
+    assert (
+        report["input"] == hashlib.sha256((rl / "blind.json").read_bytes()).hexdigest()
+    )
+    item = report["pairs"][k]["q"]
+    before, after = item["before"], item["after"]
+    traces = [
+        load(d / "q" / (k + ".json.gz"), item[tag])
+        for d, tag in [(rl / "blind", "base"), (stop, "sha")]
+    ]
+    hint = "四种原始策略均低于 2 米。第 55 帧控制器已要求减速，但自车仍在加速。右侧是看到失败后单独试验的收油修正，未并入盲测成绩。"
+    note = f"全程净距 {before['gap']:.3f} → {after['gap']:.3f} m　·　制动冲击峰值 {before['jerk_peak']:.2f} → {after['jerk_peak']:.2f} m/s³　·　最大踏板降幅 {before['max_step']:.3f} → {after['max_step']:.3f}"
+    return window(
+        traces,
+        k,
+        "前车急停时的剩余油门",
+        note,
+        hint,
+        "提前收油试验",
+        1,
+        item["first"],
+        28,
+        123,
+        [30, 52, 55, 59, 60, 66, 76, 97],
+    )
+
+
+def stress_window(stress, ramp):
+    k = "118005-stop"
+    item = read(ramp / "summary.json")["pairs"][k]["q"]
+    before, after = item["before"], item["after"]
+    traces = [
+        load(d / "q" / (k + ".json.gz"), item[tag])
+        for d, tag in [(stress / "reference", "base"), (ramp, "sha")]
+    ]
+    tick = item["first"] or 60
+    return window(
+        traces,
+        k,
+        "制动力的建立时间",
+        f"全程净距 {before['gap']:.3f} → {after['gap']:.3f} m　·　制动冲击峰值 {before['jerk_peak']:.2f} → {after['jerk_peak']:.2f} m/s³　·　最大踏板降幅 {before['max_step']:.3f} → {after['max_step']:.3f}",
+        "压力测试中的失败案例。首次修正没有改变轨迹。右侧是后来加入制动力建立过程的回归试验，不能作为新的盲测。",
+        "制动预测试验",
+        1,
+        tick,
+        30,
+        125,
+        [56, 58, 59, 60, 61, 65, 80, 101],
+    )
+
+
+def transition_windows(rl, stress, transition):
+    report = read(transition / "summary.json")
+    for k, folder in [
+        ("118005-stop", stress / "reference"),
+        ("112029-stop", rl / "blind"),
+    ]:
+        item = report["pairs"][k]["q"]
+        before, after = item["before"], item["after"]
+        traces = [
+            load(d / "q" / (k + ".json.gz"), item[tag])
+            for d, tag in [(folder, "base"), (transition, "sha")]
+        ]
+        note = f"全程净距 {before['gap']:.3f} → {after['gap']:.3f} m　·　制动冲击峰值 {before['jerk_peak']:.2f} → {after['jerk_peak']:.2f} m/s³　·　最大踏板降幅 {before['max_step']:.3f} → {after['max_step']:.3f}"
+        yield window(
+            traces,
+            k,
+            "从收油到制动",
+            note,
+            "左侧为原始失败，右侧为披露后的回归试验。观察踏板从正变负时的斜率、车速和周车位置。此项改动未进入 Studio。",
+            "连续制动试验",
+            1,
+            item["first"] or 60,
+            30,
+            125,
+            [52, 55, 58, 60, 62, 65, 76, 80, 101],
+        )
+
+
+def build(q, r, rl, stop, stress, ramp, transition):
     reg = read(r / "regression.json")["results"]
     pairs = read(r / "paired.json")["R"]
     summary = [
@@ -180,8 +267,12 @@ def build(q, r, rl):
             )
         )
     data = [
+        *transition_windows(rl, stress, transition),
+        stop_window(rl, stop),
+        stress_window(stress, ramp),
         *short(rl, "dev", "rl"),
         *long(q, r, read(r / "quality.json")["fixed"]),
+        *long(r / "reference", r, read(r / "quality.json")["blind"], True),
         *short(rl, "blind", "rl"),
         *short(rl, "credit-blind", "credit"),
     ]
@@ -203,7 +294,13 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     for name in ["q", "r", "rl", "output"]:
         ap.add_argument(name, type=Path)
+    ap.add_argument("--stop", type=Path, default=Path("stop_recheck"))
+    ap.add_argument("--stress", type=Path, default=Path("stop_stress"))
+    ap.add_argument("--ramp", type=Path, default=Path("stop_ramp"))
+    ap.add_argument("--transition", type=Path, default=Path("stop_transition"))
     args = ap.parse_args()
-    html = build(args.q, args.r, args.rl)
+    html = build(
+        args.q, args.r, args.rl, args.stop, args.stress, args.ramp, args.transition
+    )
     with args.output.open("x", encoding="utf8") as f:
         f.write(html)
