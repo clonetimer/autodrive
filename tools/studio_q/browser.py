@@ -27,13 +27,20 @@ def check_help(page):
     assert page.locator("#driveHelp").is_hidden()
 
 
-def check(python, chromium, versions=("P", "Q")):
+def check(python, chromium, versions=("P", "Q"), exe=None):
     if not __debug__:
         raise RuntimeError("Enable assertions")
     studio = Path(__file__).resolve().parents[2] / "studio/studio.py"
     with tempfile.TemporaryDirectory() as tmp, sync_playwright() as api:
+        command = [python, str(studio), "--port", "0", "--no-browser", "--workspace", tmp]
+        if exe:
+            if sys.platform != "win32":
+                raise SystemExit("--exe requires Windows")
+            exe = Path(exe).resolve(strict=True)
+            command = [str(exe), "--smoke-ui", tmp]
         proc = subprocess.Popen(
-            [python, str(studio), "--port", "0", "--no-browser", "--workspace", tmp],
+            command,
+            cwd=exe.parent if exe else None,
             stdout=subprocess.PIPE,
             text=True,
             encoding="utf8",
@@ -123,14 +130,23 @@ def check(python, chromium, versions=("P", "Q")):
             print("PASS", versions, "history, event seeking and JSON export")
             browser.close()
         finally:
-            proc.terminate()
+            if exe and proc.poll() is None:
+                # The launcher owns a second process serving the extracted Studio.
+                subprocess.run(
+                    ["taskkill", "/PID", str(proc.pid), "/T", "/F"],
+                    check=True, timeout=20,
+                )
+            else:
+                proc.terminate()
             proc.wait(timeout=20)
 
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("--python", default=sys.executable)
+    source = ap.add_mutually_exclusive_group()
+    source.add_argument("--python", default=sys.executable)
+    source.add_argument("--exe", help="Extracted Windows Studio executable")
     ap.add_argument("--chromium")
     ap.add_argument("--with-r", action="store_true")
     args = ap.parse_args()
-    check(args.python, args.chromium, ("P", "Q", "R") if args.with_r else ("P", "Q"))
+    check(args.python, args.chromium, ("P", "Q", "R") if args.with_r else ("P", "Q"), args.exe)

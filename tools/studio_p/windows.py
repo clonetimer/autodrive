@@ -1,5 +1,6 @@
 """Build a Windows preview ZIP and exercise both routes from its extracted EXE."""
 
+import argparse
 import hashlib
 import os
 import shutil
@@ -28,7 +29,9 @@ def smoke_environment(parent):
     return env
 
 
-def assemble():
+def assemble(edition="P"):
+    if edition not in ("P", "R"):
+        raise ValueError("Unknown Studio edition")
     work = Path(os.environ["RUNNER_TEMP"]) / "adp"
     work.mkdir(exist_ok=False)
     stage = work / "AutoDrive"
@@ -94,14 +97,15 @@ def assemble():
         ),
     )
     shutil.copyfile(ROOT / "LICENSE", stage / "LICENSE")
-    shutil.copyfile(ROOT / "tools/studio_p/START.txt", stage / "START.txt")
-    version = "R2.3-P Preview 1\n" + os.environ["GITHUB_SHA"] + "\n"
+    shutil.copyfile(ROOT / f"tools/studio_{edition.lower()}/START.txt", stage / "START.txt")
+    version = f"R2.3-{edition} Preview 1\n" + os.environ["GITHUB_SHA"] + "\n"
     (stage / "VERSION.txt").write_text(version, encoding="utf-8")
     call(
         Path(os.environ["WINDIR"]) / "Microsoft.NET/Framework64/v4.0.30319/csc.exe",
         "/nologo",
         "/target:exe",
         "/platform:x64",
+        f"/define:STUDIO_{edition}",
         "/codepage:65001",
         "/reference:System.Windows.Forms.dll",
         "/out:" + str(stage / "AutoDrive.exe"),
@@ -109,7 +113,7 @@ def assemble():
     )
     out = ROOT / "dist"
     out.mkdir(exist_ok=True)
-    archive = out / "AutoDrive-Studio-R2.3-P-Preview.1-Windows-x64.zip"
+    archive = out / f"AutoDrive-Studio-R2.3-{edition}-Preview.1-Windows-x64.zip"
     with zipfile.ZipFile(archive, "x", zipfile.ZIP_DEFLATED, compresslevel=4) as z:
         for f in sorted(stage.rglob("*")):
             if f.is_file() and "__pycache__" not in f.parts:
@@ -123,9 +127,19 @@ def assemble():
     exe = clean / "AutoDrive/AutoDrive.exe"
     call(exe, "--smoke", cwd=clean, env=env, timeout=300)
     call(exe, "--smoke", "--long", cwd=clean, env=env, timeout=900)
+    if edition == "R":
+        # Exercise R on the long-road path. Short routes deliberately share Q.
+        call(
+            clean / "AutoDrive/runtime/python.exe", "-s",
+            clean / "AutoDrive/studio/smoke_drive.py", "--long", "--planner", "R",
+            cwd=clean, env=env, timeout=900,
+        )
     with archive.open("rb") as src:
         digest = hashlib.file_digest(src, "sha256").hexdigest()
     print(archive, archive.stat().st_size, digest)
+    if "GITHUB_OUTPUT" in os.environ:
+        with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+            output.write(f"sha256={digest}\n")
     if "GITHUB_STEP_SUMMARY" in os.environ:
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
             summary.write(f"Verified {archive.name} ({os.environ['GITHUB_SHA']})\n\n")
@@ -135,4 +149,6 @@ def assemble():
 if __name__ == "__main__":
     if sys.platform != "win32":
         raise SystemExit("Build with a Windows x64 runner.")
-    assemble()
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--edition", choices=("P", "R"), default="P")
+    assemble(parser.parse_args().edition)

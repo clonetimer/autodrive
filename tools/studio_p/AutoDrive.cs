@@ -6,6 +6,12 @@ using System.Threading;
 using System.Windows.Forms;
 
 static class AutoDrive {
+#if STUDIO_R
+    const string Edition = "R";
+#else
+    const string Edition = "P";
+#endif
+
     [STAThread]
     static int Main(string[] args) {
         bool ui = args.Length == 2 && args[0] == "--smoke-ui";
@@ -17,7 +23,7 @@ static class AutoDrive {
             return 2;
         }
         bool owned = false;
-        using (var mutex = new Mutex(false, @"Local\AutoDrive.Studio.23P")) {
+        using (var mutex = new Mutex(false, @"Local\AutoDrive.Studio.23" + Edition)) {
             try {
                 if (!check) {
                     try { owned = mutex.WaitOne(0); } catch (AbandonedMutexException) { owned = true; }
@@ -37,7 +43,7 @@ static class AutoDrive {
                 } else {
                     var workspace = ui ? Path.GetFullPath(args[1]) :
                         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                            "AutoDrive", "Studio-P", "runs");
+                            "AutoDrive", "Studio-" + Edition, "runs");
                     proc.Arguments = "-s studio\\studio.py --port 0 " + (ui ? "--no-browser " : "") +
                         "--workspace \"" + workspace + "\"";
                     proc.RedirectStandardOutput = ui;
@@ -49,7 +55,7 @@ static class AutoDrive {
                 proc.EnvironmentVariables["PYTHONUTF8"] = "1";
                 proc.EnvironmentVariables["MPLBACKEND"] = "Agg";
                 proc.EnvironmentVariables["PATH"] = Path.Combine(path,"runtime") + ";" + proc.EnvironmentVariables["PATH"];
-                if (!check) Console.WriteLine("AutoDrive Studio R2.3-P | Keep this window open. Ctrl+C to exit.");
+                if (!check) Console.WriteLine("AutoDrive Studio R2.3-" + Edition + " | Keep this window open. Ctrl+C to exit.");
                 using (var child = Process.Start(proc)) {
                     Console.CancelKeyPress += delegate(object obj, ConsoleCancelEventArgs key) { key.Cancel = true; };
                     if (ui) {

@@ -1,0 +1,99 @@
+name: AutoDrive Studio R2.3-R Windows preview
+on:
+  push:
+    branches: ['release/studio-r2.3-r-preview.1']
+permissions:
+  contents: read
+concurrency:
+  group: studio-r23r-preview-1
+  cancel-in-progress: false
+env:
+  ARCHIVE: AutoDrive-Studio-R2.3-R-Preview.1-Windows-x64.zip
+  TAG: studio-r2.3-r-preview.1
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    outputs:
+      sha256: ${{ steps.build.outputs.sha256 }}
+    env:
+      PYTHONUTF8: "1"
+      UV_HTTP_TIMEOUT: "180"
+      UV_HTTP_RETRIES: "4"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: false
+      - name: Verify Studio, driving and P/Q/R contracts
+        shell: pwsh
+        run: |
+          python -m pip install playwright numpy==1.26.4 pyyaml
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          foreach ($suite in "studio", "studio/driving", "tools/studio_p", "tools/studio_q", "tools/studio_r") {
+            python -m unittest discover -s $suite
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          }
+          python -m compileall -q studio tools/studio_p tools/studio_q tools/studio_r
+      - name: Build standalone ZIP, extract, drive P short and 5 km, then R 5 km
+        id: build
+        run: python tools/studio_p/windows.py --edition R
+      - name: Verify extracted EXE in Chromium with P, Q and R at desktop and mobile widths
+        timeout-minutes: 15
+        shell: pwsh
+        run: |
+          python -m playwright install --only-shell chromium
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python tools/studio_q/browser.py --with-r --exe "$env:RUNNER_TEMP\adp\clean test\AutoDrive\AutoDrive.exe"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Studio-R-Preview.1-Windows
+          path: dist/${{ env.ARCHIVE }}
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 10
+  release:
+    needs: windows
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Studio-R-Preview.1-Windows
+      - name: Verify the Windows build and publish the single portable ZIP
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          SHA256: ${{ needs.windows.outputs.sha256 }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$SHA256" =~ ^[a-f0-9]{64}$ ]]
+          printf '%s  %s\n' "$SHA256" "$ARCHIVE" | sha256sum --check
+          unzip -tq "$ARCHIVE"
+          test "$(unzip -p "$ARCHIVE" AutoDrive/VERSION.txt | tr -d '\r')" = "$(printf 'R2.3-R Preview 1\n%s' "$GITHUB_SHA")"
+          unzip -p "$ARCHIVE" AutoDrive/START.txt | grep -F 'Studio-R'
+          unzip -p "$ARCHIVE" AutoDrive/studio/web/drive.html | grep -F 'id="configHelp"'
+          cat > notes.md <<'NOTES'
+          ## Windows x64 便携试用版
+
+          下载下方 Windows x64 ZIP，完整解压后双击 **AutoDrive.exe**。保持终端窗口开启，在浏览器里点击“开始仿真”。内含 Python、MetaDrive 0.4.3 和仿真资源，默认入口离线可用。
+
+          - 重新布局驾驶页。设置和指标说明收进问号图标，事件回看与行程统计分开，失败原因保留在主界面。
+          - 默认使用 P，首次可直接运行复合交互短程。Q 可体验周车意图判断。选择 **R + 5 公里或更长** 可体验持续车流和新版并线决策，R 的短程控制与 Q 相同。
+          - 支持历史恢复、事件定位、倍速回放和 JSON 下载。记录独立保存在 `%LOCALAPPDATA%\AutoDrive\Studio-R\runs`，不会覆盖旧版记录。
+
+          仅供仿真研究。此包未签名，未加载强化学习试验策略。部分工况仍可能撤销变道或制动不平顺。经典工作台需另备研究环境和模型。
+          NOTES
+          printf '\n[工程验证与局限](https://github.com/%s/blob/%s/docs/development/R23R/README.md) · [构建验收](https://github.com/%s/actions/runs/%s)\n\nZIP SHA-256 `%s`\n' "$GH_REPO" "$GITHUB_SHA" "$GH_REPO" "$GITHUB_RUN_ID" "$SHA256" >> notes.md
+          gh release create "$TAG" "$ARCHIVE" --target "$GITHUB_SHA" --prerelease --latest=false \
+            --title "AutoDrive Studio R2.3-R · Windows x64 试用版 1" --notes-file notes.md
+          gh release view "$TAG" --json url,assets,isPrerelease
