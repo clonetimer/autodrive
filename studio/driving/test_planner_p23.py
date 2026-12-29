@@ -134,6 +134,18 @@ class EntryTest(unittest.TestCase):
         self.assertFalse(braking_wave(10, [pair[0], (-5, 8, -3)]))
         self.assertFalse(braking_wave(5, pair))
 
+    def test_wave_does_not_cap_a_queue_launch_below_entry_speed(self):
+        p = driver(CorridorPlanner, 900, goal=1)
+        p.neighbour = 1
+        slots = [(16, 10, -2), (34, 9, -3)]
+        self.assertTrue(braking_wave(3.9, slots))
+        with (
+            patch.object(IntegratedPlanner, "gap_plan", return_value=(10, True)),
+            patch.object(p, "slots", return_value=slots),
+        ):
+            self.assertEqual(p.gap_plan(100, 3.9, [], 1), (10, True))
+            self.assertEqual(p.gap_plan(100, 4.5, [], 1), (4.5, False))
+
     def test_joint_deceleration_can_delay_only_a_new_vote(self):
         p = driver(CorridorPlanner, 900, goal=1)
         p.neighbour = 1

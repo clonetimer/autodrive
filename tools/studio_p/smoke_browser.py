@@ -10,13 +10,20 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 
-def check(python, chromium):
+def check(python, chromium, exe=None):
     if not __debug__:
         raise RuntimeError("Enable assertions")
     studio = Path(__file__).resolve().parents[2] / "studio/studio.py"
     with tempfile.TemporaryDirectory() as tmp, sync_playwright() as api:
+        command = [python, str(studio), "--port", "0", "--no-browser", "--workspace", tmp]
+        if exe:
+            if sys.platform != "win32":
+                raise SystemExit("--exe requires Windows")
+            exe = Path(exe).resolve(strict=True)
+            command = [str(exe), "--smoke-ui", tmp]
         process = subprocess.Popen(
-            [python, str(studio), "--port", "0", "--no-browser", "--workspace", tmp],
+            command,
+            cwd=exe.parent if exe else None,
             stdout=subprocess.PIPE,
             text=True,
             encoding="utf8",
@@ -57,15 +64,25 @@ def check(python, chromium):
             print("PASS", len(expected), "events, replay, history, export")
             browser.close()
         finally:
-            process.terminate()
+            if exe and process.poll() is None:
+                # Stop this launcher and its bundled Python server, even on UI failure.
+                subprocess.run(
+                    ["taskkill", "/PID", str(process.pid), "/T", "/F"],
+                    check=True,
+                    timeout=20,
+                )
+            else:
+                process.terminate()
             process.wait(timeout=20)
 
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument(
+    source = ap.add_mutually_exclusive_group()
+    source.add_argument(
         "--python", default=sys.executable, help="Interpreter with MetaDrive installed"
     )
+    source.add_argument("--exe", help="Extracted Windows preview executable")
     ap.add_argument("--chromium", default=None)
     args = ap.parse_args()
-    check(args.python, args.chromium)
+    check(args.python, args.chromium, args.exe)

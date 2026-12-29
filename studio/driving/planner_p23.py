@@ -53,6 +53,10 @@ class CorridorPlanner(FinishPolicy, IntegratedPlanner):
             and self.lane == self.target
             and not self.recover
             and self.deadline - s > max(230, 26 * v)
+            # The navigation vote already forbids starting below 4.5 m/s.
+            # In a departing queue, do not slow a launch for a lane change
+            # that cannot be started yet.
+            and v >= 4.5
             and braking_wave(v, self.slots(b))
         ):
             return min(cap, v), False

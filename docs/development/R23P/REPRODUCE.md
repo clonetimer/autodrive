@@ -54,3 +54,26 @@ for key in 100003 98010 98003; do python tools/studio_p/weak_intent.py weak "$ke
 制动冲击的统计规则沿用 O 版，每 0.1 秒采样。只有相邻两个纵向指令中至少一个低于 −0.04 时，计入对应的纵向加加速度绝对值。连续超过 5 m/s³ 的样本合并成一个区间。另按总里程和总制动时间分别计算区间频率，并计算每公里绝对冲击积分。该分布阈值不改变原验收条件。
 
 长路末段从总里程的三分之二开始统计，分开记录周车变道、前方变道、前方并入自车道和近时段伴随制动。前方以跨线时相对里程为正判定。伴随制动仅表示时间接近。后向接近时间采用 O 版匀速近似。所有结论仅适用于当前仿真条件。
+
+## 末段交互和实际拦截
+
+同一条已公开短路上，保留最初两次抢道。在第 360 或 408 帧，安排 9 号邻车并入、并入并降低目标速度，或向车道线试探 1.12 米后回正。速度和位置仍由物理闭环产生，降低目标速度不保证实际车速进一步降低。每组重新运行 O、P，检查 8 秒窗口内的实测动作。末段交互和终点时间干预均不计入盲测。
+
+~~~bash
+python tools/studio_p/encounters.py run encounters
+python tools/studio_p/encounters.py verify encounters
+python tools/studio_p/terminal_effects.py "$E" baseline probes encounters > terminal-effects.json
+~~~
+
+最后一条命令需要 baseline/round_o23/cutins 和 baseline/terminal_o23/reference/cutins 下的 O 版原始记录。仅在无导航和收窄的短路统计实际拦截。计数条件为 O 在约束距离内出现启动事件且 P 当帧没有启动。另列 O 可以完成且通过、P 完成数减少的潜在代价。未形成实际启动的投票不计入拦截。观察窗口把无干预的 101007 作为同时间对照。
+
+## 版本与失败记录
+
+首轮 P 使用提交 8cc3fb070add31dbcc0939ba5a8a96152a037801。要还原 100004 的首轮失败或弱意图试验，使用此提交和相应的原始数据。首次回归有一例舒适性失败，当时没有生成独立盲测。修复后重新执行完整固定回归。弱意图试验与前期两种调速候选均不进入默认控制器。
+
+Windows 预览流程从解压目录执行短程和 5 公里测试，再由 Chromium 检查解压程序的回放和导出。复核已解压程序时可运行以下命令。
+
+~~~powershell
+python -m playwright install --only-shell chromium
+python tools/studio_p/smoke_browser.py --exe 'D:\AutoDrive\AutoDrive.exe'
+~~~

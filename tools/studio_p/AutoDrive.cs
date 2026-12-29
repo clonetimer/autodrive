@@ -8,10 +8,12 @@ using System.Windows.Forms;
 static class AutoDrive {
     [STAThread]
     static int Main(string[] args) {
-        bool check = args.Length > 0 && args[0] == "--smoke";
-        bool longRoute = check && args.Length == 2 && args[1] == "--long";
-        if (args.Length != 0 && !(check && args.Length == 1) && !longRoute) {
-            Console.Error.WriteLine("Usage: AutoDrive.exe [--smoke [--long]]");
+        bool ui = args.Length == 2 && args[0] == "--smoke-ui";
+        bool smoke = args.Length > 0 && args[0] == "--smoke";
+        bool longRoute = smoke && args.Length == 2 && args[1] == "--long";
+        bool check = ui || (smoke && args.Length == 1) || longRoute;
+        if (args.Length != 0 && !check) {
+            Console.Error.WriteLine("Usage: AutoDrive.exe [--smoke [--long] | --smoke-ui WORKSPACE]");
             return 2;
         }
         bool owned = false;
@@ -30,10 +32,16 @@ static class AutoDrive {
                 var proc = new ProcessStartInfo(python);
                 proc.WorkingDirectory = path;
                 proc.UseShellExecute = false;
-                proc.Arguments = check ? "-s studio\\smoke_drive.py" + (longRoute ? " --long" : "")
-                    : "-s studio\\studio.py --port 0 --workspace \"" +
-                    Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                        "AutoDrive", "Studio-P", "runs") + "\"";
+                if (smoke) {
+                    proc.Arguments = "-s studio\\smoke_drive.py" + (longRoute ? " --long" : "");
+                } else {
+                    var workspace = ui ? Path.GetFullPath(args[1]) :
+                        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                            "AutoDrive", "Studio-P", "runs");
+                    proc.Arguments = "-s studio\\studio.py --port 0 " + (ui ? "--no-browser " : "") +
+                        "--workspace \"" + workspace + "\"";
+                    proc.RedirectStandardOutput = ui;
+                }
                 proc.EnvironmentVariables.Remove("PYTHONHOME");
                 proc.EnvironmentVariables.Remove("PYTHONPATH");
                 proc.EnvironmentVariables.Remove("PYTHONOPTIMIZE");
@@ -44,6 +52,10 @@ static class AutoDrive {
                 if (!check) Console.WriteLine("AutoDrive Studio R2.3-P | Keep this window open. Ctrl+C to exit.");
                 using (var child = Process.Start(proc)) {
                     Console.CancelKeyPress += delegate(object obj, ConsoleCancelEventArgs key) { key.Cancel = true; };
+                    if (ui) {
+                        string line;
+                        while ((line = child.StandardOutput.ReadLine()) != null) Console.WriteLine(line);
+                    }
                     child.WaitForExit();
                     if (child.ExitCode != 0 && !check && !Console.IsInputRedirected) {
                         Console.WriteLine("Startup failed. Press Enter to close.");
