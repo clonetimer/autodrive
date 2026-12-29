@@ -1,5 +1,11 @@
 # AutoDrive — Next-Conversation Handoff
 
+## R2.3-P · Shared manoeuvre constraints and Studio preview · 2026-12-29
+
+[Results](R23P/README.md) and [reproduction](R23P/REPRODUCE.md). Default short and long drives use planner_p23 and retain O traffic. Keep RL paused. The first P candidate failed 100004 comfort before any draw. Preserve its record. The corrected P passed 122/122 fixed and 28/28 new paired inputs. Archive every result and exclude 103000–103011, 104000–104015, and all corresponding road and traffic configurations from future draws. Check the Windows workflow for this exact commit before promoting any binary.
+
+Next check braking during partial lane entry and withdrawal, and repeat weak-intent studies on independent inputs with real merges and emergency stops. Neither speculative approach control nor the weak-intent pilot is enabled. Measure false suppression at short remaining distances. Report trajectory changes, exposure and coverage independently.
+
 ## R2.3-O · Local traffic interaction and driving quality · 2026-12-27
 
 [Results](R23O/README.md) and [reproduction](R23O/REPRODUCE.md). Local default uses IntegratedPlanner with O traffic on long roads and J ShortPlanner on short roads. G preview unchanged. Keep reinforcement learning paused.
