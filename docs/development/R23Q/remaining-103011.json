@@ -1,0 +1,116 @@
+[
+  {
+    "start": 11081,
+    "abort": 11095,
+    "source": 2,
+    "target": 1,
+    "ego": [
+      {
+        "frame": 11081,
+        "s": 9228.44,
+        "v": 6.5,
+        "cars": [
+          {
+            "vehicle": 1,
+            "distance": -12.7,
+            "offset": -7.0,
+            "speed": 5.06
+          },
+          {
+            "vehicle": 11,
+            "distance": -24.51,
+            "offset": -7.0,
+            "speed": 3.94
+          },
+          {
+            "vehicle": 14,
+            "distance": 20.23,
+            "offset": -0.01,
+            "speed": 6.94
+          }
+        ]
+      },
+      {
+        "frame": 11095,
+        "s": 9239.48,
+        "v": 8.99,
+        "cars": [
+          {
+            "vehicle": 1,
+            "distance": -15.2,
+            "offset": -6.72,
+            "speed": 7.4
+          },
+          {
+            "vehicle": 14,
+            "distance": 18.87,
+            "offset": -0.01,
+            "speed": 6.89
+          }
+        ]
+      }
+    ],
+    "surrounding": [
+      [
+        11085,
+        "start",
+        1,
+        1
+      ]
+    ]
+  },
+  {
+    "start": 11340,
+    "abort": 11355,
+    "source": 2,
+    "target": 1,
+    "ego": [
+      {
+        "frame": 11340,
+        "s": 9407.33,
+        "v": 6.15,
+        "cars": [
+          {
+            "vehicle": 7,
+            "distance": 17.61,
+            "offset": -3.5,
+            "speed": 7.83
+          },
+          {
+            "vehicle": 11,
+            "distance": -12.68,
+            "offset": -7.0,
+            "speed": 4.75
+          }
+        ]
+      },
+      {
+        "frame": 11355,
+        "s": 9418.04,
+        "v": 7.81,
+        "cars": [
+          {
+            "vehicle": 7,
+            "distance": 18.65,
+            "offset": -3.5,
+            "speed": 7.83
+          },
+          {
+            "vehicle": 11,
+            "distance": -14.71,
+            "offset": -6.72,
+            "speed": 6.93
+          }
+        ]
+      }
+    ],
+    "surrounding": [
+      [
+        11345,
+        "start",
+        11,
+        1
+      ]
+    ]
+  }
+]

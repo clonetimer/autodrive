@@ -1,0 +1,128 @@
+[
+  {
+    "start": 9650,
+    "abort": 9665,
+    "source": 0,
+    "target": 1,
+    "ego": [
+      {
+        "frame": 9650,
+        "s": 8084.74,
+        "v": 7.58,
+        "cars": [
+          {
+            "vehicle": 2,
+            "distance": 18.16,
+            "offset": -0.0,
+            "speed": 7.99
+          },
+          {
+            "vehicle": 14,
+            "distance": -15.62,
+            "offset": -0.01,
+            "speed": 7.67
+          }
+        ]
+      },
+      {
+        "frame": 9665,
+        "s": 8096.72,
+        "v": 8.65,
+        "cars": [
+          {
+            "vehicle": 2,
+            "distance": 19.25,
+            "offset": -0.01,
+            "speed": 9.44
+          },
+          {
+            "vehicle": 12,
+            "distance": -20.22,
+            "offset": -6.99,
+            "speed": 10.68
+          },
+          {
+            "vehicle": 14,
+            "distance": -15.89,
+            "offset": -0.27,
+            "speed": 8.11
+          }
+        ]
+      }
+    ],
+    "surrounding": [
+      [
+        9635,
+        "yield",
+        1,
+        14
+      ],
+      [
+        9655,
+        "start",
+        14,
+        1
+      ]
+    ]
+  },
+  {
+    "start": 9796,
+    "abort": 9810,
+    "source": 0,
+    "target": 1,
+    "ego": [
+      {
+        "frame": 9796,
+        "s": 8179.87,
+        "v": 5.86,
+        "cars": [
+          {
+            "vehicle": 0,
+            "distance": -13.52,
+            "offset": -0.02,
+            "speed": 5.12
+          },
+          {
+            "vehicle": 1,
+            "distance": 19.44,
+            "offset": -3.49,
+            "speed": 10.2
+          }
+        ]
+      },
+      {
+        "frame": 9810,
+        "s": 8189.59,
+        "v": 8.28,
+        "cars": [
+          {
+            "vehicle": 0,
+            "distance": -15.16,
+            "offset": -0.29,
+            "speed": 6.32
+          },
+          {
+            "vehicle": 1,
+            "distance": 24.29,
+            "offset": -3.52,
+            "speed": 10.12
+          }
+        ]
+      }
+    ],
+    "surrounding": [
+      [
+        9790,
+        "start",
+        7,
+        2
+      ],
+      [
+        9800,
+        "start",
+        0,
+        1
+      ]
+    ]
+  }
+]

@@ -1,5 +1,13 @@
 # AutoDrive — Next-Conversation Handoff
 
+## R2.3-Q · Intent cues and predictive comfort · 2026-12-29
+
+[Results](R23Q/README.md) and [reproduction](R23Q/REPRODUCE.md). Keep RL paused. P is the default and the unchanged Windows preview. Development Studio offers Q explicitly on short and long drives, and preserves the choice in histories and exports. No promotion. Local tests passed 516/516 plus HTTP, browser and offline replay checks.
+
+Fixed 150/150 and directed 15/15 pairs passed. Both P and Q passed 35/36 independent roads and 18/18 branches from 6 additional shared road templates. Preserve 105008 and verify exit 1. From 4.12 km onward all 16 vehicles were behind ego. Final-third density averaged 2.83 cars inside 60 m. Exclude 105000–105011, 106000–106015, 107000–107007 and 108000–108005 with -enter, -pause and -withdraw, including all road and traffic configurations from future draws. Retain old exclusions.
+
+Address coverage in the traffic model independently. In 105000 adding only weak onset shaping reproduces Q's extra change, 5.8 s loss and higher braking integral. Removing it reproduces P. In 103003 aborts fell from two to zero at a braking cost. The two 103011 aborts remain. Only 108002 of six intent templates changed actual driving. Measure clearance when a fading approach resumes and retest near-finish choices. Use fresh blind inputs after fixed regression.
+
 ## R2.3-P · Shared manoeuvre constraints and Studio preview · 2026-12-29
 
 [Results](R23P/README.md) and [reproduction](R23P/REPRODUCE.md). Default short and long drives use planner_p23 and retain O traffic. Keep RL paused. The first P candidate failed 100004 comfort before any draw. Preserve its record. The corrected P passed 122/122 fixed and 28/28 new paired inputs. Archive every result and exclude 103000–103011, 104000–104015, and all corresponding road and traffic configurations from future draws. Check the Windows workflow for this exact commit before promoting any binary.
