@@ -84,7 +84,7 @@ P 版把自愿变道的终点判断接入长短路共用的决策路径，保留
 
 ## 工作台与复核
 
-本地通过 488 项测试。Studio 默认入口短程 541 帧、5 公里 5795 帧。Chromium 在 1280 和 360 像素宽度下核对了 10 个事件、跳转至第 286 帧、刷新后历史回放和 JSON 导出。Windows 解压程序的验收以对应提交的 [Actions 记录](https://github.com/clonetimer/autodrive/actions/workflows/studio-r23p.yml) 为准。试用包仅供仿真，不代表真实道路能力。
+封存时本地通过 488 项测试。[第一次 Windows 验证](https://github.com/clonetimer/autodrive/actions/runs/52441938068) 在解压后、启动程序前因环境变量键名大小写失败。修复后增加一项环境隔离测试，本地通过 489 项测试。Studio 默认入口短程 541 帧、5 公里 5795 帧。Chromium 在 1280 和 360 像素宽度下核对了 10 个事件、跳转至第 286 帧、刷新后历史回放和 JSON 导出。Windows 解压程序的验收以对应提交的 [Actions 记录](https://github.com/clonetimer/autodrive/actions/workflows/studio-r23p.yml) 为准。试用包仅供仿真，不代表真实道路能力。
 
 [复核方法](REPRODUCE.md) · [固定回归](regression.json) · [独立清单](manifest.json) · [双组评分](paired.json) · [驾驶品质](quality.json) · [短路行为差异](terminal-effects.json)
 

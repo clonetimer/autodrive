@@ -18,6 +18,16 @@ def call(*cmd, **kw):
     subprocess.run([str(c) for c in cmd], check=True, **kw)
 
 
+def smoke_environment(parent):
+    # Windows key lookup is case-insensitive only until os.environ is copied.
+    env = {name.upper(): value for name, value in parent.items()}
+    for key in ("PYTHONHOME", "PYTHONPATH", "PYTHONOPTIMIZE", "VIRTUAL_ENV"):
+        env.pop(key, None)
+    root = env.get("SYSTEMROOT") or env["WINDIR"]
+    env["PATH"] = root + "\\System32;" + root
+    return env
+
+
 def assemble():
     work = Path(os.environ["RUNNER_TEMP"]) / "adp"
     work.mkdir(exist_ok=False)
@@ -109,10 +119,7 @@ def assemble():
         z.extractall(clean)
     if (clean / "AutoDrive/VERSION.txt").read_text(encoding="utf-8") != version:
         raise RuntimeError("Unexpected build revision")
-    env = os.environ.copy()
-    for key in ("PYTHONHOME", "PYTHONPATH", "PYTHONOPTIMIZE", "VIRTUAL_ENV"):
-        env.pop(key, None)
-    env["PATH"] = env["SystemRoot"] + "\\System32;" + env["SystemRoot"]
+    env = smoke_environment(os.environ)
     exe = clean / "AutoDrive/AutoDrive.exe"
     call(exe, "--smoke", cwd=clean, env=env, timeout=300)
     call(exe, "--smoke", "--long", cwd=clean, env=env, timeout=900)
