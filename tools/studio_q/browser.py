@@ -27,7 +27,7 @@ def check_help(page):
     assert page.locator("#driveHelp").is_hidden()
 
 
-def check(python, chromium, versions=("P", "Q"), exe=None):
+def check(python, chromium, versions=("P", "Q"), exe=None, course=False):
     if not __debug__:
         raise RuntimeError("Enable assertions")
     studio = Path(__file__).resolve().parents[2] / "studio/studio.py"
@@ -48,6 +48,12 @@ def check(python, chromium, versions=("P", "Q"), exe=None):
         try:
             base = proc.stdout.readline().strip()
             assert base.startswith("http://127.0.0.1:")
+            if course:
+                # The EXE serves the extracted web assets. Use a fresh workspace for the review.
+                cmd = [sys.executable, str(studio.parents[1] / "tools/studio_course/check.py"), base, "--run"]
+                if chromium:
+                    cmd.extend(["--chromium", chromium])
+                subprocess.run(cmd, check=True, timeout=540)
             browser = api.chromium.launch(executable_path=chromium, headless=True)
             page = browser.new_page()
             errors = []
@@ -148,5 +154,6 @@ if __name__ == "__main__":
     source.add_argument("--exe", help="Extracted Windows Studio executable")
     ap.add_argument("--chromium")
     ap.add_argument("--with-r", action="store_true")
+    ap.add_argument("--course", action="store_true", help="Check the course and replay handoff")
     args = ap.parse_args()
-    check(args.python, args.chromium, ("P", "Q", "R") if args.with_r else ("P", "Q"), args.exe)
+    check(args.python, args.chromium, ("P", "Q", "R") if args.with_r else ("P", "Q"), args.exe, args.course)

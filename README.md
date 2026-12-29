@@ -1,6 +1,6 @@
-**[智驾开发课 · 从第一段回放到修改规划器](tools/studio_course/README.md)** · [Studio R2.3-R Windows 便携版](https://github.com/clonetimer/autodrive/releases/tag/studio-r2.3-r-preview.1)
+**[智驾开发课 · 从第一段回放到修改规划器](tools/studio_course/README.md)** · [Studio R2.3-R Windows 便携版](https://github.com/clonetimer/autodrive/releases/tag/studio-r2.3-r-preview.2)
 
-第一次使用 Studio 可从上面的九课教程开始。Windows Preview 1 早于内置课程入口，请在本分支导出独立 HTML，配合便携版学习。
+Windows Preview 2 已内置 R3 九课教程。解压后双击 AutoDrive.exe，点顶栏「智驾开发课」。也可直接用浏览器打开同目录的 AutoDrive-Driving-Lab-R3.html。
 
 **[AutoDrive Studio R2.3-G 试用说明与验证结果](docs/development/R23G/README.md)** · [Windows x64 试用版](https://github.com/clonetimer/autodrive/releases/tag/studio-r2.3-g-preview.1)
 

@@ -8,8 +8,8 @@
   const num = Number.isFinite;
   const names = {mixed:"复合交互",queue:"拥堵启停",weave:"连续切入",contest:"双侧抢道",panic:"前车急停",navigate:"导航选道"};
   const phases = {hold:"停车保持",follow:"跟随前车",launch:"起步",cruise:"自主巡航",brake:"主动制动",nav:"导航变道",cutin:"应对切入",abort:"撤销变道",gap:"寻找间隙",lane:"调整车道",clear:"自主巡航",yield:"减速让行",prepare:"准备变道",change:"正在变道",stop:"停车",curve:"弯道行驶",merge:"汇入车流",recover:"回稳",wait:"等待时机"};
-  const release = "https://github.com/clonetimer/autodrive/releases/tag/studio-r2.3-r-preview.1";
-  const source = "https://github.com/clonetimer/autodrive/blob/studio-r2.3-r-preview.1/studio/driving/";
+  const release = "https://github.com/clonetimer/autodrive/releases/tag/studio-r2.3-r-preview.2";
+  const source = "https://github.com/clonetimer/autodrive/blob/studio-r2.3-r-preview.2/studio/driving/";
   const chapters = [
     ["找到制动那一帧","先用回放找出主动制动的时刻，再到 Studio 跑自己的第一次仿真。","mixed",0],
     ["跟停之后，何时起步？","看完整个停车过程，分清停车指令、车辆真正停稳和重新加速。","queue",65],

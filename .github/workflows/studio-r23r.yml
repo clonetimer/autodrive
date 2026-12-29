@@ -1,15 +1,15 @@
-name: AutoDrive Studio R2.3-R Windows preview
+name: AutoDrive Studio R2.3-R Preview 2 with Driving Lab R3
 on:
   push:
-    branches: ['release/studio-r2.3-r-preview.1']
+    branches: ['release/studio-r2.3-r-preview.2']
 permissions:
   contents: read
 concurrency:
-  group: studio-r23r-preview-1
+  group: studio-r23r-preview-2
   cancel-in-progress: false
 env:
-  ARCHIVE: AutoDrive-Studio-R2.3-R-Preview.1-Windows-x64.zip
-  TAG: studio-r2.3-r-preview.1
+  ARCHIVE: AutoDrive-Studio-R2.3-R-Preview.2-Windows-x64.zip
+  TAG: studio-r2.3-r-preview.2
 jobs:
   windows:
     runs-on: windows-latest
@@ -30,29 +30,31 @@ jobs:
       - uses: astral-sh/setup-uv@v6
         with:
           enable-cache: false
-      - name: Verify Studio, driving and P/Q/R contracts
+      - name: Test Studio, driving, P/Q/R and the offline Python lab
         shell: pwsh
         run: |
           python -m pip install playwright numpy==1.26.4 pyyaml
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          foreach ($suite in "studio", "studio/driving", "tools/studio_p", "tools/studio_q", "tools/studio_r") {
+          foreach ($suite in "studio", "studio/driving", "tools/studio_p", "tools/studio_q", "tools/studio_r", "tools/studio_course/01-alert") {
             python -m unittest discover -s $suite
             if ($LASTEXITCODE) { exit $LASTEXITCODE }
           }
-          python -m compileall -q studio tools/studio_p tools/studio_q tools/studio_r
+          python -m compileall -q studio tools/studio_p tools/studio_q tools/studio_r tools/studio_course
       - name: Build standalone ZIP, extract, drive P short and 5 km, then R 5 km
         id: build
         run: python tools/studio_p/windows.py --edition R
-      - name: Verify extracted EXE in Chromium with P, Q and R at desktop and mobile widths
-        timeout-minutes: 15
+      - name: Test standalone and embedded lessons, EXE replay handoff and P/Q/R in Chromium
+        timeout-minutes: 22
         shell: pwsh
         run: |
           python -m playwright install --only-shell chromium
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          python tools/studio_q/browser.py --with-r --exe "$env:RUNNER_TEMP\adp\clean test\AutoDrive\AutoDrive.exe"
+          python tools/studio_course/check.py "$env:RUNNER_TEMP\adp\clean test\AutoDrive\AutoDrive-Driving-Lab-R3.html"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python tools/studio_q/browser.py --with-r --course --exe "$env:RUNNER_TEMP\adp\clean test\AutoDrive\AutoDrive.exe"
       - uses: actions/upload-artifact@v4
         with:
-          name: Studio-R-Preview.1-Windows
+          name: Studio-R-Preview.2-Windows
           path: dist/${{ env.ARCHIVE }}
           if-no-files-found: error
           compression-level: 0
@@ -67,7 +69,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: Studio-R-Preview.1-Windows
+          name: Studio-R-Preview.2-Windows
       - name: Verify the Windows build and publish the single portable ZIP
         env:
           GH_TOKEN: ${{ github.token }}
@@ -79,21 +81,24 @@ jobs:
           [[ "$SHA256" =~ ^[a-f0-9]{64}$ ]]
           printf '%s  %s\n' "$SHA256" "$ARCHIVE" | sha256sum --check
           unzip -tq "$ARCHIVE"
-          test "$(unzip -p "$ARCHIVE" AutoDrive/VERSION.txt | tr -d '\r')" = "$(printf 'R2.3-R Preview 1\n%s' "$GITHUB_SHA")"
+          test "$(unzip -p "$ARCHIVE" AutoDrive/VERSION.txt | tr -d '\r')" = "$(printf 'R2.3-R Preview 2\n%s' "$GITHUB_SHA")"
           unzip -p "$ARCHIVE" AutoDrive/START.txt | grep -F 'Studio-R'
           unzip -p "$ARCHIVE" AutoDrive/studio/web/drive.html | grep -F 'id="configHelp"'
+          unzip -p "$ARCHIVE" AutoDrive/studio/web/drive.html | grep -F 'href="/learn"'
+          unzip -p "$ARCHIVE" AutoDrive/AutoDrive-Driving-Lab-R3.html | grep -F 'id="taskHelp"'
           cat > notes.md <<'NOTES'
-          ## Windows x64 便携试用版
+          ## AutoDrive Studio · 智驾开发课 R3
 
-          下载下方 Windows x64 ZIP，完整解压后双击 **AutoDrive.exe**。保持终端窗口开启，在浏览器里点击“开始仿真”。内含 Python、MetaDrive 0.4.3 和仿真资源，默认入口离线可用。
+          下载 **AutoDrive-Studio-R2.3-R-Preview.2-Windows-x64.zip**，完整解压到新目录。双击 AutoDrive 文件夹里的 **AutoDrive.exe**，保留终端窗口。默认驾驶入口已自带 Python、MetaDrive 0.4.3 和仿真资源。
 
-          - 重新布局驾驶页。设置和指标说明收进问号图标，事件回看与行程统计分开，失败原因保留在主界面。
-          - 默认使用 P，首次可直接运行复合交互短程。Q 可体验周车意图判断。选择 **R + 5 公里或更长** 可体验持续车流和新版并线决策，R 的短程控制与 Q 相同。
-          - 支持历史恢复、事件定位、倍速回放和 JSON 下载。记录独立保存在 `%LOCALAPPDATA%\AutoDrive\Studio-R\runs`，不会覆盖旧版记录。
+          - **第一次学习**　点顶栏「智驾开发课」→ 右上角问号。九课涵盖跟停、切入、变道、规划对照与行程验收，内置六种场景和三个综合练习。也可用新版 Edge 或 Chrome 打开同目录的 **AutoDrive-Driving-Lab-R3.html**。
+          - **动手实验**　第 7 课可编写提示表达式、检查边界条件并导出 Python。第 8 课比较两次闭环仿真，实验包中附有复跑脚本。课程说明、提示和参考解法已收进图标。
+          - **复盘自己的行程**　先保留 P、复合交互、短程、种子 2026，点「开始仿真」。完成后，从「行程统计」点「在开发课中复盘」进入第 9 课。独立 HTML 通过「导入回放」读取 drive.json。
+          - **升级**　沿用 Preview 1 的本机历史目录 `%LOCALAPPDATA%\AutoDrive\Studio-R\runs`。切换课程文件、端口或浏览器前，请在「学习记录」备份进度。
 
-          仅供仿真研究。此包未签名，未加载强化学习试验策略。部分工况仍可能撤销变道或制动不平顺。经典工作台需另备研究环境和模型。
+          本版更新课程与交互，驾驶算法沿用 Preview 1。选择 R 和至少 5 公里的路线可体验持续车流，R 的短程控制与 Q 相同。仅供仿真教学与研究，程序未签名。经典工作台另需研究环境和模型。
           NOTES
-          printf '\n[工程验证与局限](https://github.com/%s/blob/%s/docs/development/R23R/README.md) · [构建验收](https://github.com/%s/actions/runs/%s)\n\nZIP SHA-256 `%s`\n' "$GH_REPO" "$GITHUB_SHA" "$GH_REPO" "$GITHUB_RUN_ID" "$SHA256" >> notes.md
+          printf '\n[课程说明](https://github.com/%s/blob/%s/tools/studio_course/README.md) · [构建验收](https://github.com/%s/actions/runs/%s)\n\nZIP SHA-256 `%s`\n' "$GH_REPO" "$GITHUB_SHA" "$GH_REPO" "$GITHUB_RUN_ID" "$SHA256" >> notes.md
           gh release create "$TAG" "$ARCHIVE" --target "$GITHUB_SHA" --prerelease --latest=false \
-            --title "AutoDrive Studio R2.3-R · Windows x64 试用版 1" --notes-file notes.md
+            --title "AutoDrive Studio R2.3-R Preview 2 · 智驾开发课 R3 · Windows x64" --notes-file notes.md
           gh release view "$TAG" --json url,assets,isPrerelease

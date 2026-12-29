@@ -98,7 +98,15 @@ def assemble(edition="P"):
     )
     shutil.copyfile(ROOT / "LICENSE", stage / "LICENSE")
     shutil.copyfile(ROOT / f"tools/studio_{edition.lower()}/START.txt", stage / "START.txt")
-    version = f"R2.3-{edition} Preview 1\n" + os.environ["GITHUB_SHA"] + "\n"
+    preview = 2 if edition == "R" else 1
+    if edition == "R":
+        call(
+            sys.executable,
+            ROOT / "tools/studio_course/build.py",
+            "--html",
+            stage / "AutoDrive-Driving-Lab-R3.html",
+        )
+    version = f"R2.3-{edition} Preview {preview}\n" + os.environ["GITHUB_SHA"] + "\n"
     (stage / "VERSION.txt").write_text(version, encoding="utf-8")
     call(
         Path(os.environ["WINDIR"]) / "Microsoft.NET/Framework64/v4.0.30319/csc.exe",
@@ -113,7 +121,7 @@ def assemble(edition="P"):
     )
     out = ROOT / "dist"
     out.mkdir(exist_ok=True)
-    archive = out / f"AutoDrive-Studio-R2.3-{edition}-Preview.1-Windows-x64.zip"
+    archive = out / f"AutoDrive-Studio-R2.3-{edition}-Preview.{preview}-Windows-x64.zip"
     with zipfile.ZipFile(archive, "x", zipfile.ZIP_DEFLATED, compresslevel=4) as z:
         for f in sorted(stage.rglob("*")):
             if f.is_file() and "__pycache__" not in f.parts:

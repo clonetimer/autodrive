@@ -25,10 +25,10 @@
       `<h3>用 Windows 版跑自己的第一段行程</h3>
       <ol>
         <li>${integrated ? '回到 <a href="/" target="_blank" rel="noopener">Studio 驾驶页 ↗</a>，确认顶栏显示「本地已连接」。' :
-          '打开 <a href="'+release+'" target="_blank" rel="noopener">Windows x64 下载页 ↗</a>，下载 <code>AutoDrive-Studio-R2.3-R-Preview.1-Windows-x64.zip</code>，完整解压，双击 AutoDrive 文件夹内的 <b>AutoDrive.exe</b>。保持终端开启，等驾驶页显示「本地已连接」。'}</li>
+          '打开 <a href="'+release+'" target="_blank" rel="noopener">Windows x64 下载页 ↗</a>，下载 <code>AutoDrive-Studio-R2.3-R-Preview.2-Windows-x64.zip</code>，完整解压，双击 AutoDrive 文件夹内的 <b>AutoDrive.exe</b>。保持终端开启，等驾驶页显示「本地已连接」。'}</li>
         <li>在「仿真设置」保留 <b>复合交互 / 短程 / P / 2026</b>，点「开始仿真」。R 是软件包版本，默认规划器是 P，所以回放显示 R2.3-P。</li>
         <li>准备道路时耐心等待。暂停只影响播放，点「跟随最新」回到实时画面。「停止仿真」会终止任务。</li>
-        <li>在「仿真历史」点本次<b>已完成</b>的记录，查看「行程统计」。已完成表示计算结束，即使判定未通过也能复盘。${integrated ? '点击「在开发课中复盘」，可直接带入第 9 课。也可点「下载数据」手动保存。' : 'Preview 1 没有内置课程入口。请在驾驶页点「下载数据」，保留这个教程窗口。'}</li>
+        <li>在「仿真历史」点本次<b>已完成</b>的记录，查看「行程统计」。已完成表示计算结束，即使判定未通过也能复盘。${integrated ? '点击「在开发课中复盘」，可直接带入第 9 课。也可点「下载数据」手动保存。' : '使用离线教程时，可在驾驶页点「下载数据」，再导入本页。也可从 Preview 2 的「行程统计」直接进入内置课程。'}</li>
         <li>手动带回时，在教程顶部点「导入回放」，选择下载的 <code>drive.json</code>。第 9 课出现「导入 A · 复合交互」后，按自己的统计作答。回放区的下载图标只保存当前显示的数据。</li>
       </ol>
       <details><summary>没打开浏览器，或找不到上次记录？</summary><p>在原终端复制本次的 127.0.0.1 地址，端口可能改变。请使用默认驾驶页。已停止的任务需重跑，历史文件位于 <code>%LOCALAPPDATA%\\AutoDrive\\Studio-R\\runs</code>。退出前先结束任务，再在终端按 Ctrl+C。</p></details>

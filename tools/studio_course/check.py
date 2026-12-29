@@ -343,7 +343,10 @@ def verify(page):
         assert json.loads(z.read("01-alert/drive.json")) == json.loads(drive)
         for name in z.namelist():
             if name.endswith((".py", ".md")):
-                assert z.read(name) == (HERE / name).read_bytes()
+                # Windows checkout may use CRLF while the embedded kit uses LF.
+                assert z.read(name).replace(b"\r\n", b"\n") == (HERE / name).read_text(
+                    encoding="utf-8"
+                ).encode("utf-8")
     page.reload()
     page.locator("main").wait_for()
     assert page.inner_text("#amount") == "9 / 9"

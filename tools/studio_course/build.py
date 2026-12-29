@@ -61,7 +61,7 @@ def kit(cases):
             "先解压。第 7 课打开 01-alert，第 8 课打开 02-cruise。\n"
             "用记事本打开各自的 README.md，按步骤执行。请在独立目录中练习。\n"
             "01-alert 已附带复合交互样例。02-cruise 还需要解压完整的 Studio 便携包。\n"
-            "下载地址 https://github.com/clonetimer/autodrive/releases/tag/studio-r2.3-r-preview.1\n".encode(
+            "下载地址 https://github.com/clonetimer/autodrive/releases/tag/studio-r2.3-r-preview.2\n".encode(
                 "utf-8-sig"
             ),
         )

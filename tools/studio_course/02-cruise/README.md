@@ -6,7 +6,7 @@
 
 ## 1　先运行一次
 
-需要完整解压的 AutoDrive Studio R2.3-R Preview 1 Windows x64 便携包。可先关闭 Studio 以节省计算资源。在与安装目录分开的练习目录里找到 `cruise_lab.py`，在资源管理器地址栏输入 `powershell` 后按回车。将下面第一行改为本机 `AutoDrive.exe` 所在的目录。
+需要完整解压的 AutoDrive Studio R2.3-R Preview 2 Windows x64 便携包。可先关闭 Studio 以节省计算资源。在与安装目录分开的练习目录里找到 `cruise_lab.py`，在资源管理器地址栏输入 `powershell` 后按回车。将下面第一行改为本机 `AutoDrive.exe` 所在的目录。
 
 ```powershell
 $root = "D:\AutoDrive"
