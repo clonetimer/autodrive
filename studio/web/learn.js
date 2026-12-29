@@ -11,14 +11,14 @@
   const release = "https://github.com/clonetimer/autodrive/releases/tag/studio-r2.3-r-preview.1";
   const source = "https://github.com/clonetimer/autodrive/blob/studio-r2.3-r-preview.1/studio/driving/";
   const chapters = [
-    ["跑通第一次仿真","在复合交互中找到一次主动制动。这里可以先用样例练习，再去 Studio 运行。","mixed",0],
+    ["找到制动那一帧","先用回放找出主动制动的时刻，再到 Studio 跑自己的第一次仿真。","mixed",0],
     ["跟停之后，何时起步？","看完整个停车过程，分清停车指令、车辆真正停稳和重新加速。","queue",65],
     ["提前看见切入","对齐切入风险事件与车道归属变化的时刻，量出这次提示的提前量。","weave",26],
     ["判断变道是否完成","把规划器的目标和车辆的位置分开看，跟踪从发起到回稳的全过程。","navigate",12],
-    ["公平比较 P、Q 和 R","控制场景、路线长度和种子，再从实际结果判断版本间有哪些差异。"],
+    ["比较 P 和 R 的表现","控制场景、路线长度和种子，再从实际结果判断版本间有哪些差异。"],
     ["读懂一帧数据","找到最近的前车，用相对距离和速度差估算两车按当前速度接近需要多久。","mixed",109],
-    ["写一条风险提示","调整一个参数，直接在同一段数据上复算。观察首次提示和持续帧数的变化。","mixed",109],
-    ["改一次巡航规划","只改期望巡航速度，重新运行两次仿真。检验更低的目标速度给行程带来了什么变化。"],
+    ["写一条风险提示","先比较两种阈值，再试着写一行判断条件，用两段回放验证它。","mixed",109],
+    ["改一次巡航规划","先回看两次独立仿真。想亲自改巡航目标时，用 Python 实验包重新跑一组。"],
     ["独立验收一段行程","用一段新回放写出有证据的结论。也可以导入自己从 Studio 导出的一到两份 JSON。","contest",0]
   ];
   const groups=["上手与观察","决策与数据","编程与验证"];
@@ -27,15 +27,40 @@
   const done=new Set();
   let chapter=0, data, extra=[], filenames=[], trace, at=0, playing=false, stamp=0, cursor=0, animation=0;
   let onSeek=null, marks=new Map(), reportMemo="", available=true;
+  const integrated=location.protocol==="http:" && ["localhost","127.0.0.1"].includes(location.hostname) && location.pathname==="/learn";
+  const code={}, notes=chapters.map(()=>"");
+  const format="AutoDrive-Course/2";
+  const isChapter=i=>Number.isInteger(i)&&i>=0&&i<chapters.length;
+  const snapshot=()=>({format,chapter,done:[...done],notes,draft:code.draft??null,reportMemo});
   function saveProgress(){
-    try{localStorage.setItem(storeKey,JSON.stringify({chapter,done:[...done]}));}
-    catch{available=false;}
-    text("storage", available ? "进度保存在当前浏览器" : "本次进度可手动导出");
+    if(available){
+      try{localStorage.setItem(storeKey,JSON.stringify(snapshot()));}
+      catch{available=false;}
+    }
+    text("storage",available ? "进度和笔记保存在当前浏览器" : "自动保存已暂停，请在学习记录里备份");
+  }
+  function validBackup(s){
+    const short=(v,n)=>typeof v==="string"&&v.length<=n;
+    return s?.format===format && isChapter(s.chapter) && Array.isArray(s.done) &&
+      s.done.length<=9 && s.done.every(isChapter) && Array.isArray(s.notes) &&
+      s.notes.length===chapters.length && s.notes.every(v=>short(v,800)) &&
+      (s.draft===null||short(s.draft,500)) && short(s.reportMemo,4000);
+  }
+  function merge(s){
+    s.done.forEach(i=>done.add(i));
+    if(!s.format)return; // Original course saved chapter and completion only.
+    s.notes.forEach((v,i)=>{if(!notes[i])notes[i]=v;});
+    if(s.draft!==null)code.draft??=s.draft;
+    reportMemo ||= s.reportMemo;
   }
   try{
-    const s=JSON.parse(localStorage.getItem(storeKey)||"{}");
-    if(Number.isInteger(s.chapter) && chapters[s.chapter]) chapter=s.chapter;
-    if(Array.isArray(s.done)) for(const i of s.done) if(Number.isInteger(i)&&chapters[i]) done.add(i);
+    const raw=localStorage.getItem(storeKey);
+    if(raw!==null){
+      const s=JSON.parse(raw);
+      if(validBackup(s)||(isChapter(s?.chapter)&&!s.format&&Array.isArray(s.done)&&s.done.every(isChapter))){
+        chapter=s.chapter;merge(s);
+      }else available=false;
+    }
   }catch{available=false;}
 
   function download(name,content,type="application/json"){
@@ -59,7 +84,22 @@
     }
     container.append(t);
   }
-  function progress(){
+  // A review opened from Studio lives in a second tab on the same origin.
+  window.addEventListener("storage",e=>{
+    if(e.key!==storeKey||!e.newValue)return;
+    let s;
+    try{s=JSON.parse(e.newValue);}catch{return;}
+    if(!validBackup(s))return;
+    done.clear();s.done.forEach(i=>done.add(i));
+    s.notes.forEach((v,i)=>{
+      if($("journal")&&Number($("noteLesson").value)===i)return;
+      notes[i]=v;
+    });
+    if(!$("rule-draft"))code.draft=s.draft??undefined;
+    reportMemo=s.reportMemo;
+    progress(false);
+  });
+  function progress(persist=true){
     text("amount",done.size+" / "+chapters.length);
     $("progress").value=done.size;
     $("toc").querySelectorAll("button").forEach((b,i)=>{
@@ -67,7 +107,7 @@
       b.classList.toggle("done",done.has(i));
       b.firstChild.textContent=done.has(i)?"✓":pad(i+1);
     });
-    saveProgress();
+    if(persist)saveProgress();
     text("next",chapter===8?(done.size===9?"导出学习记录":"继续未完成课程"):"下一课 →");
   }
   function feedback(ok,msg){
@@ -108,28 +148,42 @@
     };
     $("lesson").append(node("h3",question),form);
   }
-  function modal(title,body){
+  function modal(title,body="",wide=false){
     pause();text("modal-title",title);$("modal-body").innerHTML=body;
-    $("dialog").showModal();$("dialog").scrollTop=0;
+    $("dialog").classList.toggle("wide",wide);
+    if(!$("dialog").open)$("dialog").showModal();
+    $("dialog").scrollTop=0;
+    return $("modal-body");
   }
   $("close").onclick=()=>$("dialog").close();
-  $("startGuide").onclick=()=>modal("第一次使用 AutoDrive",`
-    <h3>只想先上手</h3><p>本页内置六种短程场景，点击播放或事件即可练习。这里展示已录制的仿真，课程进度只保存在这个浏览器。课程可自由跳转，答对或完成操作后才记为通过。</p>
-    <h3>在 Windows 上运行一次</h3>
-    <ol><li>打开 <a href="${release}" target="_blank" rel="noopener">Windows x64 下载页</a>，选择名称以 Windows-x64.zip 结尾的便携包。完整解压到短路径，进入含有 <code>AutoDrive.exe</code> 和 <code>runtime</code> 的文件夹。</li>
-    <li>双击 <code>AutoDrive.exe</code>，保持终端开启。如未自动打开浏览器，将终端里的本机网址粘贴到地址栏。默认入口无需自备模型。</li>
-    <li>在“仿真设置”选择复合交互、短程、P 和种子 2026。点击“开始仿真”，刚开始需要准备地图。暂停只影响回放。查看实时进展可点“跟随最新”。</li>
-    <li>结束后点“事件回看”定位，再查看“行程统计”。点“下载数据”，将得到的 JSON 导入第 9 课。要退出先停止仿真，在终端按 Ctrl+C。</li></ol>
-    <h3>找不到按钮或旧记录</h3><p>“下载数据”只在完整运行结束后出现。若已停止，需重新完成一次。检查是否误入“经典工作台”。R 版安装包把记录保存在 <code>%LOCALAPPDATA%\\AutoDrive\\Studio-R\\runs</code>，与旧版分开。</p>
-    <h3>动手写代码</h3><p>第 7、8 课可下载同一份 Python 实验包。先解压，再看对应目录中的 README.md。课堂回放和导入分析在本地进行，脚本需在自己的电脑上运行。</p>
-    <h3>学习进度</h3><p>在不同文件位置、浏览器或本地端口打开时，进度可能不共享。可随时导出学习记录。</p>
-    <button class="outline" id="reset">重置本页进度</button>`);
-  $("dialog").addEventListener("click",e=>{
-    if(e.target.id==="reset"){
-      if(e.target.dataset.confirm!=="yes"){e.target.dataset.confirm="yes";e.target.textContent="再次点击，确认清空课程勾选";return;}
-      done.clear();$("dialog").close();open(0);
-    }
-  });
+  $("dialog").addEventListener("close",()=>{if(!$("dialog").open)$("modal-body").replaceChildren();});
+  function guide(page){
+    const root=modal("快速上手");
+    window.courseGuide({root,names,release,integrated,page,jump:dest=>{
+      $("dialog").close();
+      if(dest==="import")$("import").click();else open(dest);
+    }});
+  }
+  $("startGuide").onclick=()=>guide(0);
+  $("inquiry").onclick=()=>{
+    const root=modal("原理推演 · 第 "+pad(chapter+1)+" 课","",true);
+    window.renderInquiry(root,chapter,data,nearest);
+  };
+  function coding(){
+    const root=modal("动手写代码 · 风险提示","",true);
+    window.renderCodeLab(root,data,code,saveProgress,download,nearest);
+  }
+  function assist(solution){
+    const title=solution?"参考解法":"提示";
+    const root=modal(title+" · 第 "+pad(chapter+1)+" 课");
+    root.append(node("h3",chapters[chapter][0]),node("p",window.courseAssist(chapter,solution)));
+    if(!solution)root.append(button("再看参考解法",()=>assist(true)));
+    else root.append(node("p","查看解法不会改变成绩，回到本课亲自试一遍。","small"));
+    $("close").focus();
+  }
+  $("hint").onclick=()=>assist(false);
+  $("solve").onclick=()=>assist(true);
+  $("note").onclick=()=>$("records").click();
   $("help").onclick=()=>modal("回放指标词典",`
     <h3>俯视图怎么读</h3><p>为便于观察相对位置，沿道路里程展开弯道，车头朝右。横坐标对应相对纵向距离。L1 到 L3 从左侧车道起编号，图中从上到下排列。绿色带为目标车道，薄荷色为自车，琥珀色为周车。仅显示视野内车辆。</p>
     <h3>速度、踏板与转向</h3><p>每秒记录 10 帧，帧号从 0 开始。图上速度为 km/h，文件中的 v 与 goal_v 为 m/s。踏板正值对应油门、负值对应制动，仪表显示绝对值。踏板和转向都是归一化指令。</p>
@@ -268,6 +322,7 @@
   new ResizeObserver(paint).observe($("road"));
   function showRecord(record,start=0,label="样例"){
     trace=record;graph=null;marks=new Map();$("trace").hidden=false;
+    text("save",label.startsWith("导入")?"另存回放":"下载样例");
     text("scene",names[record.request.scene]);text("source",label+" · "+record.version+" · "+(record.request.km?record.request.km+" km":"短程")+" · "+record.request.seed);
     $("seek").max=record.frames.length-1;
     const events=$("events");events.replaceChildren();events.scrollTop=0;
@@ -341,7 +396,7 @@
         if(!ok)return feedback(false,"对照行程统计。周车进入车道、自车开始变道，都不能直接算作自车完成变道。");
         if(!note)return feedback(false,"请把你观察到的现象记下来。");
         reportMemo=(user&&extra.length===2?"A · "+reportLine(extra[0])+"\nB · "+reportLine(extra[1])+"\n本次核对 "+"AB"[Number(key.at(-1))]:reportLine(d))+"\n"+note;
-        feedback(true,"次数与任务判定均已核对。文字笔记留给你自行复核。请立即导出学习记录，刷新仅保留通过进度。");
+        feedback(true,"已核对次数与任务判定。请自行复核文字结论，打开「学习记录」可导出本次验收笔记。");
       };
       inspection.append(form);
     }
@@ -352,16 +407,16 @@
   function exercise(i){
     switch(i){
       case 0:
-        prompt("找到主动制动",`<ol><li>点道路下方的播放按钮，观察青绿色自车。也可以直接跳到事件。</li>
-          <li>在“事件回看”中点击 <b>主动制动</b>，看车速和踏板指令有什么变化。</li></ol>
-          <div class="tip">想自己运行？打开 Studio，选择复合交互、短程、P 和种子 2026，点击“开始仿真”。</div>`);
+        prompt("找到主动制动",`<ol><li>点播放，观察青绿色自车。</li>
+          <li>在「事件回看」点 <b>主动制动</b>。对照实际车速、目标速度和制动指令。</li></ol>`);
+        const actions=node("div","","starter");
+        actions.append(button("练习仿真设置",()=>guide(0),"outline"),button("Windows 实跑指南",()=>guide(2),"text"));
+        $("lesson").append(actions);
         onSeek=n=>{
           if(n===98) feedback(true,"定位到第 98 帧，9.8 秒。车速约 30.0 km/h，目标降至 28.1 km/h。制动指令约 0.025，车仍在向前走。");
           else if(marks.has(n))feedback(false,"这是另一条事件。先找“主动制动”，再点它对应的时间。");
         };
-        more("如何打开 Windows 版？",'<p>下载 <a href="'+release+'" target="_blank" rel="noopener">Windows x64 便携包</a>，完整解压。双击 AutoDrive.exe，在浏览器打开的驾驶页找到“仿真设置”。保留终端窗口。顶部“使用指南”列出了运行、导出和退出步骤。</p>');
-        more("找不到事件？","<p>本页的事件区可以滚动。找到 0:09.8，点击即可暂停并定位。绿色曲线表示实测速度，金色虚线表示目标速度。</p>");
-        more("在 Studio 保存第一份记录","<p>仿真结束后，打开“行程统计”查看结果，再点“下载数据”。保存 JSON，留到最后一课。终端窗口需要保持开启。</p>");
+        more("为什么开始制动后车还在走？","<p>踏板指令影响车辆后续运动。点上方「原理推演」，拖动时间滑块，看看半秒后和三秒后车速分别是多少。</p>");
         break;
       case 1:
         prompt("区分三个阶段","<p>在“拥堵启停”中依次点选主动制动、停车等待和恢复起步。对照速度曲线，数一数有几段停车后重新起步的过程。</p>");
@@ -416,7 +471,7 @@
           if(aHits.length)row.append(button("定位 A",()=>goto(aHits[0])));
           if(bHits.length)row.append(button("定位 B",()=>goto(bHits[0])));
           block.append(row);
-          block.append(node("pre","if gap <= 0:\n    return True\nreturn closing > 0 and gap / closing <= "+fmt(b)));
+          block.append(node("p","本页只重算提示时刻，原有的踏板指令和轨迹保持不变。","small"));
           text("shift","B 设为 3.0 秒后，首次提示提前几秒？");
         };
         $("threshold").oninput=recalc;
@@ -425,6 +480,9 @@
         const form=$("lesson").querySelector("form"),grade=form.onsubmit;
         form.onsubmit=e=>{e.preventDefault();if($("threshold").valueAsNumber!==3)return feedback(false,"先把 B 调到 3.0 秒，键盘方向键每次调整 0.1 秒。");grade(e);};
         recalc();
+        const edit=button("动手写代码 →",coding,"outline");
+        edit.id="coding";edit.setAttribute("aria-haspopup","dialog");
+        $("lesson").append(edit);
         more("用 Python 重算","<p>下载实验包并解压，在 01-alert 目录打开 PowerShell。将路径改为含有 AutoDrive.exe 的实际文件夹。把 B 改成 4 秒，检查是否在第 107 帧首次出现提示。</p><pre>&amp; 'D:\\AutoDrive\\runtime\\python.exe' -B .\\closing_lab.py .\\drive.json --b 4</pre><p>打开 closing_lab.py，读 nearest_front 和 closing_time，再运行同目录的 10 个测试。</p>");
         break;
       }
@@ -446,6 +504,62 @@
       case 8:completion();break;
     }
   }
+  function project(){
+    const root=modal("综合练习 · "+groups[Math.floor(chapter/3)]);
+    const event=(d,name)=>d.frames.filter(f=>f.events.includes(name)).map(f=>f.i);
+    const a=data.panic,b=data.contest;
+    const [first,last]=event(a,"主动制动"),stop=event(a,"停车等待")[0],resume=event(a,"恢复起步")[0];
+    const f=b.frames[event(b,"主动制动")[0]], car=nearest(f);
+    let problem;
+    if(chapter===2){
+      problem={
+        title:"两条制动事件算几次跟停？",
+        intro:"换到前车急停样例。先把停车等待与下一次恢复起步配成一组，再往前找离停车最近的主动制动。",
+        rows:[["事件","帧号","时刻"],...[first,last,stop,resume].map(i=>[a.frames[i].events[0],i,time(i)])],
+        tasks:[["有几次完整的跟停与起步？","次",1,"要有停车和恢复起步两个事件，单独一次制动不能算一轮。"],
+          ["最后一次主动制动到停车等待相隔多久？","秒",(stop-last)/10,"用停车等待帧减去离它最近的主动制动帧，再除以 10。"]],
+        why:"两次主动制动对应一组停车与起步。3.9 秒描述的是两个阶段之间的间隔，要确认停稳时刻还须查看实测车速。"
+      };
+    }else if(chapter===5){
+      problem={
+        title:"自车已经制动，为什么简化公式没有提示？",
+        intro:"双侧抢道样例第 "+f.i+" 帧。按本课筛选方法，当前最近前车为周车 #"+car.n+"。请用下表数据复算。",
+        rows:[["第 "+f.i+" 帧","观测值"],["纵向距离",fmt(car.ds,3)+" m"],["自车速度",fmt(f.v,3)+" m/s"],["周车速度",fmt(f.cars[car.n-1][2],3)+" m/s"]],
+        tasks:[["减去 5 米后，估算净空是多少？","米",car.gap,"从纵向距离减去 5 米，不要用整段行程的最小净空。"],
+          ["闭合速度是多少？保留符号。","米/秒",car.closing,"用自车速度减去周车速度。前车更快时应得到负数。"]],
+        why:"净空为正且两车正在远离，按当前速度不会追近。回放在同一帧还记录了周车进入 L2。只看纵向速度差无法解释规划器的全部决策。"
+      };
+    }else{
+      const pairs=Object.entries(names).map(([k,label])=>[label,hits(data[k],2.5).length,hits(data[k],3).length]);
+      problem={
+        title:"调大阈值，哪些场景才出现新提示？",
+        intro:"比较阈值 A 和 B 在六段内置回放上的命中帧数。找出由零变为有提示的场景，再统计新增帧数。",
+        rows:[["场景","A · 2.5 秒","B · 3 秒"],...pairs],
+        tasks:[["原本未触发，改后触发的场景有几个？","个",pairs.filter(([,x,y])=>!x&&y).length,"只数左列为零、右列大于零的行。"],
+          ["六段回放总共多了多少提示帧？","帧",pairs.reduce((sum,[,x,y])=>sum+y-x,0),"逐行计算 B 减 A，再相加。不要只统计新增场景。"]],
+        why:"只有拥堵启停从零变为有提示。多出的帧可能来自同一个事件。要判断新阈值是否减少漏报，还需独立标注和未参与选参的测试场景。"
+      };
+    }
+    root.append(node("h3",problem.title),node("p",problem.intro));
+    table(root,problem.rows);
+    const form=node("form",""),result=node("div","","tip");
+    result.hidden=true;result.setAttribute("role","status");
+    for(const [i,[question,unit]] of problem.tasks.entries()){
+      const label=node("label",question),line=node("div","","row"),input=document.createElement("input");
+      input.required=true;input.type="number";input.step="any";input.id="task-"+i;label.htmlFor=input.id;
+      line.append(input,node("span",unit));form.append(label,line);
+    }
+    form.append(node("button","检查两项结果","solid"),result);
+    form.onsubmit=e=>{
+      e.preventDefault();
+      const i=problem.tasks.findIndex(([,unit,want],j)=>Math.abs(form.elements[j].valueAsNumber-want)>(unit==="个"||unit==="帧"||unit==="次"?0:.005));
+      result.hidden=false;
+      result.className=i<0?"tip":"tip retry";
+      result.textContent=i<0?"两项都对。"+problem.why:"第 "+(i+1)+" 项再想想。"+problem.tasks[i][3];
+    };
+    form.className="project";
+    root.append(form,node("p","本练习使用内置样例，独立于九课进度。","small"));
+  }
   function open(i,focus=true){
     pause();onSeek=null;chapter=i;trace=null;document.body.dataset.lesson=String(i+1);$("response").hidden=true;
     $("notice").hidden=true;
@@ -454,19 +568,70 @@
     $("extras").replaceChildren();block.replaceChildren();block.hidden=true;
     $("trace").hidden=true;$("previous").disabled=i===0;
     if(chapters[i][2])showRecord(data[chapters[i][2]],chapters[i][3]);
-    exercise(i);progress();$("directory").open=!mobile.matches;
+    exercise(i);
+    if(i%3===2){
+      const lab=button("综合练习 · "+groups[Math.floor(i/3)]+" →",project,"text");
+      lab.id="project";lab.setAttribute("aria-haspopup","dialog");$("extras").prepend(lab);
+    }
+    progress();$("directory").open=!mobile.matches;
     if(focus){$("title").focus({preventScroll:true});window.scrollTo(0,0);}
   }
   function exportNotes(){
-    const outline=chapters.map((item,i)=>"- ["+(done.has(i)?"x":" ")+"] "+pad(i+1)+" "+item[0]);
-    download("AutoDrive-study.md",["# AutoDrive 智驾开发课","",...outline,"","## 本次验收笔记","",reportMemo||"尚未填写验收笔记。","","记录仅供仿真教学。"].join("\n"),"text/markdown;charset=utf-8");
+    const outline=chapters.flatMap((item,i)=>{
+      const entry="- ["+(done.has(i)?"x":" ")+"] "+pad(i+1)+" "+item[0];
+      return notes[i]?[entry,"",...notes[i].split("\n").map(line=>"      "+line),""]:[entry];
+    });
+    const report=(reportMemo||"尚未填写验收笔记。").split("\n").map(line=>"    "+line);
+    download("AutoDrive-study.md",["# AutoDrive 智驾开发课","",...outline,"","## 最近一次验收","",...report,"","仅供仿真教学。"].join("\n"),"text/markdown;charset=utf-8");
   }
+  $("records").onclick=()=>{
+    const root=modal("学习记录 · 已通过 "+done.size+" / 9",`
+      <div class="row"><label for="noteLesson">笔记</label><select id="noteLesson"></select></div>
+      <textarea id="journal" maxlength="800" aria-label="课堂笔记" placeholder="我改了什么？哪一帧支持我的判断？"></textarea>
+      <p class="small" id="localTip"></p>
+      <div id="reviewNote" hidden><h3>最近一次验收</h3><p id="memo"></p></div>
+      <div class="row"><button class="solid" id="notes">导出笔记</button><button class="outline" id="backup">备份进度</button><button class="outline" id="restore">导入备份</button></div>
+      <input type="file" id="restoreFile" accept="application/json,.json" hidden>
+      <div id="restoreStatus" role="status"></div>
+      <details><summary>换电脑或换浏览器时怎么做？</summary>
+        <p>换端口、浏览器或文件位置前，先备份为 JSON。导入会合并已通过课次，并补充空白的笔记、草稿和验收记录，保留本机已有内容。回放文件需要另行保存。</p>
+        <button id="reset" class="text">清除本机的通过标记</button>
+      </details>`);
+    const menu=$("noteLesson"),journal=$("journal"),status=$("restoreStatus");
+    chapters.forEach((c,i)=>menu.add(new Option((done.has(i)?"✓ ":"")+pad(i+1)+" "+c[0],String(i))));
+    menu.value=String(chapter);
+    const tip=()=>text("localTip",available?"笔记自动保存。换位置前请备份进度与代码草稿。":"自动保存不可用。关闭页面前请备份进度。");
+    menu.onchange=()=>{journal.value=notes[menu.value];};menu.onchange();tip();
+    journal.oninput=()=>{notes[menu.value]=journal.value;saveProgress();tip();};
+    if(reportMemo){$("reviewNote").hidden=false;text("memo",reportMemo);}
+    $("notes").onclick=exportNotes;
+    $("backup").onclick=()=>download("AutoDrive-progress.json",JSON.stringify(snapshot(),null,2));
+    $("restore").onclick=()=>$("restoreFile").click();
+    $("restoreFile").onchange=async e=>{
+      const file=e.target.files[0];e.target.value="";
+      if(!file)return;
+      try{
+        if(file.size>128*1024)throw Error();
+        const s=JSON.parse(await file.text());
+        if(!validBackup(s))throw Error();
+        if(!status.isConnected)return;
+        merge(s);progress();$("records").click();
+        text("restoreStatus","合并完成。已保留本机已有的笔记、草稿和验收记录。");
+      }catch{status.textContent="请选择「备份进度」导出的 JSON。行程文件请用「导入回放」。";}
+    };
+    $("reset").onclick=e=>{
+      if(!e.target.dataset.confirm){e.target.dataset.confirm="yes";e.target.textContent="再点一次清除勾选，保留笔记和草稿";return;}
+      done.clear();$("dialog").close();open(0);
+    };
+    journal.focus();
+  };
   function validate(d){
     const r=d?.request,m=d?.metrics,fs=d?.frames;
     if(!r||r.seed<1||r.seed>999999||!Object.hasOwn(names,r.scene)||![0,5,7.5,10].includes(r.km)||!Number.isInteger(r.seed)||
         !["R2.3-P","R2.3-Q","R2.3-R"].includes(d.version)||d.version!=="R2.3-"+(r.planner??"P")||
         !Array.isArray(fs)||!fs.length||fs.length>25001||m?.frames!==fs.length||
         typeof m.ok!=="boolean"||!m.checks||typeof m.checks!=="object"||Array.isArray(m.checks)||
+        Object.keys(m.checks).some(k=>!/^[a-z_]{1,40}$/.test(k))||Object.keys(m.checks).length>24||
         !Object.keys(m.checks).length||!Object.values(m.checks).every(v=>typeof v==="boolean")||
         Object.values(m.checks).every(Boolean)!==m.ok||!Number.isInteger(m.changes)||m.changes<0||
         !(num(m.gap_m)||m.gap_m===null)||!num(m.peak_lateral))
@@ -498,7 +663,6 @@
       $("notice").hidden=false;$("notice").scrollIntoView({block:"nearest"});
     }
   };
-  $("notes").onclick=exportNotes;
   $("kit").onclick=()=>download("AutoDrive-Python-Labs.zip",binary(window.courseKit),"application/zip");
   $("previous").onclick=()=>open(Math.max(0,chapter-1));
   $("next").onclick=()=>{
@@ -518,6 +682,19 @@
     for(const key of [...Object.keys(names),"slower"])validate(data[key]);
     $("load").hidden=true;
     document.querySelector("main").hidden=false;
+    const match=integrated && /^#review\/([a-f0-9]{24})$/.exec(location.hash);
+    if(match){
+      try{
+        const response=await fetch("/download/"+match[1]+"/drive.json",{cache:"no-store"});
+        if(!response.ok)throw Error();
+        extra=[validate(await response.json())];filenames=["来自 Studio · "+match[1].slice(-6)];
+        chapter=8;
+      }catch{
+        open(chapter,false);
+        text("notice","未能读取这次行程。请在 Studio 选择已完成的记录，下载数据后再手动导入。");
+        $("notice").hidden=false;return;
+      }
+    }
     open(chapter,false);
   }catch(e){
     text("load","未能打开本地课程。请将 HTML 完整下载后用新版 Edge 或 Chrome 打开。");

@@ -5,7 +5,12 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>智驾开发课 · AutoDrive Studio</title>
   <link rel="stylesheet" href="/learn.css">
+  <link rel="stylesheet" href="/learn-inquiry.css">
+  <link rel="stylesheet" href="/learn-code.css">
   <script defer src="/learn-data.js"></script>
+  <script defer src="/learn-guide.js"></script>
+  <script defer src="/learn-inquiry.js"></script>
+  <script defer src="/learn-code.js"></script>
   <script defer src="/learn.js"></script>
 </head>
 <body>
@@ -21,7 +26,7 @@
     </div>
     <strong class="product">智驾开发课</strong>
     <div class="actions">
-      <button id="startGuide" aria-haspopup="dialog">使用指南</button>
+      <button id="startGuide" aria-haspopup="dialog">快速上手</button>
       <button id="import" class="outline">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M4 14v6h16v-6"/></svg>导入回放
       </button>
@@ -39,15 +44,18 @@
       <nav id="toc" aria-label="课程目录"></nav>
     </details>
     <div class="tools">
-      <button id="kit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>下载 Python 实验包</button>
-      <button id="notes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h10l4 4v14H5zM9 11h6m-6 4h4"/></svg>导出学习记录</button>
+      <button id="kit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>Python 实验包</button>
+      <button id="records" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h10l4 4v14H5zM9 11h6m-6 4h4"/></svg>学习记录</button>
     </div>
   </aside>
   <article>
     <p id="notice" role="alert" hidden></p>
     <div class="intro">
       <div><div class="overline" id="unit"></div><h1 tabindex="-1" id="title"></h1></div>
-      <button id="help" aria-haspopup="dialog">指标词典 <span>?</span></button>
+      <div class="resources">
+        <button id="inquiry" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6m-5 0v6L4 19q-1 2 2 2h12q3 0 2-2L14 9V3M8 13h8"/></svg>原理推演</button>
+        <button id="help" aria-label="指标词典" title="指标词典" aria-haspopup="dialog"><b>指标词典</b><span>?</span></button>
+      </div>
     </div>
     <p id="lead"></p>
     <div class="desk">
@@ -55,7 +63,7 @@
         <div id="trace">
           <div class="bar">
             <strong id="scene"></strong><span id="source"></span>
-            <button id="save" class="text" title="下载这段回放的完整 JSON 文件">下载数据</button>
+            <button id="save" class="text" title="下载这段回放的完整 JSON 文件">下载样例</button>
           </div>
           <div class="stage">
             <canvas id="road" aria-label="实测轨迹俯视图，青绿色为自车，黄色为周车，图中车辆向右行驶"></canvas>
@@ -92,6 +100,11 @@
       <section class="lesson card" aria-label="操作和检查">
         <div id="lesson"></div>
         <div id="response" aria-live="polite" hidden></div>
+        <div class="assists">
+          <button id="hint" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6m-5 3h4M9 15C1 6 10 3 12 3s11 3 3 12"/></svg>提示</button>
+          <button id="solve" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12Q12 -2 22 12Q12 26 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>参考解法</button>
+          <button id="note" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12v8H4V4h8M9 15l1-4 9-9 3 3-9 9z"/></svg>笔记</button>
+        </div>
         <div id="extras"></div>
         <div class="buttons">
           <button id="previous" class="outline">上一课</button>

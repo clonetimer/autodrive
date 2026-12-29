@@ -146,6 +146,11 @@ def serve(app,port,open_browser):
                     "/learn.css": ("learn.css", "text/css"),
                     "/learn.js": ("learn.js", "text/javascript"),
                     "/learn-data.js": ("learn-data.js", "text/javascript"),
+                    "/learn-inquiry.js": ("learn-inquiry.js", "text/javascript"),
+                    "/learn-inquiry.css": ("learn-inquiry.css", "text/css"),
+                    "/learn-code.js": ("learn-code.js", "text/javascript"),
+                    "/learn-code.css": ("learn-code.css", "text/css"),
+                    "/learn-guide.js": ("learn-guide.js", "text/javascript"),
                 })
                 if p in assets:
                     n,t=assets[p];self.send_bytes((ROOT/"web"/n).read_bytes(),t+"; charset=utf-8");return

@@ -286,6 +286,14 @@
         item.textContent = text;
         summary.append(item);
       }
+      if (job.status === "complete") {
+        const review = document.createElement("a");
+        review.href = "/learn#review/" + encodeURIComponent(id);
+        review.target = "_blank";
+        review.rel = "noopener";
+        review.textContent = "在开发课中复盘 ↗";
+        summary.append(review);
+      }
       if (m.traffic) {
         const item = document.createElement("span");
         const {thirds, actors, coverage} = m.traffic;

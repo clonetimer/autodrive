@@ -1,0 +1,25 @@
+.rule-lab{overflow-wrap:anywhere}
+.rule-vars{display:flex;gap:5px 22px;flex-wrap:wrap;font-size:13px;color:var(--sub)}
+.rule-vars code{font-weight:650;margin-right:7px}
+.rule-editor{background:#132d3f;color:#c9f4e8;white-space:pre-wrap;font:14px/1.5 Consolas,monospace;padding:12px 15px;margin:12px 0;border-radius:10px}
+#rule-draft{background:#203f53;color:white;margin:4px 0;border-color:#568194;font:inherit;min-height:58px;padding:7px 11px}
+.rule-lab .row .solid{flex:0 1 auto}
+#rule-hint{margin-left:auto;min-height:36px}
+#rule-result:not(:empty),#rule-hints:not(:empty){padding:10px 13px;border-radius:9px;font-size:13px;margin-block:12px}
+#rule-hints:not(:empty){background:var(--bg)}
+#rule-hints p{margin:0}
+#rule-hints p+p{margin-top:4px}
+#rule-result:not(:empty){background:#fff3df;color:#79420b}
+#rule-result.rule-ok{background:var(--tint);color:#095d50}
+#rule-scores table{margin:10px 0}
+#rule-scores caption{text-align:left;color:var(--sub);margin-bottom:6px}
+#rule-scores :is(td,th){padding:5px 8px}
+.rule-lab details{border-top:1px solid var(--line);padding:8px 0}
+@media(max-width:590px){
+  .rule-vars{display:grid}
+  .rule-editor{padding:10px;font-size:13px}
+  #rule-draft{min-height:82px}
+  .rule-lab .row{gap:5px;font-size:13px}
+  .rule-lab .row button{padding-inline:7px}
+  #rule-scores :is(td,th){padding:5px 3px}
+}

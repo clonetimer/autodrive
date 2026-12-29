@@ -1,6 +1,14 @@
 # AutoDrive 智驾开发课
 
-在本分支运行 Studio 后，从驾驶页顶栏打开“智驾开发课”。课程在新窗口里打开，不影响正在运行的仿真。已发布的 R2.3-R Preview 1 安装包早于课程入口，也可配合单文件版练习。
+如果你手中已有单文件教程，直接用新版 Edge 或 Chrome 打开。九课都能用内置样例学习，无需账号、模型或 Python 环境。若使用本分支的 Studio，从驾驶页顶栏打开「智驾开发课」。课程在新窗口运行，不会启动或停止仿真。
+
+## 第一次上手
+
+1. 点右上角「快速上手」。在练习表里把交通场景改成「复合交互」，保留短程、P 和种子 2026。检查设置，试着判断想看清某一帧应暂停回放还是停止仿真。
+2. 进入第 1 课，在「事件回看」中点「主动制动」。读出实际车速、目标速度和踏板指令。点「原理推演」，预测半秒后车会不会停。固定当前结果为对照，再把滑块移到 3 秒。
+3. 想在自己的电脑上试一次，下载 [Windows x64 便携版](https://github.com/clonetimer/autodrive/releases/tag/studio-r2.3-r-preview.1)。完整解压 ZIP 后双击 AutoDrive 文件夹中的 AutoDrive.exe，保留终端窗口。看到「本地已连接」后按同样的设置「开始仿真」。R 版软件包的默认规划器为 P，导出的数据版本因此是 R2.3-P。
+4. 在「仿真历史」里选本次已完成的行程。打开「行程统计」查看任务判定。即使任务未通过，只要行程计算完整，依然可以下载复盘。请勿用「停止仿真」结束这次练习。
+5. 已发布的 Preview 1 本身没有课程入口。在驾驶页点「下载数据」，回到教程点「导入回放」，选择 drive.json。使用本分支时还可以在行程统计内点「在开发课中复盘」，直接进入第 9 课。该入口只读取本机所选行程。第一课的「下载样例」保存的是内置回放。
 
 ## 学习路径
 
@@ -16,21 +24,35 @@
 | 08 | [改动巡航速度](02-cruise/README.md) | 独立运行两次 MetaDrive，保留通过项和代价 |
 | 09 | 复核自己的运行结果 | 导入一至两份完整 JSON，核对变道次数与任务判定，导出笔记 |
 
-第 1 至 6 课无需配置开发环境。第 7、8 课可在页面体验复算和查看真实对照结果。需要改 Python 时先下载并解压实验包，按对应目录的 README 操作。记录导入在浏览器内处理。页面仅保存课次和通过进度，刷新前请导出笔记。仅供仿真教学。
+## 从观察推到自己的代码
+
+参考 [AgentLab 4.0.4](https://github.com/clonetimer/AgentLab/tree/77c148e9b123face8c0069b74b14c4f0f58c6714) 的教学方式，每课先做主任务，卡住时可看提示和参考解法。「原理推演」让你预测结果、调整一个条件、固定对照并做一道迁移题。这些操作不会代答主任务，也不会改变仿真轨迹或已通过的标记。
+
+| 综合练习 | 需要解释的问题 |
+|---|---|
+| 03 · 前车急停 | 为什么两条制动记录只对应一次完整跟停与起步？ |
+| 06 · 双侧抢道 | 自车正与前车远离，为什么简化的闭合提示无法解释这次制动？ |
+| 09 · 六场景对照 | 阈值改大后，是哪些场景增加了提示？提示帧数能否代表漏报减少？ |
+
+**第 7 课**可在「动手写代码」里直接修改一行判断表达式。先运行初稿，按第一条失败反馈依次检查临界值、同速和净空耗尽的情况。浏览器只解析本课列出的表达式子集，不执行任意 Python。参考写法需通过 7 个边界用例，以及复合交互和拥堵启停两段回放在两个阈值下的 2,732 项逐帧核对。通过后可导出独立的 warn_lab.py，使用 Python 3.11 运行。导出脚本只带两段回放中计算所需的列。
+
+**第 8 课**展示两次实跑的结果。要修改巡航目标并让车辆重新行驶，下载左侧「Python 实验包」，完整解压后按 02-cruise 的 README 操作。它需要 Studio 便携包，输出到新的实验目录。第 7 课的 01-alert 也在这个包内，可用来分析自己的回放。
+
+**学习记录**在当前浏览器保存课次、完成标记、逐课笔记、表达式草稿和最近一次已核对的验收笔记。切换浏览器、文件路径或 Studio 端口前先点「备份进度」。换环境后用「导入备份」合并，已有笔记和草稿优先。Markdown 笔记适合阅读，JSON 备份用于恢复。回放文件需单独保存。仅供仿真教学。
 
 ## 导出与验证
 
 在仓库根目录使用 Python 3.11。导出单文件不需要安装仿真环境。
 
 ```sh
-python tools/studio_course/build.py --html AutoDrive-Driving-Lab.html
+python tools/studio_course/build.py --html AutoDrive-Driving-Lab-R2.html
 python -m unittest discover -s tools/studio_course/01-alert
 python -m pip install playwright
 python -m playwright install chromium
-python tools/studio_course/check.py AutoDrive-Driving-Lab.html
+python tools/studio_course/check.py AutoDrive-Driving-Lab-R2.html
 ```
 
-验证应用内入口时，把检查命令的最后一个参数换成 Studio 打印的本机网址。也可用 `--chromium` 指定浏览器路径。课程的 CSS 和 JS 位于 `studio/web/learn.*`。修改实验脚本或说明后执行 `python tools/studio_course/build.py --refresh-kit`，再导出并重跑检查。
+验证应用内入口时，把检查命令的最后一个参数换成 Studio 打印的本机网址。用 `--chromium` 指定浏览器路径。如需验证从「行程统计」进入第 9 课，请用空白工作目录启动测试版 Studio，在上述检查命令中传入本机网址和 `--run`。它会额外运行一次默认短程仿真并逐项比对两份导出。课程入口为 `studio/web/learn.html`，`learn-guide.js`、`learn-inquiry.js`、`learn-code.js` 分别负责引导、推演和表达式练习。修改实验脚本或说明后执行 `python tools/studio_course/build.py --refresh-kit`，再导出并重跑检查。
 
 ## 数据与复现
 
@@ -38,3 +60,5 @@ python tools/studio_course/check.py AutoDrive-Driving-Lab.html
 - 第 5 课的 windows.json 摘取自 [Windows 发布验收日志](https://github.com/clonetimer/autodrive/actions/runs/52478070542)，均为复合交互、5 公里、种子 2026。
 - 第 8 课的 A 组与复合交互样例逐帧相同。B 组来自独立重跑，期望巡航速度为 9 m/s。固定样例仅供教学复核，不能用于独立盲测。
 - learn-data.js 由 build.py 生成，包含 gzip 压缩的回放及 ZIP 实验包。更换数据时，准备以 mixed、weave、contest、panic、queue、navigate 命名的六个子目录，每个目录下保存对应的 drive.json。运行 02-cruise 实验得到 A 和 B。将 `--records` 指向六个子目录的共同父目录，`--slower` 指向 B 目录。更新后必须重新核对课程时刻和题目数值。不同平台不保证逐帧完全一致。
+
+浏览器测试会比对导出脚本的 SHA-256，只运行已复核内容。更新公式生成器或样例后，请先核查新脚本与边界用例，再更新 check.py 中的预期摘要。

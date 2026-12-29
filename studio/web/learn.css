@@ -236,3 +236,49 @@ body[data-lesson="7"] pre{margin-bottom:0}
   #source{max-width:52%;overflow-wrap:anywhere}
   #lesson select{max-width:100%}
 }
+
+/* Keep the two deeper exercises optional and the teaching surface uncluttered. */
+.resources,.assists,.starter,.guide-steps{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.resources{flex:none;font-size:13px}
+#inquiry,#coding{color:var(--teal);background:var(--tint);border:1px solid #cce7de;padding:6px 11px}
+#coding{width:100%;margin-top:6px}
+#inquiry:hover,#coding:hover{background:#d4eee6;border-color:#8fccc0}
+#help b{font-weight:500}
+.starter{gap:10px;margin-bottom:8px}
+.starter button{font-size:13px}
+.assists{font-size:12px;justify-content:space-between;border-top:1px solid var(--line);margin-top:15px;padding-top:10px;gap:4px;color:#466277}
+.assists button{gap:5px;min-height:27px}
+.assists svg{width:15px;color:var(--teal)}
+#extras{margin-top:10px}
+#dialog.wide{width:min(760px,94vw)}
+#dialog>.bar{z-index:5;flex-wrap:nowrap}
+#close{flex:none}
+#modal-body{overflow-wrap:anywhere}
+#dialog .small,#experiment .small{font-size:13px;color:var(--sub)}
+#memo{font-size:13px;white-space:pre-wrap}
+#noteLesson{max-width:100%;flex:1}
+#journal{min-height:110px}
+#restoreStatus:not(:empty),#meaning:not(:empty){margin:10px 0;color:var(--teal)}
+.guide-steps{display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:3px;background:var(--bg);border-radius:9px;padding:3px;margin-top:7px}
+.guide-steps button{font-size:13px;min-height:36px;color:var(--sub)}
+.guide-steps [aria-current]{color:var(--teal);background:white;box-shadow:0 1px 4px #1b43451c}
+#practice{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px}
+#practice label{font-size:13px;font-weight:600}
+#practice select,#practice input{display:block;margin-top:4px;width:100%;font-weight:400;border:1px solid #bfd1dc;background:white;padding:7px;border-radius:7px;height:38px}
+#practice #adjust,#practice button{grid-column:1/-1}
+#adjust{background:#fff4e0;color:#854811;border-radius:8px;padding:8px 10px}
+.callout{background:#f1f6f8;padding:15px 17px;border-radius:10px;margin-block:16px}
+@media(max-width:640px){
+  #help b,.resources svg{display:none}
+  #help span{width:21px;line-height:19px}
+  #inquiry{padding:4px 7px;font-size:12px}
+  .resources{gap:7px}
+  #practice{grid-template-columns:1fr}
+  .guide-steps button{font-size:12px}
+  .intro{gap:8px}
+  h1{font-size:20px}
+}
+#project{margin:2px 0 12px;text-align:left}
+.project{margin-top:14px}
+.project .row{margin:5px 0 12px}
+.tip.retry{background:#fff3df;color:#854811}

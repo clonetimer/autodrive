@@ -5,8 +5,8 @@ import base64
 import gzip
 import io
 import json
-from pathlib import Path
 import zipfile
+from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 WEB = HERE.parents[1] / "studio/web"
@@ -23,39 +23,48 @@ def assemble(records, slower):
     if sum(len(c["frames"]) for c in cases.values()) != 3322:
         raise ValueError("Check all lesson coordinates before replacing the fixtures")
     for scene, d in cases.items():
-        if d["request"] != dict(scene=scene, km=0, planner="P", seed=2026):
+        if d["request"] != {"scene": scene, "km": 0, "planner": "P", "seed": 2026}:
             raise ValueError(scene)
     baseline = load(slower.parent / "A/drive.json")
     baseline.pop("experiment")
     if baseline != cases["mixed"]:
         raise ValueError("Closed-loop A does not match the reference replay")
     cases["slower"] = load(slower / "drive.json")
-    if cases["slower"]["experiment"] != dict(arm="B", desired_mps=9.0):
+    if cases["slower"]["experiment"] != {"arm": "B", "desired_mps": 9.0}:
         raise ValueError("The second arm must use 9 m/s")
     cases["windows"] = load(HERE / "windows.json")
     return cases
 
 
 def encode(obj):
-    return json.dumps(obj, ensure_ascii=False, separators=(",", ":"), allow_nan=False).encode()
+    return json.dumps(
+        obj, ensure_ascii=False, separators=(",", ":"), allow_nan=False
+    ).encode()
 
 
 def kit(cases):
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w") as archive:
+
         def add(name, content):
             entry = zipfile.ZipInfo(name)
             entry.compress_type = zipfile.ZIP_DEFLATED
             archive.writestr(entry, content)
+
         for folder in ("01-alert", "02-cruise"):
             for path in sorted((HERE / folder).iterdir()):
                 if path.suffix in (".md", ".py"):
                     add(f"{folder}/{path.name}", path.read_bytes())
         add("01-alert/drive.json", encode(cases["mixed"]))
-        add("开始实验.txt", "先解压。第 7 课打开 01-alert，第 8 课打开 02-cruise。\n"
+        add(
+            "开始实验.txt",
+            "先解压。第 7 课打开 01-alert，第 8 课打开 02-cruise。\n"
             "用记事本打开各自的 README.md，按步骤执行。请在独立目录中练习。\n"
             "01-alert 已附带复合交互样例。02-cruise 还需要解压完整的 Studio 便携包。\n"
-            "下载地址 https://github.com/clonetimer/autodrive/releases/tag/studio-r2.3-r-preview.1\n".encode("utf-8-sig"))
+            "下载地址 https://github.com/clonetimer/autodrive/releases/tag/studio-r2.3-r-preview.1\n".encode(
+                "utf-8-sig"
+            ),
+        )
     return buf.getvalue()
 
 
@@ -76,14 +85,25 @@ def cached():
 
 def export(out):
     html = (WEB / "learn.html").read_text(encoding="utf-8")
-    css = (WEB / "learn.css").read_text(encoding="utf-8")
-    html = html.replace('<link rel="stylesheet" href="/learn.css">', "<style>" + css + "</style>")
-    for file in ("learn-data.js", "learn.js"):
+    for file in ("learn.css", "learn-inquiry.css", "learn-code.css"):
+        css = (WEB / file).read_text(encoding="utf-8")
+        html = html.replace(
+            f'<link rel="stylesheet" href="/{file}">', "<style>" + css + "</style>"
+        )
+    for file in (
+        "learn-data.js",
+        "learn-guide.js",
+        "learn-inquiry.js",
+        "learn-code.js",
+        "learn.js",
+    ):
         html = html.replace(f'<script defer src="/{file}"></script>', "")
         js = (WEB / file).read_text(encoding="utf-8")
         if "</script" in js.lower():
             raise ValueError("Unexpected closing script tag")
         html = html.replace("</body>", "<script>" + js + "</script>\n</body>")
+    if "<script defer src=" in html or '<link rel="stylesheet"' in html:
+        raise ValueError("Unbundled course resource")
     out.write_text(html, encoding="utf-8")
 
 
