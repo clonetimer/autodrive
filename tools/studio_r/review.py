@@ -217,7 +217,7 @@ def stress_window(stress, ramp):
     )
 
 
-def transition_windows(rl, stress, transition):
+def transition_windows(rl, stress, transition, hold=False):
     report = read(transition / "summary.json")
     for k, folder in [
         ("118005-stop", stress / "reference"),
@@ -233,19 +233,23 @@ def transition_windows(rl, stress, transition):
         yield window(
             traces,
             k,
-            "从收油到制动",
+            "接近停稳时的制动" if hold else "从收油到制动",
             note,
-            "左侧为原始失败，右侧为披露后的回归试验。观察踏板从正变负时的斜率、车速和周车位置。此项改动未进入 Studio。",
-            "连续制动试验",
+            "左侧为原始失败。右侧为复查后追加的低速制动试验，未进入 Studio，也不计入原盲测成绩。观察第 70 至 87 帧的踏板和车距。"
+            if hold
+            else "左侧为原始失败，右侧为披露后的回归试验。观察踏板从正变负时的斜率、车速和周车位置。此项改动未进入 Studio。",
+            "低速制动试验" if hold else "连续制动试验",
             1,
-            item["first"] or 60,
+            75 if hold else item["first"] or 60,
             30,
             125,
-            [52, 55, 58, 60, 62, 65, 76, 80, 101],
+            [58, 60, 70, 73, 76, 80, 85, 87, 101]
+            if hold
+            else [52, 55, 58, 60, 62, 65, 76, 80, 101],
         )
 
 
-def build(q, r, rl, stop, stress, ramp, transition):
+def build(q, r, rl, stop, stress, ramp, transition, standstill):
     reg = read(r / "regression.json")["results"]
     pairs = read(r / "paired.json")["R"]
     summary = [
@@ -267,6 +271,7 @@ def build(q, r, rl, stop, stress, ramp, transition):
             )
         )
     data = [
+        *transition_windows(rl, stress, standstill, True),
         *transition_windows(rl, stress, transition),
         stop_window(rl, stop),
         stress_window(stress, ramp),
@@ -298,9 +303,17 @@ if __name__ == "__main__":
     ap.add_argument("--stress", type=Path, default=Path("stop_stress"))
     ap.add_argument("--ramp", type=Path, default=Path("stop_ramp"))
     ap.add_argument("--transition", type=Path, default=Path("stop_transition"))
+    ap.add_argument("--standstill", type=Path, default=Path("stop_standstill"))
     args = ap.parse_args()
     html = build(
-        args.q, args.r, args.rl, args.stop, args.stress, args.ramp, args.transition
+        args.q,
+        args.r,
+        args.rl,
+        args.stop,
+        args.stress,
+        args.ramp,
+        args.transition,
+        args.standstill,
     )
     with args.output.open("x", encoding="utf8") as f:
         f.write(html)

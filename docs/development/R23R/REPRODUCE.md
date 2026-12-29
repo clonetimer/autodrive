@@ -105,3 +105,24 @@ python tools/studio_r/ramp.py rl_r stop_stress stop_ramp verify --workers 6
 ~~~bash
 python tools/studio_r/transition.py rl_r stop_stress stop_ramp stop_transition verify --workers 6
 ~~~
+
+## 低速制动附加验证
+
+将低速制动归档的 stop_standstill 与上述目录并列放置。生成逐帧回放需要全套对照轨迹，目录名可用 --standstill 覆盖。运行以下命令核对最后一个候选。
+
+~~~bash
+python tools/studio_r/standstill.py rl_r stop_stress stop_transition stop_standstill verify --workers 6
+~~~
+
+## 归档清单
+
+[完整文件校验值](SHA256SUMS.txt) 可用来核对离线交付物。归档保持原始目录，解压到同一目录。浏览器回放已在 1280 和 360 像素宽度下逐一检查 23 个窗口、关键帧定位、前后帧、首尾和曲线点击。无需启动服务器。
+
+| 文件 | 内容 |
+|---|---|
+| AutoDrive-R23R.html | 可直接打开的离线对照回放 |
+| R23R-Studies.zip | 14 份车流、弱信号和导航组件对照轨迹 |
+| R23R-Fixed-A.zip 与 R23R-Fixed-B.zip | 共 204 条固定轨迹及输入、评分和前车覆盖 |
+| R23R-Learning.zip | 2,176 份物理轨迹及两轮学习、验证和独立测试记录 |
+| R23R-Blind.zip | 72 条独立工程轨迹，收油、压力和制动衔接试验及复核日志 |
+| R23R-Standstill.zip | 低速制动候选的 184 条轨迹、汇总及最终检查日志 |

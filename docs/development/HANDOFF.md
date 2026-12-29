@@ -1,5 +1,15 @@
 # AutoDrive — Next-Conversation Handoff
 
+## R2.3-R · Sustained traffic, local brake-release learning and stop quality · 2026-12-29
+
+[Results](R23R/README.md) · [Learning](R23R/LEARNING.md) · [Stop follow-up](R23R/STOP.md) · [Reproduction](R23R/REPRODUCE.md). P remains the default. R is selectable on the development branch and uses new traffic and navigation on long drives, Q for short ones. The two restricted offline Q-learning trials were explicitly requested and completed. Neither learner nor the additional braking experiments are loaded by Studio. No general-purpose driving training, Windows build, merge or release in this round.
+
+R passed 204/204 known inputs and 36/36 new ones. Q also passed all 36 new inputs. For 105008, nearby traffic in the final third rose from 2.83 to 10.14, yet there were still no front entries. The two aborts in 103011 disappeared. Across 74 fixed roads aborts rose from 18 to 20. Investigate 103008 and 90001 with traffic and planning varied separately. Blind time savings came from 113009. The blind braking integral per kilometre rose slightly.
+
+Keep A at 127/128 per arm, including 112029-stop under 2 m. Keep B at 96/96 per arm. The supplemental learner changed speed on only 3/24 B roads and 117022 accounts for 88% of the gain. Nonzero backup changed values but no greedy action versus the matching single-step ablation. The extra stress batch was 23/24 per arm, retaining 118005-stop. The final standstill candidate passed 184/184 post-disclosure replays across 80 distinct physical inputs. Its additional low-speed change affected just 118005. Collect fresh delayed near-stop cases before promotion. Recheck early cut-in pedal steps, 117021 gap loss, and unobserved combinations of brake gain and latency.
+
+Preserve all earlier exclusions. Exclude the full inputs, families, arcs and traffic of 109000–109005, 110000–110039, 111000–111009, 112000–112031, 113000–113011, 114000–114015, 115000–115007, 116000–116063, 117000–117023, 118000–118023. Include every continuation. The disclosed replays are regression evidence only. The original Q and P sections below are historical.
+
 ## R2.3-Q · Intent cues and predictive comfort · 2026-12-29
 
 [Results](R23Q/README.md) and [reproduction](R23Q/REPRODUCE.md). Keep RL paused. P is the default and the unchanged Windows preview. Development Studio offers Q explicitly on short and long drives, and preserves the choice in histories and exports. No promotion. Local tests passed 516/516 plus HTTP, browser and offline replay checks.
