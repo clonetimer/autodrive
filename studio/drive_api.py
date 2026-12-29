@@ -7,7 +7,8 @@ SCENES = ("mixed", "weave", "contest", "panic", "queue", "navigate")
 
 def validate(req):
     require(
-        isinstance(req, dict) and set(req) == {"scene", "km", "seed"},
+        isinstance(req, dict)
+        and set(req) in ({"scene", "km", "seed"}, {"scene", "km", "seed", "planner"}),
         "请提供场景、距离和种子。",
     )
     require(req["scene"] in SCENES, "未知场景。")
@@ -19,13 +20,15 @@ def validate(req):
         type(req["seed"]) is int and 1 <= req["seed"] <= 999999,
         "种子应为 1 至 999999 的整数。",
     )
+    require(req.get("planner", "P") in ("P", "Q"), "未知规划版本。")
     return req
 
 
 def finish(folder, req):
     marker = read(folder / "finished.json")
     require(
-        marker["request"] == req and marker["version"] == "R2.3-P",
+        marker["request"] == req
+        and marker["version"] == "R2.3-" + req.get("planner", "P"),
         "本次驾驶记录不匹配。",
     )
     m = marker["metrics"]
@@ -48,6 +51,7 @@ def snapshot(folder, after):
     r = read(folder / "receipt.json")
     require(r["kind"] == "drive", "请选择自主驾驶记录。")
     data = dict(
+        version=r.get("lineage"),
         request=read(folder / "request.json"),
         status=r["status"],
         error=r.get("error"),

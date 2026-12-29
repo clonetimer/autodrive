@@ -71,6 +71,10 @@ class Cruise(Rolling):
             value.append(best[-1][0] + 0.85 * project(v, cars[l], self.desired))
         return best, value, scores, rear, block, enter
 
+    def enough_runout(self, s, v, destination, cars):
+        # Per-candidate policy runs only on the discretionary vote.
+        return True
+
     def voluntary_room(self, s, v):
         # Historical policies have no common end-of-route constraint.
         return True
@@ -126,6 +130,7 @@ class Cruise(Rolling):
                 and v > 0.7
                 and a not in enter
                 and best[b][2] > 1
+                and self.enough_runout(x, v, b, cars)
             ):
                 choices.append((gain, b))
         if not choices:

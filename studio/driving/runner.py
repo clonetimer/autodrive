@@ -105,7 +105,8 @@ def run(folder):
     req = json.loads((folder / "request.json").read_text(encoding="utf-8"))
     params = settings(req)
     sink = Recorder(folder)
-    d = drive(req["seed"], params, sink)
+    planner = req.get("planner", "P")
+    d = drive(req["seed"], params, sink, planner=planner)
     sink.flush()
     if req["km"]:
         inter = summarize(d)
@@ -114,11 +115,11 @@ def run(folder):
             actors=inter["late_actors"],
             coverage=coverage(inter),
         )
-    result = dict(version="R2.3-P", request=req, metrics=d["metrics"], **sink.meta)
+    result = dict(version="R2.3-" + planner, request=req, metrics=d["metrics"], **sink.meta)
     publish(folder / "drive.json", dict(**result, frames=sink.frames))
     publish(
         folder / "finished.json",
-        dict(version="R2.3-P", request=req, metrics=d["metrics"], chunks=sink.chunk),
+        dict(version="R2.3-" + planner, request=req, metrics=d["metrics"], chunks=sink.chunk),
     )
 
 

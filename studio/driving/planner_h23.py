@@ -15,13 +15,15 @@ class InteractionPlanner(IntentPlanner):
         self.persistence = [0] * self.n
         self.rest_until = -1
 
+    def enough_runout(self, s, v, destination, cars):
+        return self.road.route.get("finish", float("inf")) - s >= runout(v)
+
     def decide(self, i, s, d, yaw, v, cars, best, value, rear, block, enter):
         lane = self.lane
         # Never hold back a route-required move or interfere with an abort.
         if self.target == lane and not self.recover and self.road and not self.zones:
             # Require time for the full transition and recovery before the
             # end of the drivable corridor. Route guidance is independent.
-            left = self.road.route.get("finish", float("inf")) - s
             g, u = front(0, cars[lane])
             for b in (lane - 1, lane + 1):
                 if not 0 <= b < self.n:
@@ -34,7 +36,7 @@ class InteractionPlanner(IntentPlanner):
                     b not in rear | enter | block
                     and lane not in enter
                     and value[b] > value[lane] + 4
-                    and left >= runout(v)
+                    and self.enough_runout(s, v, b, cars)
                     and room
                     and best[b][2] > 1.5
                 )

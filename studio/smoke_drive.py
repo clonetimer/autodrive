@@ -11,7 +11,7 @@ import urllib.request
 from pathlib import Path
 
 
-def main(long=False):
+def main(long=False, planner="P"):
     root = Path(__file__).resolve().parent
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
     with tempfile.TemporaryDirectory() as tmp:
@@ -55,6 +55,8 @@ def main(long=False):
             assert get("/drive.js") and get("/drive.css")
             token = json.loads(get("/api/state"))["token"]
             req = {"scene": "mixed", "km": 5 if long else 0, "seed": 2026}
+            if planner != "P":
+                req["planner"] = planner
             job = post("/api/drive", req)["id"]
             try:
                 post("/api/drive", req)
@@ -78,7 +80,7 @@ def main(long=False):
             m = r["metrics"]
             assert result["frames"] == samples and result["request"] == req
             assert [s["i"] for s in samples] == list(range(m["frames"]))
-            assert result["version"] == "R2.3-P"
+            assert result["version"] == r["version"] == "R2.3-" + planner
             assert result["metrics"] == m and m["ok"], m
             assert not m["bad"] and not m["npc"]
             if long:
@@ -91,7 +93,7 @@ def main(long=False):
                 assert len(m["retention"]) == 1 and m["changes"] >= 1
                 assert m["margin_m"] >= 0
             assert any(t["intent"] != "未见明显横移" for t in samples)
-            print("Studio R2.3-P default drive passed", m, flush=True)
+            print(f"Studio R2.3-{planner} drive passed", m, flush=True)
         finally:
             proc.terminate()
             proc.wait(timeout=15)
@@ -104,4 +106,6 @@ if __name__ == "__main__":
         action="store_true",
         help="Exercise long-road planning via a 5 km request",
     )
-    main(parser.parse_args().long)
+    parser.add_argument("--planner", choices=("P", "Q"), default="P")
+    args = parser.parse_args()
+    main(args.long, args.planner)

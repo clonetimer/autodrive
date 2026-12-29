@@ -40,3 +40,31 @@ class DriveContract(unittest.TestCase):
             write(folder / "receipt.json", dict(kind="compare", status="running"))
             with self.assertRaises(Blocked):
                 drive_api.snapshot(folder, -1)
+
+
+class PlannerVersion(unittest.TestCase):
+    def test_optional_planner_only(self):
+        request = dict(scene="panic", km=0, seed=123)
+        for planner in ("P", "Q"):
+            qualified = dict(request, planner=planner)
+            self.assertEqual(drive_api.validate(qualified), qualified)
+        for value in (None, "R2.3-Q", "QQ", "q", True, {}, ["P"]):
+            with self.assertRaises(Blocked):
+                drive_api.validate(dict(request, planner=value))
+
+    def test_prevent_cross_version_success(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            request = dict(scene="mixed", km=0, seed=123, planner="Q")
+            marker = dict(
+                request=request,
+                version="R2.3-P",
+                metrics=dict(ok=True, frames=5, checks={"test": True}),
+                chunks=1,
+            )
+            write(folder / "finished.json", marker)
+            write(folder / "drive.json", {})
+            with self.assertRaises(Blocked):
+                drive_api.finish(folder, request)
+            write(folder / "finished.json", dict(marker, version="R2.3-Q"))
+            self.assertTrue(drive_api.finish(folder, request)["ok"])

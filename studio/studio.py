@@ -44,7 +44,7 @@ class Studio:
             req=None
             if kind=="drive":
                 req=drive_api.validate(custom_parameters)
-                lineage,scene="R2.3-P",req["scene"]
+                lineage,scene="R2.3-"+req.get("planner","P"),req["scene"]
             else:self.precheck()
             if kind in ("run","compare","custom-run"):
                 require(self.doctor is not None,"请先完成本次环境自检。")
@@ -210,7 +210,7 @@ def serve(app,port,open_browser):
         if app.active is not None:app.stop()
         httpd.server_close()
 def main():
-    p=argparse.ArgumentParser(description="AutoDrive Studio R2.3-P 仿真工作台")
+    p=argparse.ArgumentParser(description="AutoDrive Studio R2.3-P / Q 仿真工作台")
     p.add_argument("--engine",type=Path,default=ROOT.parent/"r1_engine");p.add_argument("--models",type=Path,default=ROOT/"models")
     p.add_argument("--workspace",type=Path,default=ROOT.parent/"studio_runs")
     p.add_argument("--port",type=int,default=8765);p.add_argument("--no-browser",action="store_true")

@@ -25,8 +25,19 @@ def settings(request):
     return cases_f23.sample(random.Random(seed), index, False)
 
 
-def drive(seed, p, consumer=None):
+def planner_class(long, planner="P"):
+    if planner == "P":
+        return CooperativePlanner if long else ShortPlanner
+    if planner == "Q":
+        from planner_q23 import CorridorPlanner, ShortPlanner as ShortQ
+
+        return CorridorPlanner if long else ShortQ
+    raise ValueError("Unknown planner")
+
+
+def drive(seed, p, consumer=None, *, planner="P"):
     long = "start_position" in p
+    controller = planner_class(long, planner)
     env, road = route_g23.world(seed, p, flow_k23) if long else route_f23.world(seed, p)
     try:
         road["goal_lane"] = p["goal_lane"]
@@ -35,7 +46,7 @@ def drive(seed, p, consumer=None):
         )
         if abs(road["finish"] - p["expected_m"]) > 0.02:
             raise ValueError("Route length mismatch")
-        plan = (CooperativePlanner if long else ShortPlanner).from_map(road)
+        plan = controller.from_map(road)
         if long:
             plan.road = route_g23.CorridorRoad(road)
         observer = Sensing(seed, p["lagged"])

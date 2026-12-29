@@ -92,7 +92,7 @@
       const desc = document.createElement("span");
       const time = document.createElement("small");
       const status = document.createElement("em");
-      desc.textContent = names[item.scene] || "自主驾驶";
+      desc.textContent = (names[item.scene] || "自主驾驶") + (item.lineage ? " · " + item.lineage : "");
       time.textContent = formatDate(item.started);
       desc.append(time);
       status.textContent = states[item.status] || "等待中";
@@ -229,7 +229,7 @@
     const req = job.request, m = job.metrics;
     const scene = req?.scene || history.find(item => item.id === id)?.scene || $("scene").value;
     $("heading").textContent = names[scene] || "自主驾驶";
-    $("context").textContent = req ? (req.km ? req.km+" km" : "短程") + " · 种子 " + req.seed : "";
+    $("context").textContent = req ? (req.km ? req.km+" km" : "短程") + " · 种子 " + req.seed + " · " + (job.version || ("R2.3-" + (req.planner || "P"))) : "";
     if (id) {
       $("status").textContent = m ? (m.ok ? "任务通过" : "未通过") : states[job.status] || "读取中";
       $("status").dataset.state = m ? (m.ok ? "ok" : "warn") : job.status === "failed" ? "warn" : job.status;
@@ -467,7 +467,7 @@
   $("config").onsubmit = e => {
     e.preventDefault();
     if (active || pending || !connected) return;
-    submit("drive", {scene:$("scene").value,km:Number(e.target.elements.km.value),seed:Number($("seed").value)});
+    submit("drive", {planner:$("planner").value,scene:$("scene").value,km:Number(e.target.elements.km.value),seed:Number($("seed").value)});
   };
   $("stop").onclick = () => submit("stop",{});
   $("refresh").onclick = () => refresh(true);
