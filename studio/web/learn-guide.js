@@ -16,12 +16,12 @@
       </form>
       <p class="small">本教程可离线练习。Windows 实操见「实跑与复盘」。</p>`,
       `<h3>车开始制动时，还在向前开吗？</h3>
-      <p>打开第 1 课后，找到道路下方的「事件回看」，点「主动制动」。对照左上角的实际车速和道路下方的目标速度、制动指令。</p>
+      <p>在第 1 课的「事件回看」中点「主动制动」。对照实际车速、目标速度和制动指令。</p>
       <div class="callout"><b>两个容易混淆的按钮</b><p>你想看清这一帧，同时让 Studio 继续计算后面的行程。应该点哪个？</p>
       <div class="row"><button id="holdPlayback" class="outline">暂停回放</button><button id="stopRun" class="outline">停止仿真</button></div>
       <div id="meaning" role="status"></div></div>
       <div class="row"><button class="solid" data-jump="0">去第 1 课找事件 →</button></div>
-      <p class="small">还想看原理？在每课标题旁点「原理推演」。先预测，再把一次结果固定为对照，最后换个条件自测。</p>`,
+      <p class="small">还想看原理？点标题右侧的烧瓶图标。先预测，再把一次结果固定为对照，最后换个条件自测。</p>`,
       `<h3>用 Windows 版跑自己的第一段行程</h3>
       <ol>
         <li>${integrated ? '回到 <a href="/" target="_blank" rel="noopener">Studio 驾驶页 ↗</a>，确认顶栏显示「本地已连接」。' :
@@ -29,7 +29,7 @@
         <li>在「仿真设置」保留 <b>复合交互 / 短程 / P / 2026</b>，点「开始仿真」。R 是软件包版本，默认规划器是 P，所以回放显示 R2.3-P。</li>
         <li>准备道路时耐心等待。暂停只影响播放，点「跟随最新」回到实时画面。「停止仿真」会终止任务。</li>
         <li>在「仿真历史」点本次<b>已完成</b>的记录，查看「行程统计」。已完成表示计算结束，即使判定未通过也能复盘。${integrated ? '点击「在开发课中复盘」，可直接带入第 9 课。也可点「下载数据」手动保存。' : 'Preview 1 没有内置课程入口。请在驾驶页点「下载数据」，保留这个教程窗口。'}</li>
-        <li>手动带回时，在教程顶部点「导入回放」，选择下载的 <code>drive.json</code>。第 9 课出现「导入 A · 复合交互」后，按自己的统计作答。不要把「下载样例」当作实跑结果。</li>
+        <li>手动带回时，在教程顶部点「导入回放」，选择下载的 <code>drive.json</code>。第 9 课出现「导入 A · 复合交互」后，按自己的统计作答。回放区的下载图标只保存当前显示的数据。</li>
       </ol>
       <details><summary>没打开浏览器，或找不到上次记录？</summary><p>在原终端复制本次的 127.0.0.1 地址，端口可能改变。请使用默认驾驶页。已停止的任务需重跑，历史文件位于 <code>%LOCALAPPDATA%\\AutoDrive\\Studio-R\\runs</code>。退出前先结束任务，再在终端按 Ctrl+C。</p></details>
       <div class="row"><button id="bring" class="solid">选择自己的回放</button><button data-jump="8" class="outline">先用样例复盘</button></div>`

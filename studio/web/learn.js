@@ -37,7 +37,8 @@
       try{localStorage.setItem(storeKey,JSON.stringify(snapshot()));}
       catch{available=false;}
     }
-    text("storage",available ? "进度和笔记保存在当前浏览器" : "自动保存已暂停，请在学习记录里备份");
+    $("storage").hidden=available;
+    if(!available)text("storage","自动保存已暂停，请在学习记录里备份。");
   }
   function validBackup(s){
     const short=(v,n)=>typeof v==="string"&&v.length<=n;
@@ -117,13 +118,24 @@
     box.replaceChildren(node("strong",ok?"本课练习通过":"再试一次"),document.createTextNode(msg));
     if(ok){done.add(chapter);progress();}
   }
+  // Keep the detailed walkthrough out of the task area, including on small screens.
+  const guideBody=document.createElement("div");
   function prompt(title,html){
-    $("lesson").innerHTML="<h2>"+title+"</h2>"+html;
+    guideBody.innerHTML="<h3>"+title+"</h3>"+html;
   }
   function more(title,html){
     const d=document.createElement("details");d.innerHTML="<summary>"+title+"</summary>"+html;
-    $("extras").append(d);
+    guideBody.append(d);
   }
+  $("taskHelp").onclick=()=>{
+    const root=modal("本课说明 · "+chapters[chapter][0]);
+    root.append(node("p",chapters[chapter][1]),...guideBody.cloneNode(true).childNodes);
+    if(chapter===0){
+      const row=node("div","","row");
+      row.append(button("练习仿真设置",()=>guide(0),"solid"),button("Windows 实跑指南",()=>guide(2)));
+      root.append(row);
+    }
+  };
   function choice(question,options,correct,explanation){
     const sets=node("div","","choices");
     options.forEach(([label,why],i)=>{
@@ -149,13 +161,47 @@
     $("lesson").append(node("h3",question),form);
   }
   function modal(title,body="",wide=false){
-    pause();text("modal-title",title);$("modal-body").innerHTML=body;
+    hideTip();pause();text("modal-title",title);$("modal-body").innerHTML=body;
     $("dialog").classList.toggle("wide",wide);
     if(!$("dialog").open)$("dialog").showModal();
     $("dialog").scrollTop=0;
     return $("modal-body");
   }
   $("close").onclick=()=>$("dialog").close();
+  $("dialog").onclick=e=>{
+    if(e.target!==$("dialog"))return;
+    const box=e.target.getBoundingClientRect();
+    if(e.clientX<box.left||e.clientX>box.right||e.clientY<box.top||e.clientY>box.bottom)e.target.close();
+  };
+  // Explain compact controls on focus as well as pointer hover. Taps open the action directly.
+  const tip=$("tooltip");
+  let tipTarget=null;
+  function hideTip(){
+    tip.hidden=true;
+    if(tipTarget)tipTarget.title=tipTarget.getAttribute("aria-label");
+    tipTarget=null;
+  }
+  function showTip(b){
+    if($("dialog").open)return;
+    hideTip();
+    if(b.querySelector("span")?.offsetWidth)return;
+    tipTarget=b;
+    b.removeAttribute("title");
+    const r=b.getBoundingClientRect();
+    tip.textContent=b.getAttribute("aria-label");tip.hidden=false;
+    tip.style.left=Math.max(6,Math.min(innerWidth-tip.offsetWidth-6,r.x+(r.width-tip.offsetWidth)/2))+"px";
+    tip.style.top=(r.bottom+tip.offsetHeight+7<innerHeight?r.bottom+6:r.top-tip.offsetHeight-6)+"px";
+  }
+  for(const b of document.querySelectorAll("main .icon-btn,header [aria-label],#inquiry")){
+    if(b.tagName!=="BUTTON")continue;
+    b.addEventListener("pointerenter",e=>{if(e.pointerType==="mouse")showTip(b);});
+    b.addEventListener("focus",()=>{if(b.matches(":focus-visible"))showTip(b);});
+    for(const name of ["pointerleave","blur","click"])b.addEventListener(name,hideTip);
+  }
+  addEventListener("scroll",hideTip,true);
+  addEventListener("resize",hideTip);
+  addEventListener("keydown",e=>{if(e.key==="Escape")hideTip();});
+
   $("dialog").addEventListener("close",()=>{if(!$("dialog").open)$("modal-body").replaceChildren();});
   function guide(page){
     const root=modal("快速上手");
@@ -213,43 +259,90 @@
   function paintRoad(f){
     const {ctx:c,w,h}=canvas("road");
     if(!w||!h)return;
-    const unit=Math.min(w/76,(h-77)/11.8),x0=w*.34,y0=h*.51;
-    const y=d=>y0-(d+3.5)*unit;
-    c.strokeStyle="#86bbd313";c.lineWidth=1;c.beginPath();
-    for(let x=0;x<w;x+=30){c.moveTo(x,0);c.lineTo(x,h);}
-    for(let t=0;t<h;t+=30){c.moveTo(0,t);c.lineTo(w,t);}
-    c.stroke();
-    c.fillStyle="#425562";c.fillRect(0,y(2.13),w,11.26*unit);
-    c.fillStyle="#293e50";c.fillRect(0,y(1.75),w,10.5*unit);
-    c.fillStyle="#08c79939";c.fillRect(0,y(1.75-f.target*3.5),w,3.5*unit);
-    for (let i=0;i<=3;i++){
-      c.setLineDash(i===0||i===3?[]:[unit*3,unit*3]);c.lineDashOffset=f.s*unit;
-      c.strokeStyle="#adbfca";c.lineWidth=1.1;
-      c.beginPath();c.moveTo(0,y(1.75-i*3.5));c.lineTo(w,y(1.75-i*3.5));c.stroke();
+    const gutter=w<480?26:33, span=w<480?64:70;
+    const unit=Math.min((w-gutter)/span,(h-76)/11.7);
+    if(unit<=0)return;
+    const x0=gutter+(w-gutter)*(span===64 ? .34 : .37);
+    const y=d=>h*.51-(d+3.5)*unit;
+    const top=y(1.75),bottom=y(-8.75);
+    const fill=(x,y,width,height,color)=>{c.fillStyle=color;c.fillRect(x,y,width,height);};
+    function rect(x,y,width,height,radius,color){
+      c.beginPath();c.roundRect(x,y,width,height,radius);c.fillStyle=color;c.fill();
+    }
+    // All coordinates use the same metre scale. The left margin is reserved for lane IDs.
+    c.save();
+    const bg=c.createLinearGradient(0,0,0,h);
+    bg.addColorStop(0,"#10263b");bg.addColorStop(.5,"#183a50");bg.addColorStop(1,"#10283b");
+    fill(0,0,w,h,bg);
+    for(let i=16;i<w;i+=32)fill(i,0,1,h,"#accde20c");
+    for(let i=h/2;i>0;i-=32)for(const p of [i,h-i])fill(0,p,w,1,"#accde20c");
+    fill(0,top-unit*.43,w,11.36*unit,"#516478");
+    fill(0,top,w,bottom-top,"#2a4054");
+    fill(0,y(1.75-f.target*3.5),w,3.5*unit,"#1a5c62");
+    for(let i=0;i<=3;i++){
+      const edge=i===0||i===3,py=y(1.75-i*3.5);
+      c.strokeStyle=edge?"#bad0dc":"#d2e1eda8";c.lineWidth=edge?1.15:1.35;
+      c.setLineDash(edge?[]:[unit*2.6,unit*2.4]);c.lineDashOffset=f.s*unit;
+      c.beginPath();c.moveTo(0,py);c.lineTo(w,py);c.stroke();
     }
     c.setLineDash([]);
-    function car(x,off,ego,num){
-      if(x<-3*unit||x>w+3*unit)return;
-      const paint=ego?"#54f3c0":"#ffbd69";
-      c.save();c.translate(x,y(off));c.scale(unit,unit);
-      const rect=(x,y,w,h,r,col)=>{c.beginPath();c.roundRect(x,y,w,h,r);c.fillStyle=col;c.fill();};
-      c.shadowColor=ego?"#39f6c08f":"#0006";c.shadowBlur=ego?12:4;
-      rect(-2.31,-.94,4.62,1.88,.46,paint);c.shadowBlur=0;
-      rect(-1.65,-.8,3.1,1.6,.38,"#132c3b");rect(-1.03,-.65,1.63,1.30,.21,paint);
-      for(const t of [-.68,.38]){
-        rect(2.01,t,.16,.3,.05,"#fff");rect(-2.25,t,.22,.3,.04,ego&&f.pedal<-.02?"#ff3724":"#d96641");
+    const cars=[];
+    f.cars.forEach(([ds,d],k)=>{
+      const x=x0+ds*unit;
+      if(x>=gutter-2.4*unit&&x<=w+2.4*unit)cars.push([x,y(d),k+1]);
+    });
+    cars.push([x0,y(f.d),0]);
+    c.save();c.beginPath();c.rect(gutter,0,w-gutter,h);c.clip();
+    for(const [x,py,id] of cars){
+      const tint=id?"#ffb555":"#47edbd", shine=id?"#ffda92":"#a3ffe5";
+      c.save();c.translate(x,py);c.scale(unit,unit);
+      c.shadowColor=id?"#0415279c":"#43ffcc9c";c.shadowBlur=id?4:12;c.shadowOffsetY=id?2:0;
+      rect(-2.31,-.94,4.62,1.88,.44,tint);
+      c.shadowBlur=0;c.shadowOffsetY=0;
+      rect(-1.8,-.90,3.62,.09,.04,shine);
+      rect(-1.8,.80,3.62,.10,.04,"#0003");
+      rect(-1.79,-.76,3.12,1.52,.35,"#112738");
+      rect(-1.22,-.62,1.78,1.24,.22,shine);
+      rect(-1.12,-.53,1.59,1.08,.18,tint);
+      if(unit>6){
+        rect(.78,-.55,.31,1.1,.13,"#38546a");
+        for(const side of [-1,1])rect(.68,side*.98-.08,.24,.16,.07,tint);
       }
-      if(ego){
-        c.strokeStyle=paint;c.lineWidth=.14;c.beginPath();c.moveTo(2.85,-.4);c.lineTo(3.32,0);c.lineTo(2.85,.4);c.stroke();
+      for(const side of [-1,1]){
+        rect(2.02,side*.53-.18,.18,.36,.07,"#fff");
+        rect(-2.26,side*.53-.18,.24,.36,.06,!id&&f.pedal<-.02?"#ff422c":"#b34e34");
+      }
+      if(!id){
+        c.strokeStyle=tint;c.lineWidth=.17;c.beginPath();c.moveTo(2.9,-.45);c.lineTo(3.36,0);c.lineTo(2.9,.45);c.stroke();
       }
       c.restore();
-      if(!ego&&unit>6){c.fillStyle="#e2f1f8";c.textAlign="center";c.font="10px Segoe UI,sans-serif";c.fillText("#"+num,x,y(off)-unit-1);}
     }
-    c.save(); c.beginPath(); c.rect(28,0,w-28,h); c.clip();
-    f.cars.forEach(([ds,d],k)=>car(x0+ds*unit,d,false,k+1));car(x0,f.d,true,0);
-    c.restore();c.font="11px Segoe UI,sans-serif";c.fillStyle="#deebf3";c.textAlign="left";
-    for(let i=0;i<3;i++)c.fillText("L"+(i+1),8,y(-3.5*i)+4);
+    c.restore();
+    const margin=c.createLinearGradient(gutter-2,0,gutter+12,0);
+    margin.addColorStop(0,"#102a3f92");margin.addColorStop(1,"#102a3f00");
+    fill(0,top,w,bottom-top,margin);
+    c.textAlign="center";c.textBaseline="middle";c.font="600 10px 'Segoe UI',sans-serif";
+    for(let i=0;i<3;i++){
+      const laneY=y(-3.5*i),selected=f.target===i;
+      c.fillStyle=selected?"#8ffde1":"#d2e1ed";
+      c.fillText("L"+(i+1),gutter/2,laneY+.5);
+    }
+    // Use whichever end of the vehicle has room for its ID, never cover another car.
+    const labels=[];
+    for(const [x,py,id] of cars){
+      if(!id||x<gutter+unit||x>w-unit)continue;
+      const label="#"+id,half=c.measureText(label).width/2+3;
+      for(const dir of [1,-1]){
+        const xx=x+dir*(2.38*unit+half);
+        if(xx-half<gutter||xx+half>w||
+           cars.some(([cx,cy,k])=>Math.abs(cx-xx)<(k?2.35:3.5)*unit+half&&Math.abs(cy-py)<unit+6)||
+           labels.some(([cx,cy,r])=>Math.abs(cx-xx)<r+half&&Math.abs(cy-py)<12))continue;
+        c.fillStyle="#f0f5fc";c.fillText(label,xx,py+.5);labels.push([xx,py,half]);break;
+      }
+    }
+    c.restore();
   }
+
   let graph;
   function paintChart(){
     const {ctx:c,w,h}=canvas("chart");
@@ -258,21 +351,34 @@
     const x=i=>22+(w-28)*i/Math.max(1,end);
     if(!graph||graph.w!==w||graph.h!==h){
       const top=Math.max(10,Math.ceil(frames.reduce((m,f)=>Math.max(m,f.v,f.goal_v),0)*.36)*10);
-      const y=v=>h-8-(h-17)*(v*3.6/top);
+      const y=v=>h-24-(h-33)*(v*3.6/top);
       c.fillStyle="#5b7483";c.font="10px Segoe UI,sans-serif";c.textAlign="left";
       for(const v of [0,top/2,top]){
         const py=y(v/3.6);c.fillText(v,0,py+3);c.fillStyle="#dce8eb";c.fillRect(22,py,w-28,.8);c.fillStyle="#5b7483";
+      }
+      // Ticks refer to actual frame times, independent of the selected playback speed.
+      const ticks=Math.min(end,w<440?3:6);
+      for(let k=0;k<=ticks;k++){
+        const i=ticks?Math.round(end*k/ticks):0;
+        c.textAlign=k===0?"left":k===ticks?"right":"center";
+        c.fillText(time(i),x(i),h-4);
       }
       for(const key of ["goal_v","v"]){
         c.strokeStyle=key==="v"?"#008a77":"#c18332";c.lineWidth=key==="v"?2:1.4;
         c.setLineDash(key==="v"?[]:[5,3]);c.beginPath();
         frames.forEach((f,i)=>c.lineTo(x(i),y(f[key])));c.stroke();
+        if(key==="v"){
+          c.lineTo(x(end),y(0));c.lineTo(x(0),y(0));c.closePath();
+          const shade=c.createLinearGradient(0,0,0,y(0));
+          shade.addColorStop(0,"#03998221");shade.addColorStop(1,"#03998203");
+          c.fillStyle=shade;c.fill();
+        }
       }
       c.setLineDash([]);
       const img=document.createElement("canvas"); img.width=c.canvas.width;img.height=c.canvas.height;
       img.getContext("2d").drawImage(c.canvas,0,0);graph={img,w,h,y};
     } else c.drawImage(graph.img,0,0,w,h);
-    c.fillStyle="#264a68";c.fillRect(x(at),1,1,h-6);c.beginPath();c.arc(x(at),graph.y(frames[at].v),3.4,0,2*Math.PI);c.fill();
+    c.fillStyle="#264a68";c.fillRect(x(at),1,1,h-24);c.beginPath();c.arc(x(at),graph.y(frames[at].v),3.4,0,2*Math.PI);c.fill();
   }
   function paint(){
     if(!trace||$("trace").hidden)return;
@@ -319,16 +425,26 @@
   $("seek").oninput=e=>goto(Number(e.target.value));
   $("chart").onclick=e=>goto((e.offsetX-22)/Math.max(1,$("chart").clientWidth-28)*(trace.frames.length-1));
   $("save").onclick=()=>download("drive.json",JSON.stringify(trace));
-  new ResizeObserver(paint).observe($("road"));
+  const resize=new ResizeObserver(paint);
+  resize.observe($("road"));resize.observe($("chart"));
   function showRecord(record,start=0,label="样例"){
     trace=record;graph=null;marks=new Map();$("trace").hidden=false;
-    text("save",label.startsWith("导入")?"另存回放":"下载样例");
+    $("timeline").hidden=false;
+    $("save").before($("help"));
+    $("save").title=label.startsWith("导入")?"另存回放":"下载样例";
+    $("save").setAttribute("aria-label",$("save").title);
     text("scene",names[record.request.scene]);text("source",label+" · "+record.version+" · "+(record.request.km?record.request.km+" km":"短程")+" · "+record.request.seed);
     $("seek").max=record.frames.length-1;
     const events=$("events");events.replaceChildren();events.scrollTop=0;
     for (const f of record.frames)for(const message of f.events){
-      const b=button("",()=>goto(f.i),"");
-      b.append(node("span",time(f.i)),document.createTextNode(message));events.append(b);
+      const b=button("",e=>{
+        goto(f.i);
+        // On a phone the selected event may be an entire screen below the road.
+        if(e.detail&&$("road").getBoundingClientRect().top<0 && matchMedia("(max-width:839px)").matches)
+          $("road").scrollIntoView({block:"start"});
+      },"");
+      b.dataset.kind=/制动|风险/.test(message)?"warning":/变道|起步/.test(message)?"move":"normal";
+      b.append(node("span",time(f.i)),node("i",""),node("span",message));events.append(b);
       if(!marks.has(f.i))marks.set(f.i,[]);
       marks.get(f.i).push(b);
     }
@@ -355,6 +471,14 @@
       "末帧 "+time(d.frames.length-1),"最小净空 "+fmt(m.gap_m,3)+" m","完成变道 "+m.changes+" 次",
       "横向加速度峰值 "+fmt(m.peak_lateral,3)+" m/s²"].join(" · ");
   }
+  function switchMetric(chart){
+    $("plot").hidden=!chart;block.hidden=chart;
+    $("chartTab").setAttribute("aria-pressed",String(chart));
+    $("summaryTab").setAttribute("aria-pressed",String(!chart));
+    if(chart)paint();
+  }
+  $("chartTab").onclick=()=>switchMetric(true);
+  $("summaryTab").onclick=()=>switchMetric(false);
   function completion(){
     const menu=document.createElement("select");menu.setAttribute("aria-label","待验收回放");
     for(const [key,label] of Object.entries(names))menu.add(new Option(label,key));
@@ -370,9 +494,17 @@
       const m=d.metrics;
       showRecord(d,0,user?"导入 "+"AB"[Number(key.at(-1))]:"样例");
       $("response").hidden=true;inspection.replaceChildren();block.hidden=false;
-      block.replaceChildren(node("h3","行程统计"));
-      if(user)block.append(node("p","当前文件 · "+filenames[Number(key.at(-1))]));
-      block.append(node("p",reportLine(d)));
+      $("metricSwitch").hidden=false;switchMetric(false);
+      block.replaceChildren();
+      if(user)block.append(node("p",filenames[Number(key.at(-1))],"file-name"));
+      const metrics=node("div","","metrics summary-metrics");
+      for(const [key,value] of [["任务判定",m.ok?"通过":"未通过"],["完成变道",m.changes+" 次"],["最小净空",fmt(m.gap_m,3)+" m"],["末帧时间",fmt((d.frames.length-1)/10)+" s"]]){
+        const item=node("div",key);item.append(node("b",value));metrics.append(item);
+      }
+      block.append(metrics);
+      if(!m.ok)block.append(node("p","未通过项　"+Object.keys(m.checks).filter(k=>!m.checks[k]).join("、"),"warning"));
+      if(num(d.experiment?.desired_mps))block.append(node("p","巡航目标 "+fmt(d.experiment.desired_mps)+" m/s","small"));
+      block.append(node("p","横向加速度峰值  "+fmt(m.peak_lateral,3)+" m/s²","small"));
       if(m.traffic?.thirds?.length===3){
         table(block,[["周车交互","前段","中段","后段"],["平均近车数",...m.traffic.thirds.map(t=>fmt(t.near_mean,2))],
           ["完整换道次数",...m.traffic.thirds.map(t=>t.moves)]]);
@@ -381,14 +513,15 @@
       if(user&&extra.length===2){
         const [a,b]=extra;
         const same=["scene","km","seed"].every(k=>a.request[k]===b.request[k]);
-        block.append(node("h3","两份导入记录"),node("p",same?"场景、路线长度和种子一致。还需核对规划器、周车行为与实验参数。":"场景、路线长度或种子不同，不能把结果差异单独归于规划器。"));
-        block.append(node("p","A · "+filenames[0]+" · "+reportLine(a)),node("p","B · "+filenames[1]+" · "+reportLine(b)));compareTable(a,b);
+        block.append(node("h3","两份导入记录"),node("p",same?"场景、路线长度、种子一致":"场景、路线长度或种子不同，无法单独归因于规划器。",same?"small":"warning"));
+        for(const [j,d] of extra.entries())block.append(node("p","AB"[j]+" · "+filenames[j]+" · "+d.version+" · "+names[d.request.scene]+" · "+(d.request.km?d.request.km+" km":"短程")+" · "+d.request.seed,"file-name"));
+        compareTable(a,b);
       }
-      const form=node("form","");
-      form.innerHTML='<h3>这段行程完成了几次变道？</h3><div class="row"><input type="number" min="0" step="1" aria-label="完成变道次数" required><span>次</span></div>'+
-        '<h3>检查结果是什么？</h3><div class="row"><select aria-label="任务判定" required><option value="">请选择</option><option value="pass">通过</option><option value="fail">未通过</option></select></div>'+
-        '<h3>留下一条证据和一个局限</h3><textarea aria-label="我的观察" required maxlength="600" placeholder="写下一个时刻、事件或指标，再说说它不能证明什么。"></textarea>'+
-        '<div class="row"><button class="solid">核对记录</button></div>';
+      const form=node("form","","review");
+      form.innerHTML='<div class="review-row"><label>完成变道（次）<input type="number" min="0" step="1" aria-label="完成变道次数" required></label>'+
+        '<label>任务判定<select aria-label="任务判定" required><option value="">请选择</option><option value="pass">通过</option><option value="fail">未通过</option></select></label></div>'+
+        '<label>证据与局限<textarea aria-label="我的观察" required maxlength="600" placeholder="记录一个现象和一个局限"></textarea></label>'+
+        '<button class="solid">核对记录</button>';
       form.onsubmit=e=>{
         e.preventDefault();
         const ok=form.querySelector("input").valueAsNumber===m.changes&&form.querySelector("select").value===(m.ok?"pass":"fail");
@@ -409,9 +542,7 @@
       case 0:
         prompt("找到主动制动",`<ol><li>点播放，观察青绿色自车。</li>
           <li>在「事件回看」点 <b>主动制动</b>。对照实际车速、目标速度和制动指令。</li></ol>`);
-        const actions=node("div","","starter");
-        actions.append(button("练习仿真设置",()=>guide(0),"outline"),button("Windows 实跑指南",()=>guide(2),"text"));
-        $("lesson").append(actions);
+        $("lesson").innerHTML="<h3>在事件回看中点选「主动制动」</h3>";
         onSeek=n=>{
           if(n===98) feedback(true,"定位到第 98 帧，9.8 秒。车速约 30.0 km/h，目标降至 28.1 km/h。制动指令约 0.025，车仍在向前走。");
           else if(marks.has(n))feedback(false,"这是另一条事件。先找“主动制动”，再点它对应的时间。");
@@ -426,7 +557,7 @@
         break;
       case 2:
         prompt("对齐同一辆周车","<p>在连续切入样例中，找到第一次“前方切入风险”，再找到“周车 1 进入 L2”。以第二个时刻减去第一个时刻。</p>");
-        numberCheck("提示提前了多少秒？","秒",.8,.01,"第 26 帧到第 34 帧相差 8 帧。10 Hz 记录对应 0.8 秒。“周车 1 趋向 L2”在第 23 帧就已显示，比风险事件早 3 帧。","把两条记录的帧号相减，再除以 10。注意周车编号。");
+        numberCheck("首次风险提示比周车 1 进入 L2 早几秒？","秒",.8,.01,"第 26 帧到第 34 帧相差 8 帧。10 Hz 记录对应 0.8 秒。“周车 1 趋向 L2”在第 23 帧就已显示，比风险事件早 3 帧。","把两条记录的帧号相减，再除以 10。注意周车编号。");
         more("提前量越长越好吗？","<p>周车可能向车道线靠近后撤回。要同时记录错误提示和不必要减速。切入风险、车道归属变化和完成并线有不同定义。</p>");
         break;
       case 3:
@@ -440,9 +571,12 @@
         block.hidden=false;block.innerHTML='<h2>同一条 5 公里路线</h2><p>Windows 发布验收 · 复合交互 · 种子 2026</p>';
         const rows=[["指标","P","R"]];
         for(const [label,fn] of [["末帧时间 (s)",d=>fmt((d.frames-1)/10)],["最小净空 (m)",d=>fmt(d.gap_m,3)],["完成变道 (次)",d=>d.changes],["末段平均近车数",d=>fmt(d.traffic.thirds[2].near_mean,3)],["末段周车换道 (次)",d=>d.traffic.thirds[2].moves],["任务判定",d=>d.ok?"通过":"未通过"]])rows.push([label,fn(a),fn(b)]);
+        block.firstChild.append($("help"));
         table(block,rows);
-        block.insertAdjacentHTML("beforeend",'<h3>自己复现</h3><p>先跑 P，下载并重命名为 P.json。保持场景、长度和种子不变，改选 R 再下载 R.json。用“导入回放”同时选择两份文件。</p><p><a href="https://github.com/clonetimer/autodrive/actions/runs/52478070542" target="_blank" rel="noopener">查看这组数据的构建记录 ↗</a></p>');
-        prompt("先弄清改了什么","<p>P 是默认版。Q 加入意图辨识实验。R 短程沿用 Q，5 公里及以上同时调整周车行为和自车规划。</p>");
+        block.append(node("p","R 在长路线同时调整周车行为和自车规划。","context"));
+        prompt("规划版本","<p>P 是默认版。Q 加入意图辨识实验。R 短程沿用 Q，5 公里及以上同时调整周车行为和自车规划。</p>");
+        more("自己复现",'<p>先跑 P，下载并重命名为 P.json。保持场景、长度和种子不变，改选 R 再下载 R.json。用“导入回放”同时选择两份文件。</p><p><a href="https://github.com/clonetimer/autodrive/actions/runs/52478070542" target="_blank" rel="noopener">查看这组数据的构建记录 ↗</a></p>');
+
         choice("从这两次运行能得出什么？",[["R 的规划一定更高效","两组末帧时间相同，且 R 还改变了交通行为。"],["R 的长程改动没有作用","相近的总指标不能证明逐帧行为完全一致。"],["两组均通过，无法单独归因于规划器"]],2,
           "末段平均近车数略有不同。若要单独看规划器贡献，需要在代码实验里固定同一套周车逻辑，并跨多个种子重复。");
         more("为什么不选短程？","<p>短程不能触发 R 的长路特性。周车交互按里程三等分，平均近车数统计纵向距离小于 60 米的车辆。它表示附近有多少车，不能直接代表驾驶质量。</p>");
@@ -450,20 +584,24 @@
       }
       case 5:{
         const f=data.mixed.frames[109];
-        block.hidden=false;block.innerHTML='<h3>固定观察点 · 第 109 帧</h3><pre>i = 109      v = '+fmt(f.v,4)+' m/s\nd = −3.5 m   cars[1] = [16.164, −3.509, 1.267]</pre><p>周车 #2 与自车横向位置接近，位于前方 16.164 米。数组第三项为该车速度，单位 m/s。</p>';
+        block.hidden=false;
+        const car=nearest(f);
+        block.innerHTML='<h3>第 109 帧 · 周车 #'+car.n+'</h3>';
+        table(block,[["纵向距离","车身余量","自车速度","前车速度"],
+          [fmt(car.ds,3)+" m","5 m",fmt(f.v,4)+" m/s",fmt(f.cars[car.n-1][2],3)+" m/s"]]);
         prompt("算出闭合时间","<p>先保留纵向距离为正、横向相差小于 2.2 米的车辆，再选最近的一辆。第 109 帧选中周车 #2。</p><p>估算净空为 16.164 − 5 米。闭合速度为 5.0925 − 1.267 米/秒。把净空除以闭合速度，保留两位小数。</p>");
-        numberCheck("保持速度不变，多久用完净空？","秒",2.92,.011,"约 2.92 秒。前车还在运动，不能直接用自车速度做除数。","估算净空为 11.164 米，速度差约为 3.826 米/秒。请使用同一套单位。");
+        numberCheck("第 109 帧起，保持匀速多久用完净空？","秒",2.92,.011,"约 2.92 秒。前车还在运动，不能直接用自车速度做除数。","估算净空为 11.164 米，速度差约为 3.826 米/秒。请使用同一套单位。");
         more("速度差不为正怎么办？","<p>净空为正且速度差不为正时，按当前匀速假设不会追近。这个简化模型不预测急刹、横向切入和弯道投影误差。</p>");
         break;
       }
       case 6:{
-        prompt("只改提示阈值","<p>规则 A 在估算闭合时间不超过 2.5 秒时提示。拖动滑块，把 B 调到 3.0 秒，再比较首次提示时刻。</p>"+
-          '<label for="threshold">B 的阈值　<b id="seconds"></b></label><div class="row"><input type="range" id="threshold" min="1" max="5" step="0.1" value="2.5"></div>');
+        prompt("只改提示阈值","<p>当估算闭合时间不超过阈值时提示。规则 A 固定为 2.5 秒。拖动滑块，把 B 调到 3.0 秒，再比较首次提示时刻。这里只复算提示，原有踏板指令和轨迹保持不变。</p>");
+        $("lesson").innerHTML='<label for="threshold">B 的阈值<b id="seconds"></b></label><div class="row"><input type="range" id="threshold" min="1" max="5" step="0.1" value="2.5"></div>';
         block.hidden=false;
         const recalc=()=>{
           const b=$("threshold").valueAsNumber;
           text("seconds",fmt(b)+" 秒");
-          block.innerHTML='<h3>同一回放上的两条规则</h3>';
+          block.replaceChildren();
           const aHits=hits(trace,2.5),bHits=hits(trace,b);
           const result=(s,n)=>[s,n.length?time(n[0]):"未触发",n.length];
           table(block,[["阈值","首次提示","提示帧数"],result("A · 2.5 s",aHits),result("B · "+fmt(b)+" s",bHits)]);
@@ -471,7 +609,7 @@
           if(aHits.length)row.append(button("定位 A",()=>goto(aHits[0])));
           if(bHits.length)row.append(button("定位 B",()=>goto(bHits[0])));
           block.append(row);
-          block.append(node("p","本页只重算提示时刻，原有的踏板指令和轨迹保持不变。","small"));
+
           text("shift","B 设为 3.0 秒后，首次提示提前几秒？");
         };
         $("threshold").oninput=recalc;
@@ -488,15 +626,23 @@
       }
       case 7:{
         block.hidden=false;
-        block.innerHTML="<h2>巡航速度实验</h2><p>同一 P 版短程复合交互，种子 2026。A 为 10 m/s，B 为 9 m/s。两次均重新运行 MetaDrive。</p>";
+        block.innerHTML="<h2>巡航目标对照</h2><p>复合交互 · P · 短程 · 种子 2026</p>";
         const a=data.mixed,b=data.slower;
         compareTable(a,b);
-        const row=node("div","","row");
-        const show=(d,k)=>{showRecord(d,0,k);for(const [i,btn] of [...row.children].entries())btn.classList.toggle("selected",i===(k==="A"?0:1));};
-        row.append(button("回看 A 组",()=>show(a,"A")),button("回看 B 组",()=>show(b,"B")));block.append(row);
-        block.insertAdjacentHTML("beforeend","<pre>B_DESIRED = 9.0\n\nclass Trial(simulation.ShortPlanner):\n    @classmethod\n    def from_map(cls, route):\n        return super().from_map(route, desired=B_DESIRED)</pre><p>下载实验包，打开 02-cruise。把 cruise_lab.py 顶部的 9.0 改为 9.5，换一个新输出目录，再运行并比较。</p>");
-        prompt("让改动影响下一帧","<p>规划器根据观测生成目标与控制指令，仿真器更新车辆位置，下一帧再重新规划。两组首帧实测车速相同，目标速度已经不同。</p>");
-        choice("这次降低巡航目标，结果如何？",[["耗时增加，最小净空也增大","再看净空一行，比较小数点后三位。"],["多用 3.2 秒，最小净空略小"],["两组都通过，说明轨迹一样","查看末帧时间和两组车速曲线。"]],1,"最小净空从 5.054 米降到 5.028 米。只有一次配对实验，尚不足以推荐降低巡航速度。");
+        const row=$("viewSwitch");row.hidden=false;
+        function view(k){
+          pause();
+          for(const [i,btn] of [...row.children].entries())btn.setAttribute("aria-pressed",String(i===k));
+          $("trace").hidden=$("timeline").hidden=!k;
+          block.hidden=Boolean(k);
+          if(k)showRecord(k===1?a:b,0,k===1?"A":"B");
+          else block.firstChild.append($("help"));
+        }
+        ["对照结果","回看 A 组","回看 B 组"].forEach((label,i)=>row.append(button(label,()=>view(i),"")));
+        view(0);
+        prompt("让改动影响下一帧","<p>两次独立运行 MetaDrive，A 组期望巡航速度为 10 m/s，B 组为 9 m/s。首帧实际车速相同，目标速度已经不同。控制指令改变车辆位置，下一帧再重新规划。</p>");
+        more("修改巡航参数","<pre>B_DESIRED = 9.0\n\nclass Trial(simulation.ShortPlanner):\n    @classmethod\n    def from_map(cls, route):\n        return super().from_map(route, desired=B_DESIRED)</pre><p>下载实验包，打开 02-cruise。把 cruise_lab.py 顶部的 9.0 改为 9.5，换一个新输出目录，再运行并比较。</p>");
+        choice("降低巡航目标后，结果如何？",[["耗时增加，最小净空也增大","再看净空一行，比较小数点后三位。"],["多用 3.2 秒，最小净空略小"],["两组都通过，说明轨迹一样","查看末帧时间和两组车速曲线。"]],1,"最小净空从 5.054 米降到 5.028 米。只有一次配对实验，尚不足以推荐降低巡航速度。");
         more("在自己的电脑上做闭环实验","<p>在 02-cruise 目录打开 PowerShell，修改下方根目录后执行。脚本创建新结果，不修改 Studio 文件。输出目录不能已存在。</p><pre>$root = 'D:\\AutoDrive'\n&amp; \"$root\\runtime\\python.exe\" -I -B .\\cruise_lab.py --studio \"$root\\studio\" --out .\\run-01</pre><p>使用“导入回放”查看 A 或 B 下的 drive.json。同名文件可先分别复制成 A.json 和 B.json，再一起导入。</p>");
         more("规划决策在源码的哪里？",'<p><a target="_blank" rel="noopener" href="'+source+'simulation.py">simulation.py</a> 的 planner_class 选规划器，drive 里 plan.frame 计算控制，env.step 执行转向与踏板。<a target="_blank" rel="noopener" href="'+source+'runner.py">runner.py</a> 负责记录，<a target="_blank" rel="noopener" href="'+source+'score_f23.py">score_f23.py</a> 单独计算评价。</p>');
         break;
@@ -563,14 +709,19 @@
   function open(i,focus=true){
     pause();onSeek=null;chapter=i;trace=null;document.body.dataset.lesson=String(i+1);$("response").hidden=true;
     $("notice").hidden=true;
-    text("unit","第 "+pad(i+1)+" 课　/　"+groups[Math.floor(i/3)]);
-    text("title",chapters[i][0]);text("lead",chapters[i][1]);
+    text("unit",pad(i+1));
+    $("unit").setAttribute("aria-label","第 "+(i+1)+" 课");
+    text("title",chapters[i][0]);
+    $("save").before($("help"));
+    $("lesson").replaceChildren();guideBody.replaceChildren();
+    $("timeline").hidden=$("metricSwitch").hidden=$("viewSwitch").hidden=true;
+    $("viewSwitch").replaceChildren();$("plot").hidden=i===5||i===6;
     $("extras").replaceChildren();block.replaceChildren();block.hidden=true;
     $("trace").hidden=true;$("previous").disabled=i===0;
     if(chapters[i][2])showRecord(data[chapters[i][2]],chapters[i][3]);
     exercise(i);
     if(i%3===2){
-      const lab=button("综合练习 · "+groups[Math.floor(i/3)]+" →",project,"text");
+      const lab=button("综合练习 ↗",project,"text");
       lab.id="project";lab.setAttribute("aria-haspopup","dialog");$("extras").prepend(lab);
     }
     progress();$("directory").open=!mobile.matches;
@@ -585,10 +736,10 @@
     download("AutoDrive-study.md",["# AutoDrive 智驾开发课","",...outline,"","## 最近一次验收","",...report,"","仅供仿真教学。"].join("\n"),"text/markdown;charset=utf-8");
   }
   $("records").onclick=()=>{
-    const root=modal("学习记录 · 已通过 "+done.size+" / 9",`
+    modal("学习记录 · 已通过 "+done.size+" / 9",`
       <div class="row"><label for="noteLesson">笔记</label><select id="noteLesson"></select></div>
       <textarea id="journal" maxlength="800" aria-label="课堂笔记" placeholder="我改了什么？哪一帧支持我的判断？"></textarea>
-      <p class="small" id="localTip"></p>
+      <p class="small" id="localTip" hidden></p>
       <div id="reviewNote" hidden><h3>最近一次验收</h3><p id="memo"></p></div>
       <div class="row"><button class="solid" id="notes">导出笔记</button><button class="outline" id="backup">备份进度</button><button class="outline" id="restore">导入备份</button></div>
       <input type="file" id="restoreFile" accept="application/json,.json" hidden>
@@ -600,7 +751,7 @@
     const menu=$("noteLesson"),journal=$("journal"),status=$("restoreStatus");
     chapters.forEach((c,i)=>menu.add(new Option((done.has(i)?"✓ ":"")+pad(i+1)+" "+c[0],String(i))));
     menu.value=String(chapter);
-    const tip=()=>text("localTip",available?"笔记自动保存。换位置前请备份进度与代码草稿。":"自动保存不可用。关闭页面前请备份进度。");
+    const tip=()=>{$("localTip").hidden=available;if(!available)text("localTip","自动保存不可用。关闭页面前请备份进度。");};
     menu.onchange=()=>{journal.value=notes[menu.value];};menu.onchange();tip();
     journal.oninput=()=>{notes[menu.value]=journal.value;saveProgress();tip();};
     if(reportMemo){$("reviewNote").hidden=false;text("memo",reportMemo);}

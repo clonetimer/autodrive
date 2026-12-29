@@ -175,10 +175,23 @@
     const panel=node("section","iq-panel"), formula=node("div","iq-formula"), base=node("span","iq-base");
     const delta=node("b","iq-delta"), head=node("div","iq-head"), comparison=node("div","iq-compare");
     base.setAttribute("role","status");
-    head.append(node("strong","",spec.metric+" · "+spec.unit),delta);
+    const info=node("button","iq-info"),value=node("strong","iq-value");
+    info.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v.1M12 11v5"/></svg>';
+    info.title="计算过程与读图说明";
+    info.setAttribute("aria-label",info.title);
+    info.setAttribute("aria-expanded","false");
+    const detail=node("div","iq-detail");
+    detail.id="iq-detail";detail.hidden=true;
+    info.setAttribute("aria-controls",detail.id);
+    info.onclick=()=>{
+      detail.hidden=!detail.hidden;
+      info.setAttribute("aria-expanded",String(!detail.hidden));
+    };
+    detail.append(formula,node("div","","青绿色为当前值，灰色为对照值。拖动滑块只改变本次推演。"));
+    head.append(node("span","",spec.metric),value,info,delta);
     const pin=node("button","outline iq-pin","固定为对照"), reset=node("button","text","恢复示例");
     comparison.append(base,pin,reset);
-    panel.append(head,graph,formula,comparison);
+    panel.append(head,detail,graph,control,comparison);
     let ref=spec.start;
     function update(){
       const n=slider.valueAsNumber,a=values[ref-lo],b=values[n-lo];
@@ -187,6 +200,7 @@
       dots.forEach((dot,i)=>{
         dot.setAttribute("cx",x(i?n:ref)+"%");dot.setAttribute("cy",y(i?b:a)+"%");
       });
+      value.textContent=format(b)+" "+spec.unit;
       formula.textContent=spec.formula(n)+" ≈ "+format(b)+" "+spec.unit;
       base.textContent="对照 "+spec.label(ref)+" · "+format(a)+" "+spec.unit;
       delta.textContent="较对照 "+(b>a?"+":"")+format(b-a)+" "+(spec.deltaUnit||spec.unit);
@@ -196,7 +210,7 @@
     reset.onclick=()=>{ref=spec.start;slider.value=spec.trial;update();};
     update();
     const [q,a,b,key,reason]=spec.test;
-    lab.append(panel,control,quiz("iq-transfer","举一反三 · "+q,[a,b],key,reason));
+    lab.append(panel,quiz("iq-transfer",q,[a,b],key,reason));
     box.append(ask,lab);root.replaceChildren(box);
   };
 })();

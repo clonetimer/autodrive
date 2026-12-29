@@ -30,7 +30,7 @@
         return {py:word, bool:false, run:row=>row[word]};
       if (/^\d+(\.\d+)?$/.test(word) && +word<=9999)
         return {py:String(+word)+ (Number.isInteger(+word)?".0":""), bool:false, run:()=>+word};
-      throw Error("无法识别“"+word+"”。只填 return 后的表达式，可展开语法说明。");
+      throw Error("无法识别“"+word+"”。只填 return 后的表达式，点右上角 ⓘ 查看语法。");
     }
     function combine(left,op,right) {
       const logic=op==="and" || op==="or";
@@ -150,16 +150,23 @@
       }
       return [name,rows];
     });
+    const icon=path=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+path+'</svg>';
+    const info=icon('<circle cx="12" cy="12" r="9"/><path d="M12 7.5v.1M12 11v5"/>');
+    const bulb=icon('<path d="M9 17h6M10 21h4M9 14c-7-7 0-11 3-11s10 4 3 11"/>');
+    const eye=icon('<path d="M2 12Q12-2 22 12Q12 26 2 12Z"/><circle cx="12" cy="12" r="3"/>');
     root.innerHTML=[
-      '<div class="rule-lab"><p>先运行初稿，再按反馈修改。净空已用完，或预计用完净空的时间不超过阈值时，给出提示。</p>',
-      '<div class="rule-vars"><span><code>gap</code>净空 · m</span><span><code>closing</code>自车速度减前车速度 · m/s</span><span><code>threshold</code>提示阈值 · s</span></div>',
-      '<div class="rule-editor"><label for="rule-draft">def warn(gap, closing, threshold):<br>    return (</label>',
+      '<div class="rule-lab"><div class="rule-heading"><strong>净空已用完或闭合时间不超过阈值时，给出提示。</strong>',
+      '<button class="rule-icon" id="rule-info" title="变量、语法与快捷键" aria-label="变量、语法与快捷键" aria-expanded="false" aria-controls="rule-key">'+info+'</button></div>',
+      '<div id="rule-key" hidden><div class="rule-vars"><span><code>gap</code>净空 · m</span><span><code>closing</code>自车速度减前车速度 · m/s</span><span><code>threshold</code>提示阈值 · s</span></div>',
+      '<p>仅填写一个判断表达式，按 Ctrl + Enter 运行。可用以上变量、0 至 9999 的十进制数、小括号、<code>* /</code>、<code>&lt; &lt;= == != &gt;= &gt;</code> 和 <code>and or</code>。每次比较两个数，最多 80 个词或符号。</p>',
+      '<p>仅在本页用内置回放检查，不控制车辆，也不计入成绩。</p></div>',
+      '<div class="rule-editor"><label for="rule-draft"><span>def</span> warn(gap, closing, threshold):<br>    <span>return</span> (</label>',
       '<textarea id="rule-draft" spellcheck="false" autocapitalize="off" autocomplete="off" maxlength="500" aria-label="提示规则表达式" rows="2"></textarea>    )</div>',
-      '<div class="row"><button id="rule-run" class="solid">运行检查</button><button class="outline" id="rule-download" disabled>导出 .py</button><button class="text" id="rule-hint">提示 1 / 3</button></div>',
-      '<div id="rule-hints" aria-live="polite"></div><div id="rule-result" role="status"></div>',
-      '<div id="rule-scores"></div>',
-      '<details><summary>支持的 Python 表达式与快捷键</summary><p>只需填写括号里的一个表达式。可用上面的三个变量、0 至 9999 的十进制数、小括号、<code>* /</code>、<code>&lt; &lt;= == != &gt;= &gt;</code>，以及 <code>and</code> 和 <code>or</code>。每次比较两个数，逻辑运算连接判断结果。最多 80 个词或符号。按 Ctrl + Enter 运行。</p><p>浏览器仅计算这些表达式。检查使用内置仿真回放，不会控制车辆或改变课程成绩。</p></details>',
-      '<details><summary>查看参考解法</summary><pre id="rule-answer"></pre><p>先判断净空是否已经用完。若还有余量，只有自车更快才会算闭合时间。对照你的代码，逐项检查这两个条件。</p></details></div>'
+      '<div class="row rule-actions"><button id="rule-run" class="solid" title="Ctrl + Enter">运行检查</button><button class="outline" id="rule-download" disabled>导出 .py</button>',
+      '<button class="rule-icon" id="rule-hint" aria-label="提示 1 / 3" title="提示 1 / 3" aria-controls="rule-hints">'+bulb+'</button>',
+      '<button class="rule-icon" id="rule-solve" aria-label="查看参考解法" title="查看参考解法" aria-expanded="false" aria-controls="rule-solution">'+eye+'</button></div>',
+      '<div id="rule-hints" aria-live="polite"></div><div id="rule-solution" hidden><pre id="rule-answer"></pre><p>先判断净空是否用完。若还有余量，只有自车更快才计算闭合时间。</p></div>',
+      '<div id="rule-result" role="status"></div><div id="rule-scores"></div></div>'
     ].join("");
     const get=id=>root.querySelector("#rule-"+id);
     const input=get("draft"), result=get("result"), scores=get("scores"), out=get("download");
@@ -168,10 +175,21 @@
     };
     input.value=typeof state.draft==="string"?state.draft.slice(0,500):starter;
     get("answer").textContent=answer;
+    for(const id of ["info","solve"]){
+      const button=get(id),panel=root.querySelector("#"+button.getAttribute("aria-controls"));
+      button.onclick=()=>{
+        panel.hidden=!panel.hidden;
+        button.setAttribute("aria-expanded",String(!panel.hidden));
+      };
+    }
     let step=0;
     get("hint").onclick=()=>{
-      get("hints").append(node("p",hints[step++]));
-      if (step<hints.length) get("hint").textContent="提示 "+(step+1)+" / 3";
+      get("hints").append(node("p",(step+1)+" · "+hints[step++]));
+      if (step<hints.length) {
+        const label="提示 "+(step+1)+" / "+hints.length;
+        get("hint").title=label;
+        get("hint").setAttribute("aria-label",label);
+      }
       else get("hint").hidden=true;
     };
     function clear() {
@@ -190,21 +208,28 @@
       const {failure:f,boundary,summaries,passed}=check(rule,scenes);
       if (f) {
         const fmt=n=>Number(n.toFixed(5));
-        result.append(node("strong","先修复这一项 · "+f.name),
+        result.append(node("strong","请检查 · "+f.name),
           node("div","净空 "+fmt(f.gap)+" m，速度差 "+fmt(f.closing)+" m/s，阈值 "+f.threshold+" s"),
           node("div","预期"+f.expected+"，实际"+f.result+"。"+f.tip));
       } else {
         result.className="rule-ok";
         result.append(node("strong",passed+" 项检查全部通过"),
-          node("div","试读拥堵启停的两行结果。阈值放宽后，原本没有提示的行程也出现了提示。导出脚本后用 python warn_lab.py 可在本地复查。"));
+          node("div","导出后运行 python warn_lab.py 可复核结果。"));
         out.disabled=false;
         out.onclick=()=>download("warn_lab.py",script(rule.py,scenes),"text/plain;charset=utf-8");
       }
       const table=document.createElement("table");
-      table.append(node("caption","边界通过 "+boundary+" / "+edges.length+"　·　当前代码的回放结果"));
+      table.append(node("caption","边界检查 "+boundary+" / "+edges.length+"　·　回放结果"));
       for (const [i,fields] of [["场景与阈值","首次提示帧","提示帧数","通过帧数"],...summaries].entries()) {
         const row=table.insertRow();
-        for (const field of fields) row.append(node(i?"td":"th",field));
+        for (const [column,field] of fields.entries()) {
+          const cell=node(i?"td":"th",field);
+          if(i && !column){
+            const [scene,threshold]=field.split(" · ");
+            cell.replaceChildren(document.createTextNode(scene),node("span",threshold));
+          }
+          row.append(cell);
+        }
       }
       scores.append(table);
     };
