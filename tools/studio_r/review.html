@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AutoDrive Studio · R2.3-R 工程版与学习策略复盘</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f0f4f5;color:#183441;font:15px/1.6 system-ui,"Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1210px;margin:auto;padding:22px 24px}header,.line,nav,.controls,.legend{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header{justify-content:space-between;margin-bottom:17px}header b{letter-spacing:.4px}header small,footer,.note{color:#5d717e}header i{display:inline-block;vertical-align:-3px;width:19px;height:19px;background:#007766;clip-path:polygon(0 100%,40% 0,60% 0,100% 100%,70% 100%,50% 45%,30% 100%)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}h1{font-size:25px;line-height:1.4;margin:0}p{margin:6px 0 0}
+section,article{background:white;border:1px solid #d8e2e6;border-radius:15px;padding:15px 18px;min-width:0}section{margin:14px 0}
+button,select{border-radius:8px;border:1px solid #c9d9dd;cursor:pointer;background:white;color:inherit;padding:6px 11px;font:inherit}
+button:hover,button.selected{border-color:#087f72;background:#e2f4f1;color:#005e52}select{margin-left:auto;max-width:100%;font-weight:550;color:#005c50}
+#hint{color:#426070}.controls{padding-top:12px}input{flex:1;min-width:135px;accent-color:#007766;cursor:pointer}#tick{font-size:16px;font-weight:700;min-width:128px}
+nav{gap:6px;margin-top:12px}nav button{font-size:13px;padding:3px 10px}.tag{font-size:14px;background:var(--c);color:#fff;font-weight:650;border-radius:6px;padding:3px 9px}
+small{font-size:13px}.legend{margin-left:auto;font-size:13px}.legend b:before{content:"";display:inline-block;width:19px;height:3px;vertical-align:4px;margin-right:5px;background:currentColor}
+svg{display:block;max-width:100%;width:100%}.map{margin:12px 0 4px;border-radius:9px;background:#223744}.values{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+.values span{display:block;font-size:12px;color:#5d717e}.values b{font-size:19px;color:var(--c);font-weight:600}.values i{font-size:11px;font-style:normal;margin-left:2px;color:#577481}
+#charts svg{cursor:crosshair;touch-action:none}.note{font-size:13px;margin-top:8px}footer{font-size:13px;margin:10px 0}.focus{padding-top:6px;margin-top:9px;border-top:1px solid #e4ebee;color:#355669;font-size:13px}.focus b{color:#173b4b;font-weight:650}button:disabled{opacity:.45;cursor:default}
+@media(max-width:760px){main{padding:12px}.grid{grid-template-columns:minmax(0,1fr)}section,article{padding:12px}h1{font-size:21px}select{margin-left:0;width:100%}button{padding:5px 9px}.values b{font-size:16px}.values span,.note{font-size:12px}.controls{gap:6px}.controls input{order:4;flex-basis:100%}header{gap:3px}#tick{min-width:112px}.legend{margin:0}}
+
+#summary{background:#123343;color:#ecf8fb;border:0;padding:18px 21px}
+#summary h2{font-size:18px;font-weight:550;line-height:1.5;margin:0 0 12px}
+#summary .summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+#summary .summary b{font-size:19px;display:block;color:#90e6cf;font-weight:600}
+#summary small{color:#cadce1;display:block;font-size:13px}
+#summary p{font-size:13px;border-top:1px solid #385663;padding-top:10px;margin-top:12px}
+#remark{padding-top:8px;color:#405866;font-size:13px}
+#cases{font-size:14px}
+#hint{line-height:1.7}
+#hint strong{color:#00584e}
+@media(max-width:680px){#summary .summary{grid-template-columns:1fr;gap:6px}#summary .summary b{font-size:15px}#summary{padding:14px}#summary h2{font-size:16px}#summary small{font-size:12px}}
+</style>
+<main>
+<header><b><i></i> AutoDrive Studio</b><small>R2.3-R　/　局部控制复盘　/　物理仿真 · 10 Hz</small></header>
+<section id="summary"><h2>哪些动作改变了实际驾驶？</h2><div class="summary">__SUMMARY__</div><p>在下方切换场景。工程版同步改变长路车流和规划器，学习策略仅调整短路制动释放。两个试验分别以 Q 为基准。Studio 默认仍为 P。</p></section>
+<div class="line"><h1 id="title"></h1><select id="cases" aria-label="选择案例"></select></div>
+<p id="hint"></p>
+<section>
+<div class="controls"><strong id="tick"></strong><button id="prev" aria-label="上一帧">−1 帧</button><input type="range" id="scrub" aria-label="仿真帧"><button id="next" aria-label="下一帧">+1 帧</button><button id="reset">回到关键帧</button></div>
+<nav id="marks"></nav><div id="remark"></div>
+</section>
+<div class="grid">
+<article style="--c:#2662b3" id="p"></article>
+<article style="--c:#007866" id="q"></article>
+</div>
+<div class="note">行驶方向向右。横轴为相对自车的道路里程，弯道已展开。E 为自车，橙色高亮为观察对象。前后距离按两车中心计算，横向位置从 L1 中心向下量取。两幅图按同一仿真帧对齐，车道宽度与车身图标仅作示意。位置来自仿真真值，意图来自规划器的感知结果，只记录指向其他车道且得分达到 0.2 的信号。得分不代表概率。</div>
+<section>
+<div class="line"><b>车速与踏板</b><div class="legend"><b style="color:#2662b3">Q 基线</b><b id="legend" style="color:#007866">R 工程版</b><span>踏板负值表示制动</span></div></div>
+<div id="charts"></div>
+<div class="note">点击曲线或拖动上方滑块查看任意一帧，也可按 ← → 逐帧切换。浅灰虚线标记关键帧，深色竖线指示当前帧，下方数字为原始帧号。</div>
+</section>
+<footer>窗口选取自固定回归中的重点案例、首轮开发集的同一路况分支，以及两轮独立盲测中局部收益变化最大和最小的案例。差异为零时展示一个对照。仅展示两版均有记录的片段。纵向加加速度由相邻三帧车速二阶差分计算，保留正负号。片段用于检查局部行为，全程指标见开发报告。局部收益只计前 119 个帧间隔。全程制动冲击积分的单位为 m/s²。全部数据嵌入本页，无需联网。</footer>
+</main>
+<script>
+"use strict";
+const data=/*PAYLOAD*/;
+const el=x=>document.getElementById(x), colors=["#2662b3","#007866"];
+const names={start:"启动变道",complete:"完成变道",abort:"撤销变道",recovered:"回正完成"};
+let d,idx,plot;
+const fmt=(num,n=2)=>Number(num).toFixed(n);
+function vehicle(x,y,id,color,own){
+ return '<g transform="translate('+x+' '+y+')"><rect x="-15" y="-10" width="30" height="20" rx="5" fill="'+color+'" stroke="'+(own?'#fff':'#c7d6e0')+'" stroke-width="1.2"/><path d="M8 -7L12 -4V4L8 7Z" fill="#fff" opacity=".7"/><text x="-3" y="4.4" text-anchor="middle" font-weight="650" font-size="12.5" fill="'+(own?'white':'#213946')+'">'+id+'</text></g>';
+}
+function panel(a){
+ const row=d.rows[a][idx],f=d.lo+idx, event=d.events[a].filter(e=>e[0]<=f).at(-1);
+ let label=event?'第 '+event[0]+' 帧 · '+names[event[1]]:'当前目标 L'+(row[4]+1);
+ let content='<div class="line"><span class="tag">'+(a?d.arm:'Q 基线')+'</span><small>'+label+'</small><small style="margin-left:auto">剩余 '+fmt(d.finish-row[0],1)+' m</small></div>';
+ let pref='<svg viewBox="-28 0 572 154" class="map" role="img" aria-label="车道与周车位置">';
+ let road='<path d="M0 9H536M0 135H536" stroke="#90a6b2" stroke-width="2"/><path d="M0 51H536M0 93H536" stroke="#a3b8bf" stroke-dasharray="12 11"/><path d="M218 9V135" stroke="#89c4b9" stroke-dasharray="3 4"/>';
+ for(let lane=0;lane<3;lane++)road+='<text x="-23" y="'+(35+lane*42)+'" font-size="12" fill="#cedde4">L'+(1+lane)+'</text>';
+ for(let i of [-30,-15,0,15,30,45])road+='<text x="'+(218+6*i)+'" y="149" text-anchor="middle" font-size="11.5" fill="#c7d9de">'+i+' m</text>';
+ const focus=d.focus;
+ let detail="<b>"+focus+" 号车</b>　当前在显示范围外";
+ for(const [id,x,y,speed] of row[6]){
+  road+=vehicle(218+6*x,30-12*y,id,id===focus?'#ff9d2e':'#ffe1aa',false);
+  if(id===focus)detail="<b>"+id+" 号车</b>　"+(x<0?"后方 ":"前方 ")+fmt(Math.abs(x))+" m · 横向 "+fmt(-y)+" m · 车速 "+fmt(speed)+" m/s";
+ }
+ road+=vehicle(218,30-12*row[1],'E',colors[a],true);
+ const cue=row[7].find(x=>x[0]===focus);
+ detail+='<br>变道意图　'+(cue?'指向 L'+(cue[1]+1)+' · 得分 '+fmt(cue[2],4):'暂无记录');
+ let metrics=[['车速',fmt(row[2]),'m/s'],['踏板',fmt(row[3],3),''],['加加速度',row[5]===null?"—":fmt(row[5],1),'m/s³'],['目标车道','L'+(row[4]+1),'']];
+ el(a?'q':'p').innerHTML=content+pref+road+'</svg><div class="values">'+metrics.map(m=>'<div><span>'+m[0]+'</span><b>'+m[1]+'</b><i>'+m[2]+'</i></div>').join('')+'</div><div class="focus">'+detail+'</div>';
+}
+function charts(){
+ const width=Math.max(295,el('charts').clientWidth), left=56,scale=(width-left-22)/(d.hi-d.lo);
+ let s='<svg viewBox="0 0 '+width+' 242" role="img" aria-label="车速与踏板随时间的变化">';
+ for(let j=0;j<2;j++){
+  const top=22+108*j,values=d.rows.flat().map(r=>r[j+2]),lo=j?Math.floor(Math.min(0,...values)*10)/10:0,hi=j?Math.max(.1,Math.ceil(Math.max(...values)*10)/10):Math.ceil(Math.max(...values))+1;
+  const y=v=>top+81*(hi-v)/(hi-lo);
+  for(const v of new Set([hi,j?0:hi/2,lo])){
+   s+='<path stroke="#dce5e8" d="M'+left+' '+y(v)+'H'+(width-20)+'"/><text x="45" y="'+(y(v)+4)+'" text-anchor="end" font-size="12" fill="#4e6774">'+fmt(v,1)+'</text>';
+  }
+  s+='<text x="1" y="'+(top-9)+'" font-size="12" fill="#4e6774">'+(j?'踏板':'m/s')+'</text>';
+  for(const f of d.marks)s+='<path d="M'+(left+scale*(f-d.lo))+' '+top+'v81" stroke="#dde4e6" stroke-dasharray="3 4"/>';
+  for(let a=0;a<2;a++)s+='<polyline points="'+d.rows[a].map((r,i)=>fmt(left+i*scale)+','+fmt(y(r[j+2]))).join(" ")+'" fill="none" stroke="'+colors[a]+'" stroke-width="'+(a?2:3.2)+'" '+(a?'stroke-dasharray="6 3"':'')+'/>';
+ }
+ const ticks=width<500?3:7;
+ for(let i=0;i<ticks;i++){let offset=Math.round((d.hi-d.lo)*i/(ticks-1));s+='<text text-anchor="middle" x="'+(left+offset*scale)+'" y="233" font-size="12" fill="#4e6774">'+(d.lo+offset)+'</text>'}
+ el("charts").innerHTML=s+'<path id="cursor" d="M0 12V214" stroke="#293f4b" stroke-width="1.6"/></svg>';
+ plot={left,scale};seek(d.lo+idx)
+}
+function seek(f){
+ f=Math.min(d.hi,Math.max(d.lo,Math.round(f)));idx=f-d.lo;
+ el("tick").textContent="第 "+f+" 帧";el("scrub").value=f;el("prev").disabled=f===d.lo;el("next").disabled=f===d.hi;
+ for(const b of el("marks").querySelectorAll("button"))b.classList.toggle("selected",Number(b.textContent)===f);
+ panel(0);panel(1);el("cursor").setAttribute("transform","translate("+(plot.left+idx*plot.scale)+",0)");
+}
+function select(i){
+ d=data[i];idx=d.cursor-d.lo;
+ el("legend").textContent=d.arm;el("title").textContent=d.subject;el("remark").textContent=d.note;el("hint").textContent=d.hint;
+ el("scrub").min=d.lo;el("scrub").max=d.hi;
+ el("marks").innerHTML="<small>关键帧</small>";
+ for(const f of d.marks){const b=document.createElement("button");b.textContent=f;b.onclick=()=>seek(f);el("marks").append(b)}
+ charts();
+}
+data.forEach((v,i)=>el("cases").add(new Option(v.name+" · "+v.subject,i)));
+el("cases").onchange=e=>select(+e.target.value);
+el("prev").onclick=()=>seek(d.lo+idx-1);el("next").onclick=()=>seek(d.lo+idx+1);
+el("scrub").oninput=e=>seek(+e.target.value);el("reset").onclick=()=>seek(d.cursor);
+el("charts").onpointerdown=e=>seek(d.lo+(e.clientX-el("charts").getBoundingClientRect().left-plot.left)/plot.scale);
+window.onkeydown=e=>{if(["INPUT","SELECT"].includes(e.target.tagName))return;if(["ArrowLeft","ArrowRight"].includes(e.key)){e.preventDefault();seek(d.lo+idx+(e.key==="ArrowRight"?1:-1))}};
+window.onresize=charts;select(0)
+</script>
+</html>

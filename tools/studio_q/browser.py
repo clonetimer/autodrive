@@ -1,4 +1,4 @@
-"""Exercise both controller selections, exports and restored history in Studio."""
+"""Exercise the controller selections, exports and restored history in Studio."""
 
 import argparse
 import json
@@ -32,6 +32,11 @@ def check(python, chromium, versions=("P", "Q")):
             assert page.locator("#planner").input_value() == "P"
             for version in versions:
                 page.locator("#planner").select_option(version)
+                if version == "R":
+                    assert "短程与 Q 相同" in page.locator("#hint").inner_text()
+                    page.locator('.lengths label').nth(1).click()
+                    assert "周车行为" in page.locator("#hint").inner_text()
+                    page.locator('.lengths label').first.click()
                 page.locator("#run").click()
                 page.wait_for_function(
                     "v => document.querySelector('#context').innerText.includes('R2.3-'+v) && document.querySelector('#download').offsetWidth>0",
@@ -90,5 +95,6 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--python", default=sys.executable)
     ap.add_argument("--chromium")
+    ap.add_argument("--with-r", action="store_true")
     args = ap.parse_args()
-    check(args.python, args.chromium)
+    check(args.python, args.chromium, ("P", "Q", "R") if args.with_r else ("P", "Q"))

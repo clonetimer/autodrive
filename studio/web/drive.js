@@ -73,9 +73,13 @@
     $("run").disabled = pending || !connected || Boolean(active);
     $("stop").hidden = !driving;
     $("stop").disabled = pending;
+    const short = $("config").elements.km.value === "0";
+    const info = $("planner").value === "R"
+      ? short ? "短程与 Q 相同。选择 5 公里或更长路线，体验 R 的持续车流和并线规划。" : "R 同时调整周车行为与自车规划。仿真可随时停止。"
+      : short ? "首次体验建议选择短程。" : "长距离仿真需更多时间，可随时停止。";
     $("hint").textContent = active
       ? driving ? "暂停回放不会中断仿真。" : "其他任务正在运行，请稍候。"
-      : $("config").elements.km.value === "0" ? "首次体验建议选择短程。" : "长距离仿真需更多时间，可随时停止。";
+      : info;
     $("latest").hidden = job.status !== "running";
     $("latest").setAttribute("aria-pressed", String(follow));
     $("latest").disabled = $("slider").disabled = $("play").disabled = $("home").disabled = !job.frames.length;
