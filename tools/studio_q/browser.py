@@ -10,6 +10,23 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 
+def check_help(page):
+    settings = page.locator('[aria-controls="configHelp"]')
+    assert page.locator("#guide").is_hidden() and page.locator("#hint").is_hidden()
+    page.locator("#scene").select_option("panic")
+    settings.press("Enter")
+    assert page.locator("#guide").is_visible()
+    assert "刹停" in page.locator("#guide").inner_text()
+    page.keyboard.press("Escape")
+    assert page.locator("#configHelp").is_hidden()
+    assert settings.evaluate("button => button === document.activeElement")
+    page.locator("#scene").select_option("mixed")
+    page.locator('[aria-controls="driveHelp"]').click()
+    assert "前车净空" in page.locator("#driveHelp").inner_text()
+    page.mouse.click(5, 5)
+    assert page.locator("#driveHelp").is_hidden()
+
+
 def check(python, chromium, versions=("P", "Q")):
     if not __debug__:
         raise RuntimeError("Enable assertions")
@@ -30,13 +47,21 @@ def check(python, chromium, versions=("P", "Q")):
             page.on("pageerror", lambda e: errors.append(str(e)))
             page.goto(base)
             assert page.locator("#planner").input_value() == "P"
+            check_help(page)
             for version in versions:
+                page.set_viewport_size({"width": 1366, "height": 768})
                 page.locator("#planner").select_option(version)
                 if version == "R":
+                    settings = page.locator('[aria-controls="configHelp"]')
+                    settings.click()
+                    assert page.locator("#hint").is_visible()
                     assert "短程与 Q 相同" in page.locator("#hint").inner_text()
-                    page.locator('.lengths label').nth(1).click()
+                    page.locator("#configHelp .close").click()
+                    page.locator(".lengths label").nth(1).click()
+                    settings.click()
                     assert "周车行为" in page.locator("#hint").inner_text()
-                    page.locator('.lengths label').first.click()
+                    page.keyboard.press("Escape")
+                    page.locator(".lengths label").first.click()
                 page.locator("#run").click()
                 page.wait_for_function(
                     "v => document.querySelector('#context').innerText.includes('R2.3-'+v) && document.querySelector('#download').offsetWidth>0",
@@ -57,11 +82,22 @@ def check(python, chromium, versions=("P", "Q")):
                 assert expected and page.locator("#events button").count() == len(
                     expected
                 )
-                for width in (1280, 768, 360):
-                    page.set_viewport_size({"width": width, "height": 900})
+                assert page.locator("#summary").is_hidden()
+                assert page.locator("#warnings").is_hidden()
+                for width, height in ((1366, 768), (1280, 900), (768, 900), (360, 780)):
+                    page.set_viewport_size({"width": width, "height": height})
+                    if width >= 1280:
+                        assert page.evaluate("document.documentElement.scrollHeight <= innerHeight")
+                    page.locator("#summaryView").click()
+                    assert page.locator("#events").is_hidden()
+                    assert "最小净空" in page.locator("#summary").inner_text()
+                    page.locator("#eventView").click()
                     page.locator("#home").click()
                     page.locator("#events button").last.click()
                     assert int(page.locator("#slider").input_value()) == expected[-1]
+                    assert page.locator("#events button").last.evaluate(
+                        "button => button.classList.contains('current')"
+                    )
                     assert page.evaluate(
                         "document.documentElement.scrollWidth<=innerWidth"
                     )

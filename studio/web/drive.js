@@ -32,7 +32,7 @@
   const previewMap = stationMap([[0,24,0],[24,120,1/90]]);
   const example = {
     s:0, d:-3.5, yaw:0,
-    cars:[[-16,-7], [-9,0], [21,0], [30,-7], [43,-3.5]]
+    cars:[[-14,-7], [-9,0], [21,0], [30,-7], [38,-3.5]]
   };
 
   async function api(url, data) {
@@ -58,7 +58,29 @@
     box.replaceChildren(p);
   }
 
+  for (const button of document.querySelectorAll(".help")) {
+    const dialog = $(button.getAttribute("aria-controls"));
+    button.onclick = () => dialog.showModal();
+    dialog.querySelector(".close").onclick = () => dialog.close();
+    dialog.onclick = e => {
+      if (e.target !== dialog) return;
+      const rect = dialog.getBoundingClientRect();
+      if (e.clientX < rect.left || e.clientX > rect.right ||
+          e.clientY < rect.top || e.clientY > rect.bottom) dialog.close();
+    };
+  }
+
+  function showSummary(visible) {
+    $("summary").hidden = !visible;
+    $("events").hidden = visible;
+    $("eventView").setAttribute("aria-pressed", String(!visible));
+    $("summaryView").setAttribute("aria-pressed", String(visible));
+  }
+  $("eventView").onclick = () => showSummary(false);
+  $("summaryView").onclick = () => showSummary(true);
+
   function settingsChanged() {
+    $("sceneName").textContent = names[$("scene").value];
     $("guide").textContent = notes[$("scene").value];
     if (!id) $("heading").textContent = names[$("scene").value];
     controls();
@@ -74,16 +96,19 @@
     $("stop").hidden = !driving;
     $("stop").disabled = pending;
     const short = $("config").elements.km.value === "0";
-    const info = $("planner").value === "R"
-      ? short ? "短程与 Q 相同。选择 5 公里或更长路线，体验 R 的持续车流和并线规划。" : "R 同时调整周车行为与自车规划。仿真可随时停止。"
-      : short ? "首次体验建议选择短程。" : "长距离仿真需更多时间，可随时停止。";
-    $("hint").textContent = active
-      ? driving ? "暂停回放不会中断仿真。" : "其他任务正在运行，请稍候。"
-      : info;
+    const version = $("planner").value;
+    const info = version === "R"
+      ? short ? "R 的短程与 Q 相同。选择 5 公里或更长路线可体验持续车流和并线规划。" : "R 同时调整周车行为与自车规划。"
+      : version === "Q" ? "Q 用于验证周车意图辨识。" : "P 是当前已发布的默认版本。";
+    $("hint").textContent = info + (short ? "短程适合快速体验。" : "长距离仿真耗时较长，可随时停止。");
+    $("busy").hidden = !active || !!driving;
     $("latest").hidden = job.status !== "running";
     $("latest").setAttribute("aria-pressed", String(follow));
     $("latest").disabled = $("slider").disabled = $("play").disabled = $("home").disabled = !job.frames.length;
-    $("play").textContent = playing || follow ? "Ⅱ 暂停" : "▶ 播放";
+    const playLabel = playing || follow ? "暂停" : "播放";
+    $("play").classList.toggle("playing", playing || follow);
+    $("play").title = playLabel;
+    $("play").setAttribute("aria-label",playLabel);
     $("download").hidden = job.status !== "complete";
     if (!$("download").hidden) $("download").href = "/download/" + encodeURIComponent(id) + "/drive.json";
   }
@@ -100,13 +125,14 @@
       time.textContent = formatDate(item.started);
       desc.append(time);
       status.textContent = states[item.status] || "等待中";
+      status.dataset.state = item.status;
       b.append(desc,status);
       b.setAttribute("aria-current", String(item.id === id));
       b.disabled = pending || Boolean(active && active !== item.id);
       b.onclick = () => selectRun(item.id,item.status === "running");
       box.append(b);
     }
-    if (!history.length) placeholder(box,"仿真开始后，运行记录会保存在本机。");
+    if (!history.length) placeholder(box,"暂无记录");
   }
 
   async function refresh(restore = false) {
@@ -169,7 +195,9 @@
     follow = false;
     playing = live;
     message();
-    $("summary").hidden = true;
+    showSummary(false);
+    $("events").scrollTop = 0;
+    $("summary").replaceChildren();
     $("events").replaceChildren();
     $("eventCount").textContent = "";
     $("slider").max = 0;
@@ -199,11 +227,15 @@
             const b = document.createElement("button");
             const time = document.createElement("b");
             time.textContent = formatTime(row.i) + "." + row.i%10;
-            b.append(time,document.createTextNode(text));
+            const label = document.createElement("span");
+            label.textContent = text;
+            b.append(time,label);
+            b.dataset.frame = index;
             b.onclick = () => {
               seek(index);
-              $("events").querySelector(".current")?.classList.remove("current");
-              b.classList.add("current");
+              if (matchMedia("(max-width: 850px)").matches) {
+                document.querySelector(".driving").scrollIntoView({block:"nearest"});
+              }
             };
             events.append(b);
           }
@@ -238,7 +270,9 @@
       $("status").textContent = m ? (m.ok ? "任务通过" : "未通过") : states[job.status] || "读取中";
       $("status").dataset.state = m ? (m.ok ? "ok" : "warn") : job.status === "failed" ? "warn" : job.status;
     }
-    $("summary").hidden = !m;
+    $("summaryView").hidden = !m;
+    const warnings = $("warnings");
+    warnings.replaceChildren();
     if (m) {
       const summary = $("summary");
       summary.replaceChildren();
@@ -258,12 +292,12 @@
         const moves = thirds.map(x => x.moves).join(" / ");
         const counts = thirds.map(x => fixed(x.near_mean, 1)).join(" / ");
         item.textContent = `前、中、后段 · 平均近车 ${counts} 辆 · 完整换道 ${moves} 次 · 中后段参与换道 ${actors} 辆`;
-        item.title = "按路线里程三等分。仅统计越线及回稳时均在前后 60 米内的周车换道。";
+        item.className = "coverage";
         summary.append(item);
         if (!Object.values(coverage).every(Boolean)) {
           const label = document.createElement("strong");
           label.textContent = "中后段交互覆盖不足";
-          summary.append(label);
+          warnings.append(label);
         }
       }
       if (!m.ok) {
@@ -274,12 +308,13 @@
         const failed = Object.entries(m.checks || {}).filter(([,ok])=>!ok).map(([k])=>reasons[k]||k);
         const label = document.createElement("strong");
         label.textContent = "未通过项目　" + failed.join("、");
-        summary.append(label);
+        warnings.append(label);
       }
     }
+    warnings.hidden = !warnings.childElementCount;
     const count = $("events").querySelectorAll("button").length;
-    $("eventCount").textContent = count ? count + " 条 · 点击定位" : "";
-    if (!count) placeholder($("events"), id ? "暂无事件记录。" : "仿真中的切入、制动和变道等事件将在此显示。");
+    $("eventCount").textContent = count ? String(count) : "";
+    if (!count) placeholder($("events"), "暂无事件");
   }
 
   // The horizontal axis follows the tangent to the leftmost lane at the ego station.
@@ -311,14 +346,14 @@
     ctx.setTransform(density,0,0,density,0,0);
     ctx.clearRect(0,0,width,height);
     const map = preview ? previewMap : curve;
-    const scale = Math.min(height/21.5,width/(width < 540 ? 47 : 68));
+    const scale = Math.min(height/22,width/(width < 540 ? 47 : 68));
     const [x0,y0,h0] = map(f.s,-3.5), c = Math.cos(h0), s = Math.sin(h0);
     function at(ds,d) {
       const [x,y,h] = map(f.s+ds,d);
       return [width*.37+((x-x0)*c+(y-y0)*s)*scale,
         height*.50+((x-x0)*s-(y-y0)*c)*scale, h0-h];
     }
-    ctx.strokeStyle = "#a9e3ed0c";
+    ctx.strokeStyle = "#a9e3ed0e";
     ctx.lineWidth = 1;
     ctx.beginPath();
     for (let x=0;x<width;x+=34) {ctx.moveTo(x,0);ctx.lineTo(x,height);}
@@ -340,10 +375,10 @@
       ctx.beginPath();line(offset,-back,front);
       ctx.strokeStyle=color;ctx.lineWidth=size;ctx.stroke();
     }
-    band(-3.5,5.87,"#101f2a");
-    band(-3.5,5.65,"#435764");
-    band(-3.5,5.25,"#2a404d");
-    band(preview?-3.5:-3.5*f.target,1.71,"#117f7c52");
+    band(-3.5,6.12,"#0b1a26");
+    band(-3.5,5.88,"#425562");
+    band(-3.5,5.25,"#283c4c");
+    band(preview?-3.5:-3.5*f.target,1.71,"#01b7993b");
     edge(1.75,"#bdd3d9",1.6);edge(-8.75,"#bdd3d9",1.6);
     for (let t=Math.floor((f.s-back)/6)*6;t<front+f.s;t+=6) {
       // Start at a fixed world station so the markings move past the ego.
@@ -351,7 +386,7 @@
       if (a < -back-3 || a > front) continue;
       for (const offset of [-1.75,-5.25]) {
         ctx.beginPath();line(offset,a,a+3);
-        ctx.strokeStyle="#b0c3cc";ctx.lineWidth=1.45;ctx.stroke();
+        ctx.strokeStyle="#a3b4be";ctx.lineWidth=1.45;ctx.stroke();
       }
     }
     if (!preview) {
@@ -375,11 +410,17 @@
         ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fillStyle=fill;ctx.fill();
       }
       const paint = ego ? "#53efbe" : "#fbb65e";
-      shape(-2.31,-.94,4.62,1.88,.48,paint);
+      const body = ctx.createLinearGradient(0,-.94,0,.94);
+      body.addColorStop(0,ego?"#b1ffe6":"#ffdf9c");
+      body.addColorStop(.23,paint);
+      body.addColorStop(.75,paint);
+      body.addColorStop(1,ego?"#17b48d":"#dc853b");
+      shape(-2.31,-.94,4.62,1.88,.48,body);
       ctx.shadowColor="transparent";ctx.shadowBlur=0;ctx.shadowOffsetY=0;
-      shape(-1.56,-.82,2.97,1.64,.42,"#112e40");
-      shape(-1.05,-.65,1.69,1.30,.23,paint);
-      shape(.95,-1.04,.19,2.08,.08,"#112e40");
+      shape(-1.67,-.81,3.05,1.62,.45,"#102634");
+      shape(-1.08,-.65,1.62,1.30,.21,body);
+      shape(-.03,-.87,.09,1.74,.04,paint);
+      for (const y of [-1.05,.83]) shape(.9,y,.19,.22,.08,paint);
       for (const y of [-.72,.41]) {
         shape(1.99,y,.16,.31,.07,"#fff8d5");
         shape(-2.23,y,.16,.31,.07,ego && f.pedal<-.06?"#ff3223":"#e16050");
@@ -400,9 +441,16 @@
 
   function render(index) {
     const i = Math.floor(index), f = job.frames[i];
-    lastDrawn = i;
+    if (lastDrawn !== i) {
+      for (const button of $("events").querySelectorAll(".current")) button.classList.remove("current");
+      if (f?.events?.length) {
+        for (const button of $("events").querySelectorAll('[data-frame="' + i + '"]')) button.classList.add("current");
+      }
+    }
+    lastDrawn = f ? i : -1;
     $("slider").value = i;
     const end = Math.max(0,job.frames.length-1);
+    $("slider").style.setProperty("--played", (end ? i*100/end : 0) + "%");
     $("time").textContent = formatTime(i) + "." + i%10 + " / " + formatTime(end) + "." + end%10;
     draw(f || example,!f);
     $("phase").textContent = f ? phases[f.phase] || f.phase || "自主驾驶" : "场景示意";
@@ -412,15 +460,16 @@
     $("steer").textContent = fixed(f?.steer,3);
     $("pedalLabel").textContent = !f ? "纵向指令" : f.pedal<0 ? "制动指令" : "油门指令";
     $("pedal").textContent = f ? fixed(Math.abs(f.pedal),3) : "—";
-    $("traffic").textContent = f ? f.cars.length + " 辆 · km/h" : "";
+    $("traffic").textContent = f ? f.cars.length + " 辆" : "";
     let gap = Infinity;
     if (f) for (const [ds,d] of f.cars) if (ds>0 && Math.abs(f.d-d)<2.2) gap = Math.min(gap,ds-5);
     $("gap").textContent = fixed(gap);
     $("nav").textContent = !f ? "三车道 · 俯视" : (job.goal == null ? "自主选道" :
        "导航 " + lane(job.goal) + (job.deadline > f.s ? " · 剩余 " + fixed(job.deadline-f.s,0) + " m" : " · 目标区"));
-    $("intent").textContent = f ? f.intent || "未检测到明显意图变化" : "开始仿真后显示周车意图与控制状态。";
+    const intent = f ? f.intent || "未检测到明显意图变化" : "—";
+    $("intent").textContent = intent.replace(/周车 (\d+) 趋向 /g,"#$1 → ");
     $("progress").textContent = f ? fixed(f.s,0) + " / " + fixed(job.length,0) + " m" :
-       job.status === "running" ? "正在准备道路与车辆…" : id ? states[job.status] || "读取中…" : "等待开始";
+       job.status === "running" ? "正在准备道路与车辆…" : id ? states[job.status] || "读取中…" : "";
   }
 
   function pause() {
