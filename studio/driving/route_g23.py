@@ -156,7 +156,7 @@ def sections(p):
     return blocks
 
 
-def world(seed, p):
+def world(seed, p, dynamics=None):
     from metadrive import MetaDriveEnv
     from metadrive.component.map.pg_map import MapGenerateMethod
     from metadrive.component.vehicle.vehicle_type import TrafficDefaultVehicle
@@ -164,6 +164,8 @@ def world(seed, p):
     from metadrive.manager.traffic_manager import PGTrafficManager
     from metadrive.policy.base_policy import BasePolicy
 
+    update = dynamics.adapt if dynamics else adapt
+    target = dynamics.hint if dynamics else hint
     blocks = sections(p)
     names = [b["id"] for b in blocks[1:]]
     cfg = {
@@ -214,11 +216,11 @@ def world(seed, p):
                     o: observe(tm.road, o) for o in [ego, *tm._traffic_vehicles]
                 }
                 tm.cache_tick = tick
-                adapt(tm, tick)
+                update(tm, tick)
             cmd, reaction = command(
                 tm.road,
                 tm.observed[car],
-                hint(car, tick),
+                target(car, tick),
                 tm.observed.values(),
             )
             car.responses += int(reaction)
@@ -233,6 +235,7 @@ def world(seed, p):
         tm.corridor = route
         tm.road = CorridorRoad(route)
         tm.cache_tick = None
+        tm.flow_events = []
         for actor in p["traffic"]:
             cf = dict(tm.engine.global_config["traffic_vehicle_config"])
             cf.update(_spawn(tm.road, edges, net, actor))
@@ -240,6 +243,8 @@ def world(seed, p):
             car.script = dict(actor, moves=list(actor["moves"]))
             car.blocked = 0
             car.head = car.trailing = False
+            car.offer = None
+            car.yield_until = -1
             car.free_after = 1000
             car.parent_tm = tm
             car.responses = 0

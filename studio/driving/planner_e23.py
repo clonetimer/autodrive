@@ -116,6 +116,9 @@ class Unified(Relief):
                 return False
         return True
 
+    def adequate_pace(self, b, v, g, u, gap, w, near):
+        return u >= near - 1.5
+
     def decide(self, i, s, d, yaw, v, cars, best, value, rear, block, enter):
         a = self.lane
         self.wait = None
@@ -220,7 +223,7 @@ class Unified(Relief):
                     continue
                 gap, w = front(0, cars[j])
                 if (
-                    u >= near - 1.5
+                    self.adequate_pace(j, v, g, u, gap, w, near)
                     or (abs(w - u) < 0.8 and gap < 42)
                     or (gap < g + 14 and gap < 32 and w < self.desired - 1.5)
                 ):

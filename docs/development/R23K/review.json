@@ -1,0 +1,291 @@
+{
+  "91003.json.gz": {
+    "frames": 10852,
+    "events": [
+      {
+        "frame": 13,
+        "event": "start",
+        "source": 1,
+        "target": 0,
+        "station": 10.32,
+        "speed": 9.18,
+        "rear": false,
+        "block": false,
+        "enter": false,
+        "nearest_rear": [
+          -29.68,
+          7,
+          8.08,
+          0.08
+        ],
+        "projected_clearance": 14.69,
+        "relative_score": 3.21
+      },
+      {
+        "frame": 3052,
+        "event": "start",
+        "source": 0,
+        "target": 1,
+        "station": 2743.26,
+        "speed": 5.44,
+        "rear": false,
+        "block": false,
+        "enter": false,
+        "nearest_rear": [
+          -37.31,
+          2,
+          7.75,
+          1.51
+        ],
+        "projected_clearance": 7.1,
+        "relative_score": 3.4
+      },
+      {
+        "frame": 3054,
+        "event": "abort",
+        "source": 0,
+        "target": 1,
+        "station": 2744.35,
+        "speed": 5.43,
+        "rear": true,
+        "block": true,
+        "enter": false,
+        "nearest_rear": [
+          -36.8,
+          2,
+          8.18,
+          1.83
+        ],
+        "projected_clearance": 7.15,
+        "relative_score": 3.32
+      },
+      {
+        "frame": 3692,
+        "event": "start",
+        "source": 0,
+        "target": 1,
+        "station": 3274.02,
+        "speed": 5.45,
+        "rear": false,
+        "block": false,
+        "enter": false,
+        "nearest_rear": [
+          -28.95,
+          2,
+          6.75,
+          1.4
+        ],
+        "projected_clearance": 8.06,
+        "relative_score": 3.04
+      },
+      {
+        "frame": 3698,
+        "event": "abort",
+        "source": 0,
+        "target": 1,
+        "station": 3277.32,
+        "speed": 5.61,
+        "rear": true,
+        "block": false,
+        "enter": false,
+        "nearest_rear": [
+          -27.9,
+          2,
+          7.76,
+          2.09
+        ],
+        "projected_clearance": 7.89,
+        "relative_score": 2.46
+      },
+      {
+        "frame": 9433,
+        "event": "start",
+        "source": 0,
+        "target": 1,
+        "station": 8059.45,
+        "speed": 5.4,
+        "rear": false,
+        "block": false,
+        "enter": false,
+        "nearest_rear": null,
+        "projected_clearance": 6.66,
+        "relative_score": -0.31
+      },
+      {
+        "frame": 9448,
+        "event": "abort",
+        "source": 0,
+        "target": 1,
+        "station": 8069.23,
+        "speed": 7.68,
+        "rear": true,
+        "block": true,
+        "enter": false,
+        "nearest_rear": null,
+        "projected_clearance": 7.59,
+        "relative_score": 0.0
+      },
+      {
+        "frame": 9703,
+        "event": "start",
+        "source": 0,
+        "target": 1,
+        "station": 8262.05,
+        "speed": 6.91,
+        "rear": false,
+        "block": false,
+        "enter": false,
+        "nearest_rear": null,
+        "projected_clearance": 8.32,
+        "relative_score": -7.68
+      },
+      {
+        "frame": 9790,
+        "event": "start",
+        "source": 1,
+        "target": 2,
+        "station": 8323.11,
+        "speed": 7.15,
+        "rear": false,
+        "block": false,
+        "enter": false,
+        "nearest_rear": null,
+        "projected_clearance": 13.66,
+        "relative_score": 3.12
+      }
+    ]
+  },
+  "90001.json.gz": {
+    "frames": 9918,
+    "events": [
+      {
+        "frame": 13,
+        "event": "start",
+        "source": 1,
+        "target": 2,
+        "station": 10.58,
+        "speed": 9.06,
+        "rear": false,
+        "block": false,
+        "enter": false,
+        "nearest_rear": [
+          -25.35,
+          13,
+          8.07,
+          0.09
+        ],
+        "projected_clearance": 12.02,
+        "relative_score": 3.01
+      },
+      {
+        "frame": 979,
+        "event": "start",
+        "source": 2,
+        "target": 1,
+        "station": 932.61,
+        "speed": 8.7,
+        "rear": false,
+        "block": false,
+        "enter": false,
+        "nearest_rear": null,
+        "projected_clearance": 15.44,
+        "relative_score": 2.64
+      },
+      {
+        "frame": 7222,
+        "event": "start",
+        "source": 1,
+        "target": 2,
+        "station": 6157.12,
+        "speed": 8.81,
+        "rear": false,
+        "block": false,
+        "enter": false,
+        "nearest_rear": [
+          -23.78,
+          15,
+          9.18,
+          -0.75
+        ],
+        "projected_clearance": 8.62,
+        "relative_score": 4.33
+      },
+      {
+        "frame": 8839,
+        "event": "start",
+        "source": 2,
+        "target": 1,
+        "station": 7779.55,
+        "speed": 9.81,
+        "rear": false,
+        "block": false,
+        "enter": false,
+        "nearest_rear": [
+          -18.95,
+          2,
+          10.6,
+          -0.28
+        ],
+        "projected_clearance": 10.65,
+        "relative_score": 0.0
+      },
+      {
+        "frame": 8912,
+        "event": "start",
+        "source": 1,
+        "target": 0,
+        "station": 7852.01,
+        "speed": 10.0,
+        "rear": false,
+        "block": false,
+        "enter": false,
+        "nearest_rear": [
+          -44.98,
+          1,
+          9.88,
+          0.12
+        ],
+        "projected_clearance": 10.06,
+        "relative_score": 0.0
+      },
+      {
+        "frame": 8930,
+        "event": "abort",
+        "source": 1,
+        "target": 0,
+        "station": 7869.52,
+        "speed": 9.98,
+        "rear": true,
+        "block": true,
+        "enter": false,
+        "nearest_rear": [
+          -44.74,
+          1,
+          9.85,
+          0.79
+        ],
+        "projected_clearance": 10.03,
+        "relative_score": 0.0
+      },
+      {
+        "frame": 8995,
+        "event": "start",
+        "source": 1,
+        "target": 0,
+        "station": 7933.95,
+        "speed": 9.93,
+        "rear": false,
+        "block": false,
+        "enter": false,
+        "nearest_rear": [
+          -16.45,
+          2,
+          10.09,
+          0.17
+        ],
+        "projected_clearance": 7.53,
+        "relative_score": 0.0
+      }
+    ]
+  }
+}

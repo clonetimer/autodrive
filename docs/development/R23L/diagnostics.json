@@ -1,0 +1,740 @@
+{
+  "91003": {
+    "k": {
+      "holds": [],
+      "empty_s": 0.0,
+      "longest_empty_s": 0.0,
+      "final_mean_cars": 8.738436570192048,
+      "max_lead_over_group_m": 0,
+      "frames": 10852,
+      "events": [
+        [
+          13,
+          "start",
+          1,
+          0,
+          23.864607777448967
+        ],
+        [
+          66,
+          "complete",
+          1,
+          0,
+          0.0
+        ],
+        [
+          3052,
+          "start",
+          0,
+          1,
+          29.3973552349169
+        ],
+        [
+          3054,
+          "abort",
+          0,
+          1,
+          29.16202411204703
+        ],
+        [
+          3078,
+          "recovered",
+          0,
+          0,
+          0.0
+        ],
+        [
+          3692,
+          "start",
+          0,
+          1,
+          28.003337050612885
+        ],
+        [
+          3698,
+          "abort",
+          0,
+          1,
+          24.783903651180765
+        ],
+        [
+          3723,
+          "recovered",
+          0,
+          0,
+          0.0
+        ],
+        [
+          9433,
+          "start",
+          0,
+          1,
+          0.0
+        ],
+        [
+          9448,
+          "abort",
+          0,
+          1,
+          -14.671232814293163
+        ],
+        [
+          9479,
+          "recovered",
+          0,
+          0,
+          0.0
+        ],
+        [
+          9703,
+          "start",
+          0,
+          1,
+          0.0
+        ],
+        [
+          9762,
+          "complete",
+          0,
+          1,
+          0.0
+        ],
+        [
+          9790,
+          "start",
+          1,
+          2,
+          0.0
+        ],
+        [
+          9847,
+          "complete",
+          1,
+          2,
+          0.0
+        ]
+      ],
+      "entries": [
+        {
+          "frame": 13,
+          "from": 1,
+          "to": 0,
+          "approach": [],
+          "shared_destination": [],
+          "L_contested_at_start": false
+        },
+        {
+          "frame": 3052,
+          "from": 0,
+          "to": 1,
+          "approach": [
+            [
+              -37.31272874788971,
+              7.750461605968998,
+              1.5146520617399695
+            ]
+          ],
+          "shared_destination": [
+            [
+              7,
+              -13.58,
+              0.274
+            ]
+          ],
+          "L_contested_at_start": true
+        },
+        {
+          "frame": 3692,
+          "from": 0,
+          "to": 1,
+          "approach": [
+            [
+              -28.954855481064442,
+              6.749354185122156,
+              1.4000082079674137
+            ]
+          ],
+          "shared_destination": [],
+          "L_contested_at_start": true
+        },
+        {
+          "frame": 9433,
+          "from": 0,
+          "to": 1,
+          "approach": [],
+          "shared_destination": [],
+          "L_contested_at_start": true
+        },
+        {
+          "frame": 9703,
+          "from": 0,
+          "to": 1,
+          "approach": [],
+          "shared_destination": [],
+          "L_contested_at_start": false
+        },
+        {
+          "frame": 9790,
+          "from": 1,
+          "to": 2,
+          "approach": [],
+          "shared_destination": [],
+          "L_contested_at_start": false
+        }
+      ],
+      "interventions": {},
+      "follow_seconds": 527.1,
+      "first_pass_s": {
+        "1000": 101.2,
+        "2000": 215.7,
+        "3000": 336.6,
+        "4000": 456.8,
+        "5000": 578.9,
+        "6000": 696.2,
+        "7000": 814.5,
+        "8000": 933.3,
+        "9000": 1055.7
+      }
+    },
+    "l": {
+      "holds": [],
+      "empty_s": 0.0,
+      "longest_empty_s": 0.0,
+      "final_mean_cars": 7.86039495337356,
+      "max_lead_over_group_m": 0,
+      "frames": 10842,
+      "events": [
+        [
+          13,
+          "start",
+          1,
+          0,
+          25.157350246084533
+        ],
+        [
+          66,
+          "complete",
+          1,
+          0,
+          0.0
+        ],
+        [
+          6857,
+          "start",
+          0,
+          1,
+          24.201999868031116
+        ],
+        [
+          6901,
+          "complete",
+          0,
+          1,
+          0.0
+        ],
+        [
+          7047,
+          "start",
+          1,
+          0,
+          11.652397496030574
+        ],
+        [
+          7091,
+          "complete",
+          1,
+          0,
+          0.0
+        ],
+        [
+          8287,
+          "start",
+          0,
+          1,
+          19.728596654411202
+        ],
+        [
+          8345,
+          "complete",
+          0,
+          1,
+          0.0
+        ],
+        [
+          8412,
+          "start",
+          1,
+          2,
+          12.735176932332763
+        ],
+        [
+          8455,
+          "complete",
+          1,
+          2,
+          0.0
+        ]
+      ],
+      "entries": [
+        {
+          "frame": 13,
+          "from": 1,
+          "to": 0,
+          "approach": [],
+          "shared_destination": [],
+          "L_contested_at_start": false
+        },
+        {
+          "frame": 6857,
+          "from": 0,
+          "to": 1,
+          "approach": [],
+          "shared_destination": [],
+          "L_contested_at_start": false
+        },
+        {
+          "frame": 7047,
+          "from": 1,
+          "to": 0,
+          "approach": [],
+          "shared_destination": [],
+          "L_contested_at_start": false
+        },
+        {
+          "frame": 8287,
+          "from": 0,
+          "to": 1,
+          "approach": [],
+          "shared_destination": [],
+          "L_contested_at_start": false
+        },
+        {
+          "frame": 8412,
+          "from": 1,
+          "to": 2,
+          "approach": [],
+          "shared_destination": [],
+          "L_contested_at_start": false
+        }
+      ],
+      "interventions": {
+        "lower_transition_cap": 35,
+        "feedforward": 607,
+        "contested_lane_ticks": 62
+      },
+      "follow_seconds": 583.5,
+      "first_pass_s": {
+        "1000": 101.2,
+        "2000": 215.7,
+        "3000": 336.1,
+        "4000": 456.7,
+        "5000": 574.3,
+        "6000": 702.1,
+        "7000": 817.4,
+        "8000": 935.8,
+        "9000": 1058.1
+      }
+    }
+  },
+  "91000": {
+    "k": {
+      "holds": [
+        {
+          "begin": 68,
+          "end": 139,
+          "first": 83,
+          "drift_m": 0.041748046875,
+          "peak_speed": 0.14365953207287868,
+          "ok": true,
+          "peak_jerk": 20.473194868336133,
+          "peak_frame": 83,
+          "mean_jerk": 1.367035900686505,
+          "braking_samples": 72,
+          "settling": {
+            "peak_jerk": 20.473194868336133,
+            "peak_frame": 83,
+            "mean_jerk": 4.87697380928274,
+            "braking_samples": 11
+          }
+        },
+        {
+          "begin": 252,
+          "end": 323,
+          "first": 263,
+          "drift_m": 0.02569580078125,
+          "peak_speed": 0.07223301383038591,
+          "ok": true,
+          "peak_jerk": 39.663610223112215,
+          "peak_frame": 263,
+          "mean_jerk": 1.4259677968465851,
+          "braking_samples": 72,
+          "settling": {
+            "peak_jerk": 39.663610223112215,
+            "peak_frame": 263,
+            "mean_jerk": 4.695720936828775,
+            "braking_samples": 11
+          }
+        },
+        {
+          "begin": 429,
+          "end": 504,
+          "first": 441,
+          "drift_m": 0.02374267578125,
+          "peak_speed": 0.14502263071082513,
+          "ok": true,
+          "peak_jerk": 28.1896852027986,
+          "peak_frame": 441,
+          "mean_jerk": 1.3685172309461218,
+          "braking_samples": 76,
+          "settling": {
+            "peak_jerk": 28.1896852027986,
+            "peak_frame": 441,
+            "mean_jerk": 5.450568177691429,
+            "braking_samples": 11
+          }
+        }
+      ],
+      "empty_s": 0.0,
+      "longest_empty_s": 0.0,
+      "final_mean_cars": 9.114190687361418,
+      "max_lead_over_group_m": 0,
+      "frames": 8025,
+      "events": [
+        [
+          957,
+          "start",
+          1,
+          2,
+          10.60302521240196
+        ],
+        [
+          1000,
+          "complete",
+          1,
+          2,
+          0.0
+        ],
+        [
+          4616,
+          "start",
+          2,
+          1,
+          18.126308533441204
+        ],
+        [
+          4657,
+          "complete",
+          2,
+          1,
+          0.0
+        ],
+        [
+          4746,
+          "start",
+          1,
+          2,
+          24.959352474157782
+        ],
+        [
+          4786,
+          "complete",
+          1,
+          2,
+          0.0
+        ]
+      ],
+      "entries": [
+        {
+          "frame": 957,
+          "from": 1,
+          "to": 2,
+          "approach": [],
+          "shared_destination": [],
+          "L_contested_at_start": false
+        },
+        {
+          "frame": 4616,
+          "from": 2,
+          "to": 1,
+          "approach": [],
+          "shared_destination": [],
+          "L_contested_at_start": false
+        },
+        {
+          "frame": 4746,
+          "from": 1,
+          "to": 2,
+          "approach": [],
+          "shared_destination": [],
+          "L_contested_at_start": false
+        }
+      ],
+      "interventions": {},
+      "follow_seconds": 371.1,
+      "first_pass_s": {
+        "1000": 140.2,
+        "2000": 239.2,
+        "3000": 351.8,
+        "4000": 473.8,
+        "5000": 591.6,
+        "6000": 712.8
+      }
+    },
+    "l": {
+      "holds": [
+        {
+          "begin": 68,
+          "end": 139,
+          "first": 85,
+          "drift_m": 0.0164794921875,
+          "peak_speed": 0.09679782390596547,
+          "ok": true,
+          "peak_jerk": 13.668060302760754,
+          "peak_frame": 68,
+          "mean_jerk": 1.1118888920140546,
+          "braking_samples": 72,
+          "settling": {
+            "peak_jerk": 7.711738906528373,
+            "peak_frame": 86,
+            "mean_jerk": 4.260184548166152,
+            "braking_samples": 11
+          }
+        },
+        {
+          "begin": 252,
+          "end": 323,
+          "first": 297,
+          "drift_m": 0.02032470703125,
+          "peak_speed": 0.12204674631465018,
+          "ok": true,
+          "peak_jerk": 13.668060303729757,
+          "peak_frame": 252,
+          "mean_jerk": 2.156242129922368,
+          "braking_samples": 53,
+          "settling": {
+            "peak_jerk": 5.778297597817943,
+            "peak_frame": 298,
+            "mean_jerk": 1.4326107269083495,
+            "braking_samples": 11
+          }
+        },
+        {
+          "begin": 429,
+          "end": 504,
+          "first": 479,
+          "drift_m": 0.0347900390625,
+          "peak_speed": 0.1775254011163122,
+          "ok": true,
+          "peak_jerk": 13.66844177243971,
+          "peak_frame": 430,
+          "mean_jerk": 2.127512094237078,
+          "braking_samples": 53,
+          "settling": {
+            "peak_jerk": 8.200852302292589,
+            "peak_frame": 481,
+            "mean_jerk": 1.4251716622124762,
+            "braking_samples": 11
+          }
+        }
+      ],
+      "empty_s": 0.0,
+      "longest_empty_s": 0.0,
+      "final_mean_cars": 11.878231547396028,
+      "max_lead_over_group_m": 0,
+      "frames": 7943,
+      "events": [
+        [
+          957,
+          "start",
+          1,
+          2,
+          11.670535880322547
+        ],
+        [
+          1000,
+          "complete",
+          1,
+          2,
+          0.0
+        ]
+      ],
+      "entries": [
+        {
+          "frame": 957,
+          "from": 1,
+          "to": 2,
+          "approach": [],
+          "shared_destination": [],
+          "L_contested_at_start": false
+        }
+      ],
+      "interventions": {
+        "stop_preview_release": 3,
+        "feedforward": 252,
+        "contested_lane_ticks": 4
+      },
+      "follow_seconds": 512.8,
+      "first_pass_s": {
+        "1000": 140.2,
+        "2000": 238.0,
+        "3000": 347.7,
+        "4000": 464.0,
+        "5000": 580.7,
+        "6000": 698.0
+      }
+    }
+  },
+  "91006": {
+    "k": {
+      "holds": [
+        {
+          "begin": 54,
+          "end": 137,
+          "first": 89,
+          "drift_m": 0.0291748046875,
+          "peak_speed": 0.13960891962101324,
+          "ok": true,
+          "peak_jerk": 6.262350082349499,
+          "peak_frame": 70,
+          "mean_jerk": 0.9013936855167166,
+          "braking_samples": 84,
+          "settling": {
+            "peak_jerk": 4.994682688258262,
+            "peak_frame": 91,
+            "mean_jerk": 0.5827042612939365,
+            "braking_samples": 11
+          }
+        },
+        {
+          "begin": 245,
+          "end": 326,
+          "first": 275,
+          "drift_m": 0.04278564453125,
+          "peak_speed": 0.18285816907952732,
+          "ok": true,
+          "peak_jerk": 6.9270091131363865,
+          "peak_frame": 278,
+          "mean_jerk": 0.7694238349105478,
+          "braking_samples": 79,
+          "settling": {
+            "peak_jerk": 0.8598327636721081,
+            "peak_frame": 267,
+            "mean_jerk": 0.1857803457248281,
+            "braking_samples": 11
+          }
+        },
+        {
+          "begin": 430,
+          "end": 509,
+          "first": 459,
+          "drift_m": 0.03271484375,
+          "peak_speed": 0.1545491814617753,
+          "ok": true,
+          "peak_jerk": 10.116195678727191,
+          "peak_frame": 430,
+          "mean_jerk": 0.8923387527625877,
+          "braking_samples": 80,
+          "settling": {
+            "peak_jerk": 4.515594057744973,
+            "peak_frame": 461,
+            "mean_jerk": 0.5581201308237296,
+            "braking_samples": 11
+          }
+        }
+      ],
+      "empty_s": 0.0,
+      "longest_empty_s": 0.0,
+      "final_mean_cars": 13.5417943107221,
+      "max_lead_over_group_m": 0,
+      "frames": 6630,
+      "events": [],
+      "entries": [],
+      "interventions": {},
+      "follow_seconds": 264.0,
+      "first_pass_s": {
+        "1000": 144.7,
+        "2000": 245.9,
+        "3000": 347.5,
+        "4000": 465.3,
+        "5000": 585.8
+      }
+    },
+    "l": {
+      "holds": [
+        {
+          "begin": 54,
+          "end": 137,
+          "first": 89,
+          "drift_m": 0.0291748046875,
+          "peak_speed": 0.13960891962101324,
+          "ok": true,
+          "peak_jerk": 6.262350082349499,
+          "peak_frame": 70,
+          "mean_jerk": 0.9013936855167166,
+          "braking_samples": 84,
+          "settling": {
+            "peak_jerk": 4.994682688258262,
+            "peak_frame": 91,
+            "mean_jerk": 0.5827042612939365,
+            "braking_samples": 11
+          }
+        },
+        {
+          "begin": 245,
+          "end": 326,
+          "first": 260,
+          "drift_m": 0.04827880859375,
+          "peak_speed": 0.19098955392886113,
+          "ok": true,
+          "peak_jerk": 4.752980964283479,
+          "peak_frame": 263,
+          "mean_jerk": 0.48770446150845603,
+          "braking_samples": 82,
+          "settling": {
+            "peak_jerk": 3.661108017002981,
+            "peak_frame": 256,
+            "mean_jerk": 2.627574313784728,
+            "braking_samples": 11
+          }
+        },
+        {
+          "begin": 430,
+          "end": 509,
+          "first": 447,
+          "drift_m": 0.04461669921875,
+          "peak_speed": 0.1838206052781748,
+          "ok": true,
+          "peak_jerk": 10.116195678687312,
+          "peak_frame": 430,
+          "mean_jerk": 0.6283803610315769,
+          "braking_samples": 80,
+          "settling": {
+            "peak_jerk": 3.661113977490724,
+            "peak_frame": 441,
+            "mean_jerk": 2.6976433751974604,
+            "braking_samples": 11
+          }
+        }
+      ],
+      "empty_s": 0.0,
+      "longest_empty_s": 0.0,
+      "final_mean_cars": 12.939945404913558,
+      "max_lead_over_group_m": 0,
+      "frames": 6525,
+      "events": [],
+      "entries": [],
+      "interventions": {
+        "feedforward": 267,
+        "contested_lane_ticks": 57
+      },
+      "follow_seconds": 229.2,
+      "first_pass_s": {
+        "1000": 144.7,
+        "2000": 245.9,
+        "3000": 346.9,
+        "4000": 461.7,
+        "5000": 580.2
+      }
+    }
+  }
+}

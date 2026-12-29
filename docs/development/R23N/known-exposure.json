@@ -1,0 +1,606 @@
+{
+  "boundaries_ticks": [
+    150,
+    240,
+    300,
+    600
+  ],
+  "pairs": {
+    "82003": {
+      "m": {
+        "km": 5.865312437350181,
+        "return_delay_ticks": [
+          2588,
+          293
+        ],
+        "brake_samples": 812,
+        "over_5": 25,
+        "abs_integral": 69.54692579262657
+      },
+      "n": {
+        "km": 5.865312437350181,
+        "return_delay_ticks": [
+          2588,
+          293
+        ],
+        "brake_samples": 812,
+        "over_5": 25,
+        "abs_integral": 69.54692579262657
+      }
+    },
+    "82004": {
+      "m": {
+        "km": 9.175558181360023,
+        "return_delay_ticks": [
+          9661,
+          10231
+        ],
+        "brake_samples": 1543,
+        "over_5": 12,
+        "abs_integral": 94.33581871344111
+      },
+      "n": {
+        "km": 9.175558181360023,
+        "return_delay_ticks": [
+          9661,
+          10231
+        ],
+        "brake_samples": 1543,
+        "over_5": 12,
+        "abs_integral": 94.33581871344111
+      }
+    },
+    "84010": {
+      "m": {
+        "km": 8.10048363329219,
+        "return_delay_ticks": [
+          1412,
+          1372,
+          758,
+          57
+        ],
+        "brake_samples": 1645,
+        "over_5": 15,
+        "abs_integral": 84.69785724580548
+      },
+      "n": {
+        "km": 8.10048363329219,
+        "return_delay_ticks": [
+          1412,
+          1372,
+          758,
+          1041,
+          2023,
+          1098
+        ],
+        "brake_samples": 1914,
+        "over_5": 23,
+        "abs_integral": 124.12551692293835
+      }
+    },
+    "85002": {
+      "m": {
+        "km": 9.786194070746387,
+        "return_delay_ticks": [
+          1534,
+          2121,
+          43,
+          3056,
+          155
+        ],
+        "brake_samples": 1913,
+        "over_5": 12,
+        "abs_integral": 83.45242859022709
+      },
+      "n": {
+        "km": 9.786194070746387,
+        "return_delay_ticks": [
+          1534,
+          2121,
+          152,
+          2945,
+          167
+        ],
+        "brake_samples": 1910,
+        "over_5": 12,
+        "abs_integral": 83.40175158205892
+      }
+    },
+    "86004": {
+      "m": {
+        "km": 7.376742740278072,
+        "return_delay_ticks": [
+          895,
+          468,
+          5962
+        ],
+        "brake_samples": 1184,
+        "over_5": 0,
+        "abs_integral": 46.75087917018805
+      },
+      "n": {
+        "km": 7.376742740278072,
+        "return_delay_ticks": [
+          895,
+          468,
+          5962
+        ],
+        "brake_samples": 1184,
+        "over_5": 0,
+        "abs_integral": 46.75087917018805
+      }
+    },
+    "86005": {
+      "m": {
+        "km": 8.825975145190691,
+        "return_delay_ticks": [
+          1846
+        ],
+        "brake_samples": 1519,
+        "over_5": 39,
+        "abs_integral": 146.8879635226075
+      },
+      "n": {
+        "km": 8.825975145190691,
+        "return_delay_ticks": [
+          1846
+        ],
+        "brake_samples": 1519,
+        "over_5": 39,
+        "abs_integral": 146.8879635226075
+      }
+    },
+    "88005": {
+      "m": {
+        "km": 8.207397656504034,
+        "return_delay_ticks": [
+          877
+        ],
+        "brake_samples": 899,
+        "over_5": 5,
+        "abs_integral": 47.428075333469266
+      },
+      "n": {
+        "km": 8.207397656504034,
+        "return_delay_ticks": [
+          877
+        ],
+        "brake_samples": 899,
+        "over_5": 5,
+        "abs_integral": 47.428075333469266
+      }
+    },
+    "88007": {
+      "m": {
+        "km": 8.90624100580741,
+        "return_delay_ticks": [],
+        "brake_samples": 645,
+        "over_5": 22,
+        "abs_integral": 50.66574639624175
+      },
+      "n": {
+        "km": 8.90624100580741,
+        "return_delay_ticks": [],
+        "brake_samples": 645,
+        "over_5": 22,
+        "abs_integral": 50.66574639624175
+      }
+    },
+    "90001": {
+      "m": {
+        "km": 8.855557328789724,
+        "return_delay_ticks": [
+          920,
+          6175,
+          1596
+        ],
+        "brake_samples": 564,
+        "over_5": 38,
+        "abs_integral": 109.15527040781694
+      },
+      "n": {
+        "km": 8.855557328789724,
+        "return_delay_ticks": [
+          920,
+          6175,
+          1596
+        ],
+        "brake_samples": 564,
+        "over_5": 38,
+        "abs_integral": 109.15527040781694
+      }
+    },
+    "90003": {
+      "m": {
+        "km": 9.115712331320141,
+        "return_delay_ticks": [
+          117,
+          2305
+        ],
+        "brake_samples": 1247,
+        "over_5": 13,
+        "abs_integral": 48.53767091125151
+      },
+      "n": {
+        "km": 9.115712331320141,
+        "return_delay_ticks": [],
+        "brake_samples": 1439,
+        "over_5": 11,
+        "abs_integral": 49.817193874627115
+      }
+    },
+    "91000": {
+      "m": {
+        "km": 6.804853046711178,
+        "return_delay_ticks": [
+          3619,
+          85
+        ],
+        "brake_samples": 769,
+        "over_5": 42,
+        "abs_integral": 113.42338873137044
+      },
+      "n": {
+        "km": 6.804853046711178,
+        "return_delay_ticks": [],
+        "brake_samples": 610,
+        "over_5": 40,
+        "abs_integral": 96.99649415454503
+      }
+    },
+    "91003": {
+      "m": {
+        "km": 9.234121826518091,
+        "return_delay_ticks": [
+          6791,
+          146,
+          1196
+        ],
+        "brake_samples": 1490,
+        "over_5": 19,
+        "abs_integral": 114.58330479724648
+      },
+      "n": {
+        "km": 9.234121826518091,
+        "return_delay_ticks": [
+          6791
+        ],
+        "brake_samples": 1189,
+        "over_5": 21,
+        "abs_integral": 97.99756434754673
+      }
+    },
+    "91006": {
+      "m": {
+        "km": 5.627939198576126,
+        "return_delay_ticks": [],
+        "brake_samples": 810,
+        "over_5": 12,
+        "abs_integral": 50.13602035942004
+      },
+      "n": {
+        "km": 5.627939198576126,
+        "return_delay_ticks": [],
+        "brake_samples": 810,
+        "over_5": 12,
+        "abs_integral": 49.808397736322675
+      }
+    },
+    "91007": {
+      "m": {
+        "km": 7.641956328983258,
+        "return_delay_ticks": [
+          5500
+        ],
+        "brake_samples": 766,
+        "over_5": 30,
+        "abs_integral": 79.12770014183785
+      },
+      "n": {
+        "km": 7.641956328983258,
+        "return_delay_ticks": [
+          5500
+        ],
+        "brake_samples": 766,
+        "over_5": 30,
+        "abs_integral": 79.12770014183785
+      }
+    },
+    "93001": {
+      "m": {
+        "km": 8.749295278416472,
+        "return_delay_ticks": [
+          5689,
+          607,
+          97
+        ],
+        "brake_samples": 935,
+        "over_5": 36,
+        "abs_integral": 87.31866826917427
+      },
+      "n": {
+        "km": 8.749295278416472,
+        "return_delay_ticks": [
+          5689,
+          607,
+          2081,
+          2737
+        ],
+        "brake_samples": 894,
+        "over_5": 38,
+        "abs_integral": 88.41729004662568
+      }
+    },
+    "93004": {
+      "m": {
+        "km": 6.849400434464646,
+        "return_delay_ticks": [
+          426,
+          73,
+          1037,
+          2668,
+          3368
+        ],
+        "brake_samples": 1208,
+        "over_5": 47,
+        "abs_integral": 138.4330330200061
+      },
+      "n": {
+        "km": 6.849400434464646,
+        "return_delay_ticks": [
+          426,
+          6071
+        ],
+        "brake_samples": 1032,
+        "over_5": 41,
+        "abs_integral": 139.18796036410066
+      }
+    },
+    "93005": {
+      "m": {
+        "km": 9.004670694726745,
+        "return_delay_ticks": [
+          6331,
+          153
+        ],
+        "brake_samples": 1634,
+        "over_5": 8,
+        "abs_integral": 69.61206525273529
+      },
+      "n": {
+        "km": 9.004670694726745,
+        "return_delay_ticks": [
+          6331,
+          174,
+          445,
+          655
+        ],
+        "brake_samples": 1765,
+        "over_5": 14,
+        "abs_integral": 71.79198883645144
+      }
+    },
+    "93006": {
+      "m": {
+        "km": 6.146425958200182,
+        "return_delay_ticks": [],
+        "brake_samples": 651,
+        "over_5": 12,
+        "abs_integral": 49.72270462322322
+      },
+      "n": {
+        "km": 6.146425958200182,
+        "return_delay_ticks": [],
+        "brake_samples": 651,
+        "over_5": 13,
+        "abs_integral": 49.960446151882586
+      }
+    },
+    "96000": {
+      "m": {
+        "km": 6.435154070625991,
+        "return_delay_ticks": [],
+        "brake_samples": 794,
+        "over_5": 27,
+        "abs_integral": 85.82810145864237
+      },
+      "n": {
+        "km": 6.435154070625991,
+        "return_delay_ticks": [],
+        "brake_samples": 794,
+        "over_5": 27,
+        "abs_integral": 85.82810145864237
+      }
+    },
+    "96001": {
+      "m": {
+        "km": 9.870818192515854,
+        "return_delay_ticks": [
+          2410,
+          2626
+        ],
+        "brake_samples": 878,
+        "over_5": 24,
+        "abs_integral": 81.1720592790146
+      },
+      "n": {
+        "km": 9.870818192515854,
+        "return_delay_ticks": [
+          2410,
+          2626
+        ],
+        "brake_samples": 874,
+        "over_5": 20,
+        "abs_integral": 75.25311188988626
+      }
+    },
+    "96002": {
+      "m": {
+        "km": 7.488996269169354,
+        "return_delay_ticks": [
+          1265,
+          170,
+          630,
+          2426
+        ],
+        "brake_samples": 1109,
+        "over_5": 22,
+        "abs_integral": 82.23021890901822
+      },
+      "n": {
+        "km": 7.488996269169354,
+        "return_delay_ticks": [
+          1265,
+          630,
+          2426
+        ],
+        "brake_samples": 1115,
+        "over_5": 22,
+        "abs_integral": 82.28237799676658
+      }
+    },
+    "96003": {
+      "m": {
+        "km": 9.11280172950393,
+        "return_delay_ticks": [
+          1047,
+          342,
+          3551,
+          833,
+          815,
+          160,
+          177,
+          296,
+          350,
+          101,
+          235
+        ],
+        "brake_samples": 2144,
+        "over_5": 20,
+        "abs_integral": 137.07991928013374
+      },
+      "n": {
+        "km": 9.11280172950393,
+        "return_delay_ticks": [
+          1047,
+          342,
+          3551,
+          833,
+          815,
+          162,
+          1328
+        ],
+        "brake_samples": 2046,
+        "over_5": 22,
+        "abs_integral": 130.83920635756118
+      }
+    },
+    "96004": {
+      "m": {
+        "km": 6.553067677237442,
+        "return_delay_ticks": [
+          1030,
+          81,
+          4025
+        ],
+        "brake_samples": 1510,
+        "over_5": 15,
+        "abs_integral": 96.7059413007909
+      },
+      "n": {
+        "km": 6.553067677237442,
+        "return_delay_ticks": [
+          1030,
+          4025
+        ],
+        "brake_samples": 1511,
+        "over_5": 15,
+        "abs_integral": 96.80649844936555
+      }
+    },
+    "96005": {
+      "m": {
+        "km": 9.549590949198537,
+        "return_delay_ticks": [],
+        "brake_samples": 1000,
+        "over_5": 7,
+        "abs_integral": 48.48687905173221
+      },
+      "n": {
+        "km": 9.549590949198537,
+        "return_delay_ticks": [],
+        "brake_samples": 1000,
+        "over_5": 7,
+        "abs_integral": 48.48687905173221
+      }
+    },
+    "96006": {
+      "m": {
+        "km": 7.4029324740976445,
+        "return_delay_ticks": [],
+        "brake_samples": 622,
+        "over_5": 25,
+        "abs_integral": 62.590865782557266
+      },
+      "n": {
+        "km": 7.4029324740976445,
+        "return_delay_ticks": [],
+        "brake_samples": 637,
+        "over_5": 21,
+        "abs_integral": 56.9809688120366
+      }
+    },
+    "96007": {
+      "m": {
+        "km": 9.153049906660094,
+        "return_delay_ticks": [
+          1513
+        ],
+        "brake_samples": 1438,
+        "over_5": 31,
+        "abs_integral": 115.71943907348566
+      },
+      "n": {
+        "km": 9.153049906660094,
+        "return_delay_ticks": [
+          1513
+        ],
+        "brake_samples": 1438,
+        "over_5": 31,
+        "abs_integral": 115.71943907348566
+      }
+    }
+  },
+  "totals": {
+    "m": {
+      "km": 209.84024856624438,
+      "return_bins": [
+        9,
+        6,
+        2,
+        4,
+        39
+      ],
+      "brake_samples": 29729,
+      "over_5": 558,
+      "over_5_per_km": 2.6591657406650717,
+      "abs_integral": 2193.6289454140638,
+      "abs_integral_per_km": 10.453804550853636
+    },
+    "n": {
+      "km": 209.84024856624438,
+      "return_bins": [
+        0,
+        4,
+        1,
+        4,
+        41
+      ],
+      "brake_samples": 29561,
+      "over_5": 561,
+      "over_5_per_km": 2.6734623306686474,
+      "abs_integral": 2187.5995665848045,
+      "abs_integral_per_km": 10.42507136515425
+    }
+  }
+}

@@ -248,6 +248,20 @@
         item.textContent = text;
         summary.append(item);
       }
+      if (m.traffic) {
+        const item = document.createElement("span");
+        const {thirds, actors, coverage} = m.traffic;
+        const moves = thirds.map(x => x.moves).join(" / ");
+        const counts = thirds.map(x => fixed(x.near_mean, 1)).join(" / ");
+        item.textContent = `前、中、后段 · 平均近车 ${counts} 辆 · 完整换道 ${moves} 次 · 中后段参与换道 ${actors} 辆`;
+        item.title = "按路线里程三等分。仅统计越线及回稳时均在前后 60 米内的周车换道。";
+        summary.append(item);
+        if (!Object.values(coverage).every(Boolean)) {
+          const label = document.createElement("strong");
+          label.textContent = "中后段交互覆盖不足";
+          summary.append(label);
+        }
+      }
       if (!m.ok) {
         const reasons = {clean:"事故或提前终止",traffic:"周车交互",route:"完成路线",
           tracking:"轨迹跟踪",gap:"车辆净空",settled:"末段回稳",comfort:"舒适性",

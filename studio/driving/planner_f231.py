@@ -1,7 +1,7 @@
 """Stop-retention revision. The original F evidence and scoring stay intact."""
 
+from planner_a23 import clip, front
 from planner_f23 import TrafficPlanner
-from planner_a23 import front, clip
 
 
 class QueuePlanner(TrafficPlanner):
@@ -10,6 +10,9 @@ class QueuePlanner(TrafficPlanner):
         self.standstill = False
         self.motion_ticks = 0
         self.hard_until = -1
+
+    def queue_brake_step(self, previous, v, gap, u, enter):
+        return 0.115
 
     def control(self, goal, v, cars, lanes, enter):
         previous = self.pedal
@@ -31,8 +34,9 @@ class QueuePlanner(TrafficPlanner):
             space = max(0.5, gap - 4 + u * u / 13 - 0.4 * v)
             need = v * v / (2 * space)
             if need > 2.6:
+                step = self.queue_brake_step(previous, v, gap, u, enter)
                 self.pedal = min(
-                    self.pedal, max(previous - 0.115, -clip(need / 8, 0, 0.56))
+                    self.pedal, max(previous - step, -clip(need / 8, 0, 0.56))
                 )
                 self.flags = "brake"
         # The ordinary gap controller may ask to advance a few metres

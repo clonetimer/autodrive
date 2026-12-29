@@ -1,0 +1,290 @@
+{
+  "boundaries_ticks": [
+    150,
+    240,
+    300,
+    600
+  ],
+  "pairs": {
+    "98000": {
+      "m": {
+        "km": 5.609313223429757,
+        "return_delay_ticks": [
+          2922,
+          123,
+          189
+        ],
+        "brake_samples": 871,
+        "over_5": 21,
+        "abs_integral": 67.9296514917982
+      },
+      "n": {
+        "km": 5.609313223429757,
+        "return_delay_ticks": [
+          2922
+        ],
+        "brake_samples": 819,
+        "over_5": 21,
+        "abs_integral": 66.0179378597886
+      }
+    },
+    "98001": {
+      "m": {
+        "km": 7.590810928658712,
+        "return_delay_ticks": [
+          2468,
+          6772,
+          533
+        ],
+        "brake_samples": 1472,
+        "over_5": 10,
+        "abs_integral": 50.429479309092336
+      },
+      "n": {
+        "km": 7.590810928658712,
+        "return_delay_ticks": [
+          2468
+        ],
+        "brake_samples": 1429,
+        "over_5": 10,
+        "abs_integral": 48.37090421137907
+      }
+    },
+    "98002": {
+      "m": {
+        "km": 6.506549251153456,
+        "return_delay_ticks": [
+          1189
+        ],
+        "brake_samples": 774,
+        "over_5": 36,
+        "abs_integral": 98.78404187806387
+      },
+      "n": {
+        "km": 6.506549251153456,
+        "return_delay_ticks": [
+          1189
+        ],
+        "brake_samples": 774,
+        "over_5": 36,
+        "abs_integral": 98.78404187806387
+      }
+    },
+    "98003": {
+      "m": {
+        "km": 9.300142929519566,
+        "return_delay_ticks": [
+          592,
+          141,
+          8187
+        ],
+        "brake_samples": 873,
+        "over_5": 75,
+        "abs_integral": 167.9382493863897
+      },
+      "n": {
+        "km": 9.300142929519566,
+        "return_delay_ticks": [
+          592,
+          3977,
+          4160
+        ],
+        "brake_samples": 1254,
+        "over_5": 30,
+        "abs_integral": 121.66877879222977
+      }
+    },
+    "98004": {
+      "m": {
+        "km": 7.190421314041438,
+        "return_delay_ticks": [
+          1809,
+          53
+        ],
+        "brake_samples": 1750,
+        "over_5": 8,
+        "abs_integral": 70.40820183798262
+      },
+      "n": {
+        "km": 7.190421314041438,
+        "return_delay_ticks": [
+          1809,
+          417,
+          1547,
+          968
+        ],
+        "brake_samples": 1784,
+        "over_5": 18,
+        "abs_integral": 88.99214638312448
+      }
+    },
+    "98005": {
+      "m": {
+        "km": 9.73042021787447,
+        "return_delay_ticks": [
+          1667,
+          7018,
+          673
+        ],
+        "brake_samples": 2150,
+        "over_5": 3,
+        "abs_integral": 62.255701075906316
+      },
+      "n": {
+        "km": 9.73042021787447,
+        "return_delay_ticks": [
+          1667,
+          7018,
+          673
+        ],
+        "brake_samples": 2150,
+        "over_5": 3,
+        "abs_integral": 62.255701075906316
+      }
+    },
+    "98006": {
+      "m": {
+        "km": 7.107890235636806,
+        "return_delay_ticks": [
+          174
+        ],
+        "brake_samples": 939,
+        "over_5": 31,
+        "abs_integral": 79.970136719229
+      },
+      "n": {
+        "km": 7.107890235636806,
+        "return_delay_ticks": [],
+        "brake_samples": 933,
+        "over_5": 19,
+        "abs_integral": 49.808143491131105
+      }
+    },
+    "98007": {
+      "m": {
+        "km": 9.872317430973755,
+        "return_delay_ticks": [],
+        "brake_samples": 1737,
+        "over_5": 76,
+        "abs_integral": 206.76376502118717
+      },
+      "n": {
+        "km": 9.872317430973755,
+        "return_delay_ticks": [],
+        "brake_samples": 1737,
+        "over_5": 76,
+        "abs_integral": 206.76376502118717
+      }
+    },
+    "98008": {
+      "m": {
+        "km": 5.10671874680776,
+        "return_delay_ticks": [
+          922
+        ],
+        "brake_samples": 295,
+        "over_5": 5,
+        "abs_integral": 28.33747671384224
+      },
+      "n": {
+        "km": 5.10671874680776,
+        "return_delay_ticks": [
+          922
+        ],
+        "brake_samples": 295,
+        "over_5": 5,
+        "abs_integral": 28.33747671384224
+      }
+    },
+    "98009": {
+      "m": {
+        "km": 7.809504987699554,
+        "return_delay_ticks": [
+          7444,
+          7583
+        ],
+        "brake_samples": 520,
+        "over_5": 3,
+        "abs_integral": 34.80975677776096
+      },
+      "n": {
+        "km": 7.809504987699554,
+        "return_delay_ticks": [
+          7444,
+          7583
+        ],
+        "brake_samples": 520,
+        "over_5": 3,
+        "abs_integral": 34.80975677776096
+      }
+    },
+    "98010": {
+      "m": {
+        "km": 5.933162239980548,
+        "return_delay_ticks": [],
+        "brake_samples": 569,
+        "over_5": 33,
+        "abs_integral": 64.17752076569734
+      },
+      "n": {
+        "km": 5.933162239980548,
+        "return_delay_ticks": [],
+        "brake_samples": 569,
+        "over_5": 33,
+        "abs_integral": 64.17752076569734
+      }
+    },
+    "98011": {
+      "m": {
+        "km": 9.002098492064832,
+        "return_delay_ticks": [
+          1627
+        ],
+        "brake_samples": 1317,
+        "over_5": 22,
+        "abs_integral": 88.72720803387412
+      },
+      "n": {
+        "km": 9.002098492064832,
+        "return_delay_ticks": [
+          1627
+        ],
+        "brake_samples": 1317,
+        "over_5": 22,
+        "abs_integral": 88.72720803387412
+      }
+    }
+  },
+  "totals": {
+    "m": {
+      "km": 90.75934999784066,
+      "return_bins": [
+        3,
+        2,
+        0,
+        2,
+        13
+      ],
+      "brake_samples": 13267,
+      "over_5": 323,
+      "over_5_per_km": 3.5588619795942216,
+      "abs_integral": 1020.5311890108238,
+      "abs_integral_per_km": 11.244364233934071
+    },
+    "n": {
+      "km": 90.75934999784066,
+      "return_bins": [
+        0,
+        0,
+        0,
+        2,
+        15
+      ],
+      "brake_samples": 13581,
+      "over_5": 276,
+      "over_5_per_km": 3.0410089980433597,
+      "abs_integral": 958.713381003985,
+      "abs_integral_per_km": 10.56324644267279
+    }
+  }
+}

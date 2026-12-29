@@ -1,0 +1,352 @@
+{
+  "84010": {
+    "N": {
+      "sha256": "ed81ed7a8a75d49a4773490ab47e791169733e12d6953ffa3e95365c83ec24aa",
+      "pass_all": true,
+      "time_s": 956.7,
+      "completed": 9,
+      "aborts": 0,
+      "min_gap_m": 5.50755877924137,
+      "rear_gap_m": 5.50755877924137,
+      "quality": {
+        "brake_jerk_mean": 0.6485136725336387,
+        "brake_jerk_peak": 6.523602894357694,
+        "peak_deceleration": 2.241213768100181,
+        "brake_frames": 1914,
+        "hard_brake_frames": 0
+      },
+      "peak_lateral": 2.2086207648117484,
+      "pedal_step": 0.10500000000000001,
+      "final_moves": 19
+    },
+    "keep": {
+      "sha256": "13f1ceea766137f423808de092899b33d71c92ddc1577f29cc07c3d698a916f2",
+      "pass_all": true,
+      "time_s": 958.5,
+      "completed": 9,
+      "aborts": 1,
+      "min_gap_m": 5.894134522168283,
+      "rear_gap_m": 5.894134522168283,
+      "quality": {
+        "brake_jerk_mean": 0.6327167757299983,
+        "brake_jerk_peak": 6.523602894357694,
+        "peak_deceleration": 2.241213768100181,
+        "brake_frames": 1823,
+        "hard_brake_frames": 0
+      },
+      "peak_lateral": 2.264811245897159,
+      "pedal_step": 0.10500000000000001,
+      "final_moves": 20
+    },
+    "restore": {
+      "sha256": "2d41d574be7b27dfb8bf4858c6318a7cc46df61ea9ff28f69e79afd72fd6c69f",
+      "pass_all": true,
+      "time_s": 958.5,
+      "completed": 9,
+      "aborts": 1,
+      "min_gap_m": 5.894134522168283,
+      "rear_gap_m": 5.894134522168283,
+      "quality": {
+        "brake_jerk_mean": 0.6327167757299983,
+        "brake_jerk_peak": 6.523602894357694,
+        "peak_deceleration": 2.241213768100181,
+        "brake_frames": 1823,
+        "hard_brake_frames": 0
+      },
+      "peak_lateral": 2.264811245897159,
+      "pedal_step": 0.10500000000000001,
+      "final_moves": 20
+    },
+    "match": {
+      "sha256": "ab2d30fc317b2ffb17f2b14059b2b1a7edebb40809a58816b0c1b60184aeed70",
+      "pass_all": true,
+      "time_s": 952.9,
+      "completed": 9,
+      "aborts": 1,
+      "min_gap_m": 7.361786051366092,
+      "rear_gap_m": 7.361786051366092,
+      "quality": {
+        "brake_jerk_mean": 0.6268676640298149,
+        "brake_jerk_peak": 6.523602894357694,
+        "peak_deceleration": 2.241213768100181,
+        "brake_frames": 2011,
+        "hard_brake_frames": 0
+      },
+      "peak_lateral": 2.2086207648117484,
+      "pedal_step": 0.10500000000000001,
+      "final_moves": 18
+    },
+    "parallel": {
+      "sha256": "e861c4dca58b3149be9611dab13cf491d9aa01b3b8361b41bdca7514fc5b3f4f",
+      "pass_all": true,
+      "time_s": 956.7,
+      "completed": 9,
+      "aborts": 0,
+      "min_gap_m": 5.5075758113669355,
+      "rear_gap_m": 5.5075758113669355,
+      "quality": {
+        "brake_jerk_mean": 0.6478070332707018,
+        "brake_jerk_peak": 6.5231839973858285,
+        "peak_deceleration": 2.2420288782619835,
+        "brake_frames": 1915,
+        "hard_brake_frames": 0
+      },
+      "peak_lateral": 2.2086209966693326,
+      "pedal_step": 0.10500000000000001,
+      "final_moves": 19
+    },
+    "sustain": {
+      "sha256": "8b8658724af67239f730b36e100a4f5f639c7481b5f20b6344f1d40a83031439",
+      "pass_all": true,
+      "time_s": 958.5,
+      "completed": 9,
+      "aborts": 1,
+      "min_gap_m": 5.549026489964094,
+      "rear_gap_m": 5.549026489964094,
+      "quality": {
+        "brake_jerk_mean": 0.6265180706747049,
+        "brake_jerk_peak": 6.523602894357694,
+        "peak_deceleration": 2.241213768100181,
+        "brake_frames": 1838,
+        "hard_brake_frames": 0
+      },
+      "peak_lateral": 2.264811245897159,
+      "pedal_step": 0.10500000000000001,
+      "final_moves": 20
+    },
+    "pace": {
+      "sha256": "044ce8b42aac327229ea5ee8144567c15411d5c87804739d0eb9883ba2211111",
+      "pass_all": true,
+      "time_s": 961.5,
+      "completed": 9,
+      "aborts": 1,
+      "min_gap_m": 7.361786051366092,
+      "rear_gap_m": 7.361786051366092,
+      "quality": {
+        "brake_jerk_mean": 0.6659993344748552,
+        "brake_jerk_peak": 6.523602894357694,
+        "peak_deceleration": 2.241213768100181,
+        "brake_frames": 1962,
+        "hard_brake_frames": 0
+      },
+      "peak_lateral": 2.2086207648117484,
+      "pedal_step": 0.10500000000000001,
+      "final_moves": 22
+    },
+    "cruise": {
+      "sha256": "5eca820d7dc22e5f667dfc87e82fa025bcb535ed4c4a95d0580c795bb6aa0393",
+      "pass_all": true,
+      "time_s": 961.3,
+      "completed": 9,
+      "aborts": 0,
+      "min_gap_m": 7.361786051366092,
+      "rear_gap_m": 7.361786051366092,
+      "quality": {
+        "brake_jerk_mean": 0.6799731081083965,
+        "brake_jerk_peak": 6.523602894357694,
+        "peak_deceleration": 2.4700546264940115,
+        "brake_frames": 1899,
+        "hard_brake_frames": 0
+      },
+      "peak_lateral": 2.2086207648117484,
+      "pedal_step": 0.10500000000000001,
+      "final_moves": 22
+    },
+    "def": {
+      "sha256": "13da92233f935d8e2621ed0f6aa5a6a92e75a24136746938672a90612c3f8978",
+      "pass_all": true,
+      "time_s": 952.9,
+      "completed": 9,
+      "aborts": 0,
+      "min_gap_m": 7.361786051366092,
+      "rear_gap_m": 7.361786051366092,
+      "quality": {
+        "brake_jerk_mean": 0.6336241456073715,
+        "brake_jerk_peak": 6.523602894357694,
+        "peak_deceleration": 2.241213768100181,
+        "brake_frames": 2001,
+        "hard_brake_frames": 0
+      },
+      "peak_lateral": 2.2086207648117484,
+      "pedal_step": 0.10500000000000001,
+      "final_moves": 18
+    },
+    "free": {
+      "sha256": "13da92233f935d8e2621ed0f6aa5a6a92e75a24136746938672a90612c3f8978",
+      "pass_all": true,
+      "time_s": 952.9,
+      "completed": 9,
+      "aborts": 0,
+      "min_gap_m": 7.361786051366092,
+      "rear_gap_m": 7.361786051366092,
+      "quality": {
+        "brake_jerk_mean": 0.6336241456073715,
+        "brake_jerk_peak": 6.523602894357694,
+        "peak_deceleration": 2.241213768100181,
+        "brake_frames": 2001,
+        "hard_brake_frames": 0
+      },
+      "peak_lateral": 2.2086207648117484,
+      "pedal_step": 0.10500000000000001,
+      "final_moves": 18
+    }
+  },
+  "98008": {
+    "N": {
+      "sha256": "7174a66b5d825d1a7fbb0824c97398d8938a8d548612277e0b3c603aa310bb21",
+      "pass_all": false,
+      "time_s": 589.7,
+      "completed": 3,
+      "aborts": 0,
+      "min_gap_m": 11.775584279504958,
+      "rear_gap_m": 12.308143349221687,
+      "quality": {
+        "brake_jerk_mean": 0.9605924309777023,
+        "brake_jerk_peak": 10.035673183561045,
+        "peak_deceleration": 3.44310692455009,
+        "brake_frames": 295,
+        "hard_brake_frames": 0
+      },
+      "peak_lateral": 1.7968917581537491,
+      "pedal_step": 0.10500000000000001,
+      "final_moves": 0
+    },
+    "flow": {
+      "sha256": "771ee514b8b8de2ca442edd46a44a78defa0815e1b44d525246920ea18ba5393",
+      "pass_all": true,
+      "time_s": 589.7,
+      "completed": 3,
+      "aborts": 0,
+      "min_gap_m": 9.455075054228939,
+      "rear_gap_m": 9.455075054228939,
+      "quality": {
+        "brake_jerk_mean": 0.9605953886679406,
+        "brake_jerk_peak": 10.035673183561045,
+        "peak_deceleration": 3.44310692455009,
+        "brake_frames": 295,
+        "hard_brake_frames": 0
+      },
+      "peak_lateral": 1.7968917581537491,
+      "pedal_step": 0.10500000000000001,
+      "final_moves": 3
+    }
+  },
+  "91000": {
+    "N": {
+      "sha256": "486081c98553f0e0a168087e97ea6bb36c2ee857708216511b1c5f48942230a0",
+      "pass_all": true,
+      "time_s": 794.3,
+      "completed": 1,
+      "aborts": 0,
+      "min_gap_m": 4.775146484375,
+      "rear_gap_m": 4.775146484375,
+      "quality": {
+        "brake_jerk_mean": 1.5901064615499194,
+        "brake_jerk_peak": 14.967157361609829,
+        "peak_deceleration": 4.877457245934522,
+        "brake_frames": 610,
+        "hard_brake_frames": 0
+      },
+      "peak_lateral": 1.9113383573524205,
+      "pedal_step": 0.11499999999999999,
+      "final_moves": 11
+    },
+    "a": {
+      "sha256": "24e5f79240a63f1e632e56e16d84f45b40afa19f859bfdc6cd3ad0dbb11b9776",
+      "pass_all": true,
+      "time_s": 794.3,
+      "completed": 1,
+      "aborts": 0,
+      "min_gap_m": 4.775146484375,
+      "rear_gap_m": 4.775146484375,
+      "quality": {
+        "brake_jerk_mean": 1.5868896721930787,
+        "brake_jerk_peak": 13.675063263765885,
+        "peak_deceleration": 4.762539163987167,
+        "brake_frames": 611,
+        "hard_brake_frames": 0
+      },
+      "peak_lateral": 1.9113383573524205,
+      "pedal_step": 0.10500000000000001,
+      "final_moves": 11
+    },
+    "b": {
+      "sha256": "72e86c39466024717f94360005216a551de82efbf4fc8608a426952b0238df6f",
+      "pass_all": true,
+      "time_s": 794.3,
+      "completed": 1,
+      "aborts": 0,
+      "min_gap_m": 4.775146484375,
+      "rear_gap_m": 4.775146484375,
+      "quality": {
+        "brake_jerk_mean": 1.584201662697022,
+        "brake_jerk_peak": 13.675062353146394,
+        "peak_deceleration": 4.691015814016364,
+        "brake_frames": 611,
+        "hard_brake_frames": 0
+      },
+      "peak_lateral": 1.9113383573524205,
+      "pedal_step": 0.10500000000000001,
+      "final_moves": 11
+    }
+  },
+  "93001": {
+    "N": {
+      "sha256": "06e1e4396437d13c5eea54f92d875837cade5af00ab6d13ee1882dc00371eccf",
+      "pass_all": true,
+      "time_s": 1035.3,
+      "completed": 4,
+      "aborts": 1,
+      "min_gap_m": 4.82086181640625,
+      "rear_gap_m": 4.82086181640625,
+      "quality": {
+        "brake_jerk_mean": 0.9890077186423457,
+        "brake_jerk_peak": 13.299685975077935,
+        "peak_deceleration": 4.659480196886152,
+        "brake_frames": 894,
+        "hard_brake_frames": 0
+      },
+      "peak_lateral": 3.3398735883708563,
+      "pedal_step": 0.10500000000000001,
+      "final_moves": 16
+    },
+    "a": {
+      "sha256": "d2e9f3919870fc2fc93802960032878c3143814f38434d38dc31cb52a0fea1a0",
+      "pass_all": true,
+      "time_s": 1035.3,
+      "completed": 4,
+      "aborts": 0,
+      "min_gap_m": 4.82086181640625,
+      "rear_gap_m": 4.82086181640625,
+      "quality": {
+        "brake_jerk_mean": 0.9214470750294097,
+        "brake_jerk_peak": 13.299685975077935,
+        "peak_deceleration": 4.56150616436144,
+        "brake_frames": 851,
+        "hard_brake_frames": 0
+      },
+      "peak_lateral": 2.8656731457720723,
+      "pedal_step": 0.10500000000000001,
+      "final_moves": 16
+    },
+    "b": {
+      "sha256": "7bc75f1c4068e68812af0803020968322f2f8a36d8ace8484a930b43a58394f8",
+      "pass_all": true,
+      "time_s": 1035.3,
+      "completed": 4,
+      "aborts": 0,
+      "min_gap_m": 4.82086181640625,
+      "rear_gap_m": 4.82086181640625,
+      "quality": {
+        "brake_jerk_mean": 0.9889811886287381,
+        "brake_jerk_peak": 13.299685975077935,
+        "peak_deceleration": 4.659480196886152,
+        "brake_frames": 894,
+        "hard_brake_frames": 0
+      },
+      "peak_lateral": 1.9133058602187065,
+      "pedal_step": 0.10500000000000001,
+      "final_moves": 16
+    }
+  }
+}

@@ -1,0 +1,261 @@
+{
+  "radius_m": 60.0,
+  "missed": {
+    "98008": {
+      "m": {
+        "thirds": [
+          {
+            "frames": 1809,
+            "near_mean": 5.851851851851852,
+            "moves": 2,
+            "actors": 2,
+            "into_ego": 1,
+            "out_of_ego": 0,
+            "front_entries": 0,
+            "braking": 0
+          },
+          {
+            "frames": 2033,
+            "near_mean": 8.85489424495819,
+            "moves": 9,
+            "actors": 5,
+            "into_ego": 0,
+            "out_of_ego": 1,
+            "front_entries": 0,
+            "braking": 0
+          },
+          {
+            "frames": 2055,
+            "near_mean": 9.909975669099756,
+            "moves": 0,
+            "actors": 0,
+            "into_ego": 0,
+            "out_of_ego": 0,
+            "front_entries": 0,
+            "braking": 0
+          }
+        ],
+        "trace_sha256": "7174a66b5d825d1a7fbb0824c97398d8938a8d548612277e0b3c603aa310bb21",
+        "final_move": {
+          "within_range": 0,
+          "outside_range": 12,
+          "actors": 5,
+          "nearest_m": 69.82328463888825,
+          "observations": [
+            {
+              "frame": 3867,
+              "actor": 14,
+              "source": 1,
+              "target": 2,
+              "ds_m": -95.54393696205398
+            },
+            {
+              "frame": 4032,
+              "actor": 11,
+              "source": 2,
+              "target": 1,
+              "ds_m": -113.59656975798634
+            },
+            {
+              "frame": 4092,
+              "actor": 3,
+              "source": 1,
+              "target": 0,
+              "ds_m": -103.24388455774215
+            },
+            {
+              "frame": 4277,
+              "actor": 0,
+              "source": 0,
+              "target": 1,
+              "ds_m": -106.33178643409201
+            },
+            {
+              "frame": 4422,
+              "actor": 7,
+              "source": 0,
+              "target": 1,
+              "ds_m": -72.83567151366424
+            },
+            {
+              "frame": 4672,
+              "actor": 11,
+              "source": 1,
+              "target": 0,
+              "ds_m": -87.52380020564078
+            },
+            {
+              "frame": 4737,
+              "actor": 7,
+              "source": 1,
+              "target": 2,
+              "ds_m": -69.82328463888825
+            },
+            {
+              "frame": 4842,
+              "actor": 14,
+              "source": 2,
+              "target": 1,
+              "ds_m": -112.2495491636364
+            },
+            {
+              "frame": 5022,
+              "actor": 11,
+              "source": 0,
+              "target": 1,
+              "ds_m": -125.63594057374212
+            },
+            {
+              "frame": 5197,
+              "actor": 14,
+              "source": 1,
+              "target": 0,
+              "ds_m": -101.3604410384296
+            },
+            {
+              "frame": 5637,
+              "actor": 14,
+              "source": 0,
+              "target": 1,
+              "ds_m": -125.83261209626926
+            },
+            {
+              "frame": 5767,
+              "actor": 11,
+              "source": 1,
+              "target": 0,
+              "ds_m": -97.85810719719666
+            }
+          ]
+        }
+      },
+      "n": {
+        "thirds": [
+          {
+            "frames": 1809,
+            "near_mean": 5.851851851851852,
+            "moves": 2,
+            "actors": 2,
+            "into_ego": 1,
+            "out_of_ego": 0,
+            "front_entries": 0,
+            "braking": 0
+          },
+          {
+            "frames": 2033,
+            "near_mean": 8.85489424495819,
+            "moves": 9,
+            "actors": 5,
+            "into_ego": 0,
+            "out_of_ego": 1,
+            "front_entries": 0,
+            "braking": 0
+          },
+          {
+            "frames": 2055,
+            "near_mean": 9.909975669099756,
+            "moves": 0,
+            "actors": 0,
+            "into_ego": 0,
+            "out_of_ego": 0,
+            "front_entries": 0,
+            "braking": 0
+          }
+        ],
+        "trace_sha256": "7174a66b5d825d1a7fbb0824c97398d8938a8d548612277e0b3c603aa310bb21",
+        "final_move": {
+          "within_range": 0,
+          "outside_range": 12,
+          "actors": 5,
+          "nearest_m": 69.82328463888825,
+          "observations": [
+            {
+              "frame": 3867,
+              "actor": 14,
+              "source": 1,
+              "target": 2,
+              "ds_m": -95.54393696205398
+            },
+            {
+              "frame": 4032,
+              "actor": 11,
+              "source": 2,
+              "target": 1,
+              "ds_m": -113.59656975798634
+            },
+            {
+              "frame": 4092,
+              "actor": 3,
+              "source": 1,
+              "target": 0,
+              "ds_m": -103.24388455774215
+            },
+            {
+              "frame": 4277,
+              "actor": 0,
+              "source": 0,
+              "target": 1,
+              "ds_m": -106.33178643409201
+            },
+            {
+              "frame": 4422,
+              "actor": 7,
+              "source": 0,
+              "target": 1,
+              "ds_m": -72.83567151366424
+            },
+            {
+              "frame": 4672,
+              "actor": 11,
+              "source": 1,
+              "target": 0,
+              "ds_m": -87.52380020564078
+            },
+            {
+              "frame": 4737,
+              "actor": 7,
+              "source": 1,
+              "target": 2,
+              "ds_m": -69.82328463888825
+            },
+            {
+              "frame": 4842,
+              "actor": 14,
+              "source": 2,
+              "target": 1,
+              "ds_m": -112.2495491636364
+            },
+            {
+              "frame": 5022,
+              "actor": 11,
+              "source": 0,
+              "target": 1,
+              "ds_m": -125.63594057374212
+            },
+            {
+              "frame": 5197,
+              "actor": 14,
+              "source": 1,
+              "target": 0,
+              "ds_m": -101.3604410384296
+            },
+            {
+              "frame": 5637,
+              "actor": 14,
+              "source": 0,
+              "target": 1,
+              "ds_m": -125.83261209626926
+            },
+            {
+              "frame": 5767,
+              "actor": 11,
+              "source": 1,
+              "target": 0,
+              "ds_m": -97.85810719719666
+            }
+          ]
+        }
+      }
+    }
+  }
+}

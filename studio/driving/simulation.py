@@ -1,30 +1,34 @@
 """MetaDrive closed loop used by Studio, the Windows smoke test and local validation."""
 
-from math import hypot
 import random
+from math import hypot
 from statistics import mean
 
 import cases_f23
-import cases_g23
+import cases_h23
+
+# Keep the traffic injection point used by the historical paired trials.
+import flow_o23 as flow_k23
 import route_f23
 import route_g23
-from planner_g23 import IntentPlanner
-from sensing import Sensing
-from score_f23 import measure
+from planner_j23 import ShortPlanner
+from planner_o23 import IntegratedPlanner as CooperativePlanner
 from retention import retention
+from score_f23 import measure
+from sensing import Sensing
 
 
 def settings(request):
     seed, km = request["seed"], request["km"]
     index = cases_f23.FAMILIES.index(request["scene"])
     if km:
-        return cases_g23.sample(random.Random(seed), index, km)
+        return cases_h23.sample(random.Random(seed), index, km)
     return cases_f23.sample(random.Random(seed), index, False)
 
 
 def drive(seed, p, consumer=None):
     long = "start_position" in p
-    env, road = (route_g23 if long else route_f23).world(seed, p)
+    env, road = route_g23.world(seed, p, flow_k23) if long else route_f23.world(seed, p)
     try:
         road["goal_lane"] = p["goal_lane"]
         road["goal_s"] = (
@@ -32,7 +36,7 @@ def drive(seed, p, consumer=None):
         )
         if abs(road["finish"] - p["expected_m"]) > 0.02:
             raise ValueError("Route length mismatch")
-        plan = IntentPlanner.from_map(road)
+        plan = (CooperativePlanner if long else ShortPlanner).from_map(road)
         if long:
             plan.road = route_g23.CorridorRoad(road)
         observer = Sensing(seed, p["lagged"])
@@ -108,6 +112,8 @@ def drive(seed, p, consumer=None):
             events=plan.events,
             predictions=predictions,
         )
+        if long:
+            data["flow_events"] = tm.flow_events
     finally:
         env.close()
     data["metrics"] = evaluate(data)

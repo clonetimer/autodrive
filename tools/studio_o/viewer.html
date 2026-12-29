@@ -1,0 +1,758 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'">
+<title>AutoDrive Studio R2.3-O · 周车交互与驾驶品质</title>
+<style>
+:root{--ink:#172e43;--soft:#536b7d;--line:#dce6eb;--n:#465fa8;--o:#007564;--pale:#e6f5ef;--warn:#a63c27;--road:#233b50;--hot:#ff896b}
+*{box-sizing:border-box}
+body{margin:0;background:#f2f6f8;color:var(--ink);font:14px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei","Noto Sans CJK SC",sans-serif;font-variant-numeric:tabular-nums}
+button,select,input{font:inherit;color:inherit;cursor:pointer}
+button,select{background:white;border:1px solid #d0dce4;border-radius:7px;padding:6px 12px;line-height:1.45}
+button:hover,select:hover,.chip:hover{background:#f0faf7;color:var(--o);border-color:#79b6a6}
+button:focus-visible,select:focus-visible,input:focus-visible,canvas:focus-visible,summary:focus-visible{outline:3px solid #33a790;outline-offset:3px}
+button:disabled{opacity:.44;cursor:default}
+h1,h2,p{margin:0}h1{font-size:24px;font-weight:730;letter-spacing:-.5px;line-height:1.3}h2{font-size:16px}
+small,.sub,.legend,footer{color:var(--soft);font-size:13px}.sub{margin-top:4px}
+main,.mast{max-width:1170px;margin:auto;padding:0 25px}
+header{background:#fff;border-bottom:1px solid var(--line)}
+.mast,.row,.legend,.title,.rail,.transport,.cardhead,.chipset,.chartbar,.arms,.tools{display:flex;align-items:center;flex-wrap:wrap;gap:9px}
+.row,.title,.rail,.transport,.cardhead,.chartbar{justify-content:space-between}
+.mast{height:58px;font-size:18px;font-weight:720;letter-spacing:-.5px}
+.brand,.o{color:var(--o)}.n{color:var(--n)}
+.mast small{font-size:13px;font-weight:500;letter-spacing:0;margin-left:10px;padding-left:16px;border-left:1px solid var(--line)}
+.mast button{font-size:13px;margin-left:auto;font-weight:550;letter-spacing:0}
+.logo{width:31px;height:31px;flex:none}
+.title{margin:20px 0 15px;gap:15px}
+nav{display:flex;gap:4px;padding:4px;background:#e3ebef;border-radius:11px}
+nav button{background:none;border:0;padding:8px 13px;font-size:14px;font-weight:600;white-space:nowrap;color:#465d6e}
+nav b{margin-right:6px;font-weight:600}
+nav button[aria-pressed=true]{background:white;color:#006657;box-shadow:0 1px 5px #1731421e}
+.panel,details{border:1px solid var(--line);background:white;border-radius:14px;margin:0 0 14px;padding:17px 19px;box-shadow:0 2px 3px #15394203}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:0;padding:15px 18px}
+.metric{border-left:1px solid var(--line);padding:0 0 0 20px}
+.metric:first-child{border:0;padding:0}
+.metric small{display:block;line-height:1.5}.metric strong{font-size:21px;font-weight:670;letter-spacing:-.3px}
+.arrow{color:#8496a7;margin:0 10px;display:inline-block;font-size:18px}
+.rail{gap:8px;padding-bottom:11px}
+.legend{gap:14px}.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px}
+.rail h2{margin-right:4px}.rail select,.tools button,.tools select{font-size:13px;padding:5px 9px}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.view{min-width:0}.cardhead{margin-bottom:7px}.cardhead b{font-size:15px}
+.state{font-size:12px;letter-spacing:.5px;border-radius:5px;font-weight:600;background:var(--pale);color:var(--o);padding:2px 7px}
+.state.bad{color:var(--warn);background:#fff1ec}
+.cardhead small{font-size:13px;display:inline-block;margin-left:auto}
+canvas{width:100%;display:block}
+.road{height:145px;border-radius:9px;background:var(--road)}
+.live{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px;margin:8px 0}
+.live b{display:block;font-size:16px;font-weight:660;white-space:nowrap}
+.readout{display:flex;align-items:center;flex-wrap:wrap;gap:7px 16px;padding:8px 12px;border-radius:8px;background:#f0f5f8;font-size:13px;color:#39546c}
+.readout b{font-weight:690}.readout span{display:inline-flex;align-items:center;gap:6px}
+.chartbar{margin:14px 0 3px;font-size:13px}
+.legend i.linekey{display:inline-block;width:20px;height:0;vertical-align:middle;margin-right:5px;border-top:2.5px solid var(--o);border-radius:0}
+.legend i.linekey.before{border-color:var(--n);border-style:dashed;border-width:2px 0 0}
+.chartbar .label{display:flex;align-items:center;flex-wrap:wrap;gap:6px 18px;font-weight:650;font-size:14px}
+.chartbar .label b{white-space:nowrap}
+#plot{height:193px;cursor:crosshair;touch-action:pan-y}
+.track{display:flex;align-items:center;gap:11px;color:var(--soft);font-size:12px;margin:0 0 10px}
+.track span{white-space:nowrap}
+#seek{width:100%;margin:0;accent-color:var(--o)}
+#play,.chip.active,.minor.active,.primary{background:var(--o);border-color:var(--o);color:white}
+#play{min-width:78px}
+#play:hover,.primary:hover,.chip.active:hover{background:#005c50;color:white}
+#pos{font-weight:650}
+.transport{gap:6px}
+.transport .row{justify-content:flex-start;gap:6px}
+.transport select,.transport button{min-height:35px}
+#help{font-size:12px;color:var(--soft)}
+#context{font-size:13px;line-height:1.65;margin:12px 0 0;color:var(--soft)}
+.chipset{align-items:baseline;gap:7px}.chipset>strong{font-size:13px}
+.chip{padding:5px 8px;font-size:13px;font-weight:500;color:#2d4a62}
+.chip.risk:not(.active){color:var(--warn);border-color:#efc7bc;background:#fff7f5}
+.light{font-weight:500;color:#5b7488}
+.sections{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:12px}
+.sections button{font-size:13px;text-align:left;color:var(--soft);line-height:1.55;padding:9px 12px;border-color:var(--line)}
+.sections .focus{border-color:var(--o);background:#eff9f5}
+.sections b{display:block;font-size:15px;color:var(--ink);margin:3px 0}
+.anchors{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin-top:14px;gap:18px}
+.anchorhead{font-size:14px;font-weight:670;margin-bottom:8px}
+.anchors .more{font-size:12px;color:var(--soft);margin-top:8px}
+.branch{margin-top:10px}
+details{padding:14px 19px}
+summary{font-size:16px;cursor:pointer;font-weight:660}
+#summaryNote{margin:8px 0;color:var(--soft);font-size:13px}
+#totals{padding-left:6px;font-size:14px;font-weight:500;color:var(--soft)}
+.controls{gap:7px;justify-content:flex-start;margin-top:12px}
+.controls select,.controls button,.controls input{font-size:13px}
+.controls input{max-width:142px;padding:6px 9px;border-radius:6px;border:1px solid var(--line);cursor:text}
+.controls label{display:flex;gap:4px;align-items:center;cursor:pointer;font-size:13px}
+input[type=checkbox]{accent-color:var(--o)}
+.scroll{overflow:auto;max-height:525px;margin-top:10px}
+table{width:100%;border-collapse:separate;border-spacing:0;font-size:13px;text-align:right;white-space:nowrap}
+th,td{padding:8px 9px;border-bottom:1px solid var(--line);background:white}
+th{position:sticky;z-index:1;top:0;background:#edf3f6;text-align:right;font-weight:600}
+td:first-child,th:first-child{position:sticky;left:0;text-align:left;border-right:1px solid var(--line);font-weight:620;z-index:1}
+th:first-child{z-index:2}
+tr:hover td{background:#f5f9fa}
+td button{padding:0;border:0;background:none;color:var(--o);text-decoration:underline;text-underline-offset:3px}
+.warn{color:var(--warn);font-weight:600}
+footer{line-height:1.8;padding:0 4px 27px}
+[hidden]{display:none!important}
+@media(max-width:975px){
+.title{gap:11px}nav{width:100%}nav button{flex:1;padding:8px 4px}
+.metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 0}
+.metric:nth-child(odd){border:0;padding:0}.metric:nth-child(even){padding:0 0 0 15px}
+.main{max-width:760px}
+.legend,.sub,small{font-size:12px}
+.road{height:131px}
+.live b{font-size:15px}
+#help{display:none}
+}
+@media(max-width:740px){
+main,.mast{padding:0 12px}.mast{height:52px;font-size:16px;gap:7px}.logo{width:27px;height:27px}.mast small{display:none}
+.mast button{font-size:12px;padding:5px 9px}
+.title{margin-top:14px;margin-bottom:11px}.title h1{font-size:21px}
+nav{display:grid;grid-template-columns:repeat(2,1fr);gap:3px}nav button{font-size:13px;padding:6px 4px}
+.panel,details{padding:12px;margin-bottom:11px;border-radius:11px}
+.metrics{gap:9px 0}.metric small{font-size:clamp(10.5px,3vw,13px)}
+.metric strong{font-size:clamp(15px,4.5vw,19px)}.arrow{font-size:15px;margin:0 5px}
+.pair,.anchors{grid-template-columns:minmax(0,1fr);gap:8px}
+.rail{gap:8px;display:grid;grid-template-columns:1fr auto}
+.rail .legend{grid-column:1/-1;grid-row:2;gap:9px}.legend i{margin-right:3px}
+.rail select{padding:5px 6px}
+.cardhead{gap:5px}.cardhead b{font-size:14px}.cardhead small{font-size:12px}
+.state{font-size:11px;padding:2px 5px}
+.road{height:112px}
+.live{margin:4px 0 6px;gap:3px}.live b{font-size:14px}
+.readout{font-size:12px;padding:7px 9px;gap:4px}
+.readout span{width:100%;flex-wrap:wrap}
+.chartbar{margin-top:11px;gap:7px}.chartbar .label{font-size:12px;gap:4px 10px}
+.chartbar .label>span{width:100%}
+.chartbar .tools{width:100%;gap:6px}
+#plot{height:202px}
+.transport{gap:8px}.transport select,.transport button{padding:5px 8px;min-height:32px;font-size:13px}
+#play{min-width:63px}#pos{font-size:13px}
+#context,footer,#summaryNote{font-size:12px}
+.anchors{gap:14px}.sections{gap:6px}
+.sections button{font-size:11px;padding:7px}.sections b{font-size:13px}
+.chip{font-size:12px;padding:5px 7px}
+#events .row{gap:4px}h2,summary{font-size:15px}
+#totals{font-size:12px;display:block;margin-top:3px;padding-left:0}
+}
+@media(max-width:360px){.metric:nth-child(even){padding-left:8px}.metric strong{font-size:14px}.arrow{margin:0 4px}.cardhead small{font-size:11px}.legend{font-size:11px}}
+</style>
+</head>
+<body>
+<header><div class="mast">
+<svg aria-hidden="true" class="logo" viewBox="0 0 36 36"><rect width="36" height="36" rx="9" fill="#007564"/><path fill="white" d="M7.3 28 15 8h6l7.7 20h-5.2L18 12.5 12.5 28Z"/><path d="M17.5 21h1v2h-1zm-.5 4h2v3h-2z" fill="#c0f3dc"/></svg>
+<div>AutoDrive <span class="brand">Studio</span></div><small>R2.3-N 与 R2.3-O · 实测轨迹对照</small>
+<button id="openBatch" aria-controls="batch">全部结果 ↓</button>
+</div></header>
+<main>
+<div class="title"><div><h1 id="title">周车交互与驾驶品质</h1><p class="sub" id="subtitle"></p></div>
+<nav aria-label="重点场景">
+<button data-key="98008"><b>98008</b>末段交互</button>
+<button data-key="84010"><b>84010</b>后车净空</button>
+<button data-key="93001"><b>93001</b>变道撤销</button>
+<button data-key="91000"><b>91000</b>制动峰值</button>
+</nav></div>
+<section class="panel metrics" id="metrics" aria-label="两版汇总指标"></section>
+<section class="panel" id="player">
+<div class="rail"><h2>同步回放</h2><div class="legend"><span><i style="background:#26cdb2"></i>自车</span><span><i style="background:#e9bb77"></i>周车</span><span><i style="background:#f17a59"></i><span id="actorLabel">重点车辆</span></span><span>行驶方向 →</span></div>
+<select id="mode" aria-label="轨迹同步方式"><option value="s">按里程同步</option><option value="t">按时间同步</option></select></div>
+<div class="pair" id="sides"></div>
+<div id="readout" class="readout"></div>
+<div class="chartbar">
+<div class="legend"><span class="label" id="axisName"></span></div>
+<div class="tools">
+<select id="variable" aria-label="曲线指标"></select>
+<button id="zoom" aria-pressed="false">查看全程</button>
+</div></div>
+<canvas id="plot" tabindex="0" aria-label="指标变化曲线，单击定位，方向键逐帧移动"></canvas>
+<div class="track"><span id="leftEdge">0 s</span><input id="seek" type="range" step="1" min="0" max="1" value="0" aria-label="当前跟随版本的全程时间轴"><span id="rightEdge"></span></div>
+<div class="transport"><div class="row">
+<button id="play">▶ 播放</button><button id="prev" aria-label="上一帧">上帧</button><button id="next" aria-label="下一帧">下帧</button>
+<select id="rate" aria-label="播放速度"><option value=".25">0.25×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="5">5×</option><option value="20">20×</option><option value="50">50×</option></select>
+</div>
+<div class="row"><select id="arm" aria-label="定位基准"><option value="0">跟随 N</option><option value="1">跟随 O</option></select><span id="pos"></span></div>
+<small id="help">点击曲线定位 · 左右键逐帧</small>
+</div>
+<p id="context"></p>
+</section>
+<section class="panel" id="events"><div class="row"><h2 id="eventTitle">事件定位</h2><small>选择事件进入对应版本的记录帧</small></div>
+<div class="sections" id="sections" hidden></div>
+<div class="anchors"><div id="events0"></div><div id="events1"></div></div></section>
+<details id="batch"><summary>完整验证结果<span id="totals"></span></summary>
+<p id="summaryNote"></p>
+<div class="row controls">
+<select id="group" aria-label="验证结果分组"></select>
+<select id="against" aria-label="O 版对照组"><option value="n">对照 N 原车流</option><option value="matched">对照 N 驾驶与 O 车流</option></select>
+<input type="search" id="search" placeholder="查找场景编号" aria-label="查找场景编号" inputmode="numeric">
+<label><input type="checkbox" id="failed">只看未通过</label>
+<small id="resultCount"></small>
+</div>
+<div class="scroll" tabindex="0"><table id="scoreTable"><thead></thead><tbody></tbody></table></div>
+</details>
+<footer>两版使用相同初始道路和车流，各自在 MetaDrive 仿真环境内运行。俯视图沿道路里程展开弯道，车身大小仅作示意。车道从 L1 开始，车辆编号和帧号从 0 开始。按里程同步时，另一版取最接近该里程的记录帧。净空取横向间隔小于 2.2 米的两车中心直线距离减去 5 米。缺少对应车辆或记录时显示横线。</footer>
+</main>
+<script type="application/json" id="payload">__STUDIO_PAYLOAD__</script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const {cases,results,phases}=JSON.parse($('payload').textContent);
+$('payload').remove();
+const labels=['N','O'],colors=['#465fa8','#007564'],classes=['n','o'];
+const thirdNames=['前段','中段','末段'];
+const phaseNames={follow:'跟车',cruise:'巡航',brake:'制动',change:'变道',abort:'撤销',hold:'跟停',launch:'起步',prepare:'准备并线',curve:'弯道',cutin:'切入防护',yield:'让行',merge:'汇入'};
+const phasesZh=phases.map(p=>phaseNames[p]||'行驶');
+const names={
+ '98008':['末段周车交互','导航','变道车辆','分段交互与越线记录','末段为全程按里程划分的最后三分之一。近车数量按自车前后 60 米内计数。有效周车变道需在越线与稳定时均处于此范围，并满足居中和连续性条件。范围外越线仅作位置参考。'],
+ '84010':['准备并线时的后车净空','导航','后方最近车','后车净空与准备并线','后车净空仅统计道路里程落后且横向间隔小于 2.2 米的车辆。准备期间的最小值与全程最小值分开列示。速度低于 4.5 m/s 记为低速准备。'],
+ '93001':['变道发起、撤销与完成','跟停','最近车辆','变道与撤销记录','横向位置根据实测道路偏移换算，整数对应各车道中心。目标车道取当时控制指令。每次尝试分别标出发起、完成或撤销，撤销后的回正单独计入回放。'],
+ '91000':['跟车制动峰值','跟停','最近车辆','制动峰值与跟停窗口','制动加加速度取 10 Hz 车速二阶差分的绝对值。仅当本帧或前一帧踏板低于 −0.04 才计入，首尾帧除外。均值只统计制动样本。负踏板表示制动，正踏板表示加速。']
+};
+const defaults={
+ '98008':['near','moves','speed','gap'],
+ '84010':['rear','speed','gap','pedal'],
+ '93001':['lane','target','speed','gap'],
+ '91000':['jerk','pedal','speed','gap']
+};
+const fields={
+ near:['近车数量','辆',r=>r[6],0],moves:['累计有效变道','次',(r,t,i)=>t.moves.filter(m=>m.frame<=i).length,0],
+ rear:['后车净空','m',r=>r[9],2],speed:['自车速度','km/h',r=>r[1],1],
+ gap:['最近净空','m',r=>r[7],2],pedal:['踏板指令','',r=>r[4],3],
+ lane:['横向位置','车道',r=>1+r[2]/350,2],target:['目标车道','',r=>r[3],0],
+ jerk:['制动加加速度','m/s³',r=>r[11],2]
+};
+const F=(v,n=1)=>v==null?'—':v.toFixed(n);
+const V=(v,n=1,u='')=>v==null?'—':F(v,n)+(u?' '+u:'');
+const km=v=>V(v/1000,3,'km');
+const last=a=>a[a.length-1];
+const at=(t,i,c)=>i==null?null:t.frames[i][c];
+const phase=r=>phasesZh[r[5]]||'行驶';
+const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
+const nearName=v=>v===null?'—':v===0?'齐平':(v>0?'前方 ':'后方 ')+V(Math.abs(v),1,'m');
+const launchText=t=>t.launch.length?t.launch.map(x=>F(x)).join(' / '):'—';
+let key,pair,base=0,idx=0,full=false,timeMode=false,playing=false,clock=0,startFrame=0,rafId;
+let range=null,dragging=false,selected=null,variable,cache,section=2;
+const active=()=>pair[base];
+const valueAt=(t,i)=>fields[variable][2](t.frames[i],t,i);
+const xAt=(t,i)=>timeMode?i/10:t.frames[i][0];
+const maxX=t=>timeMode?(t.frames.length-1)/10:last(t.progress);
+function lower(a,x){
+ let l=0,h=a.length;
+ while(l<h){let m=(l+h)>>1;if(a[m]<x)l=m+1;else h=m;}
+ return l;
+}
+function nearest(t,x){
+ if(timeMode)return clamp(Math.round(x*10),0,t.frames.length-1);
+ const j=lower(t.progress,x);
+ if(j===0)return 0;
+ if(j===t.frames.length)return j-1;
+ return t.progress[j]-x<x-t.progress[j-1]?j:j-1;
+}
+function syncIndex(arm){
+ if(arm===base)return idx;
+ const t=pair[arm],x=xAt(active(),idx);
+ if(timeMode)return idx<t.frames.length?idx:null;
+ // A crossing of the finish line may land between two recorded frames.
+ if(x>maxX(t)&&x>=t.finish&&maxX(t)>=t.finish)return t.frames.length-1;
+ if(x>maxX(t))return null;
+ const j=nearest(t,x);
+ // Pick the closest time within a repeated stationary position.
+ if(t.progress[j]===x&&idx>j)return Math.min(idx,lower(t.progress,x+1e-7)-1);
+ return j;
+}
+function metric(label,fn){
+ const values=pair.map(fn);
+ return '<div class="metric"><small>'+label+'</small><strong class="n">'+values[0]+'</strong><span class="arrow">→</span><strong class="o">'+values[1]+'</strong></div>';
+}
+function showMetrics(){
+ const total=metric('全程用时 · s',t=>F(t.frames.length/10));
+ let other;
+ if(key==='98008')other=metric('末段近车均值 · 辆',t=>F(t.thirds[2].near_mean,2))+
+   metric('末段有效变道 · 次',t=>t.thirds[2].moves)+metric('末段变道车辆 · 辆',t=>t.thirds[2].actors);
+ if(key==='84010')other=metric('全程最小后向净空 · m',t=>F(at(t,t.rearAt,9),2))+
+   metric('准备时最小后向净空 · m',t=>F(at(t,t.prepAt,9),2))+metric('低速准备 · s',t=>F(t.slow));
+ if(key==='93001')other=metric('撤销变道 · 次',t=>t.aborts)+metric('完成变道 · 次',t=>t.changes)+
+   metric('最小估算净空 · m',t=>F(at(t,t.closest,7),2));
+ if(key==='91000')other=metric('加加速度峰值 · m/s³',t=>F(at(t,t.peak,11),2))+
+   metric('加加速度均值 · m/s³',t=>F(t.mean,3))+metric('最小估算净空 · m',t=>F(at(t,t.closest,7),2));
+ $('metrics').innerHTML=other+total;
+}
+function mount(){
+ $('sides').innerHTML=pair.map((t,j)=>
+  '<div class="view"><div class="cardhead"><b class="'+classes[j]+'">R2.3-'+labels[j]+(j?' 候选':' 基线')+
+  '</b><span class="state '+(t.ok?'':'bad')+'">'+(t.ok?'通过':'未通过')+'</span><small id="info'+j+'"></small></div>'+
+  '<canvas class="road" id="road'+j+'" aria-label="'+labels[j]+' 版车流俯视图"></canvas><div class="live" id="live'+j+'"></div></div>'
+ ).join('');
+}
+function chip(arm,i,text,style='',actor=null,extra=''){
+ if(i==null)return '';
+ const r=pair[arm].frames[i];
+ return '<button class="chip '+style+'" data-arm="'+arm+'" data-i="'+i+'"'+(actor==null?'':' data-actor="'+actor+'"')+
+   ' title="第 '+i+' 帧 · '+F(i/10)+' s · '+km(r[0])+extra+'">'+text+'</button>';
+}
+function turnChips(t,arm){
+ return t.turns.map(([s,e,a,b,what])=>{
+  const title='L'+a+' → L'+b;
+  const elapsed=what?F((e-s)/10)+' s':'';
+  const recovered=what==='abort'?t.recoveries.find(i=>i>e):null;
+  return '<div class="chipset branch">'+chip(arm,s,'发起 '+title+' · '+km(t.frames[s][0]))+
+    chip(arm,e,(what==='abort'?'撤销':'完成')+' · +'+elapsed,what==='abort'?'risk':'')+
+    chip(arm,recovered,'回正 · +'+F((recovered-s)/10)+' s')+
+    '</div>';
+ }).join('')||'<span class="light">没有记录到变道尝试</span>';
+}
+function sectionEvents(t,arm){
+ const events=t.moves.filter(x=>x.third===section);
+ const row=events.map(x=>chip(arm,x.frame,'#'+x.actor+' · L'+(x.source+1)+' → L'+(x.target+1)+' · '+nearName(x.ds),'',x.actor)).join('');
+ const outside=section===2?t.outside.slice().sort((a,b)=>Math.abs(a.ds_m)-Math.abs(b.ds_m)):[];
+ return '<div class="chipset">'+chip(arm,t.bounds[section],thirdNames[section]+'起点 · '+km(t.finish*section/3))+
+   (events.length?row:'<span class="light">范围内无有效变道</span>')+'</div>'+
+   (outside.length?'<div class="more">末段另有 '+outside.length+' 次范围外越线，最近的一次</div><div class="chipset">'+
+    chip(arm,outside[0].frame,'#'+outside[0].actor+' · '+nearName(outside[0].ds_m),'',outside[0].actor)+'</div>':'');
+}
+function rearEvents(t,arm){
+ const same=t.rearAt===t.prepAt;
+ let a='<div class="chipset">'+chip(arm,t.rearAt,(same?'准备时与全程最小':'全程最小')+' · '+V(at(t,t.rearAt,9),2,'m'),'risk')+
+   (same?'':chip(arm,t.prepAt,'准备时最小 · '+V(at(t,t.prepAt,9),2,'m')))+'</div>';
+ a+='<div class="more">准备并线累计 '+F(t.waiting)+' s，低速 '+F(t.slow)+' s。分段按耗时排序，最多显示三段。</div>';
+ a+=t.prepare.slice().sort((x,y)=>(y[1]-y[0])-(x[1]-x[0])).slice(0,3).map(([s,e,i])=>
+   '<div class="chipset branch">'+chip(arm,s,'准备 '+F((e-s+1)/10)+' s · '+km(t.frames[s][0]))+
+   chip(arm,i,'该段最小 · '+V(at(t,i,9),2,'m'))+'</div>').join('');
+ return a;
+}
+function brakeEvents(t,arm){
+ const p=t.peak;
+ let a=p==null?'<span class="light">无制动样本</span>':'<div class="chipset">'+chip(arm,Math.max(0,p-20),'峰值前 2 s')+chip(arm,p,'峰值 · '+V(p/10,1,'s'),'risk')+
+   chip(arm,Math.min(p+20,t.frames.length-1),'峰值后 2 s')+'</div>';
+ a+='<div class="more">各次起步延迟 · '+launchText(t)+' s</div><div class="chipset branch">'+
+   t.stops.map(([s],i)=>chip(arm,s,'跟停 '+(i+1)+' · '+F(s/10)+' s')).join('')+'</div>';
+ return a;
+}
+function eventLists(){
+ $('sections').hidden=key!=='98008';
+ if(key==='98008'){
+  $('sections').innerHTML=thirdNames.map((label,j)=>{
+    const [n,o]=pair.map(t=>t.thirds[j]);
+    return '<button data-section="'+j+'">'+label+'<b>变道 '+n.moves+' → '+o.moves+' 次</b><span>近车 '+F(n.near_mean)+' → '+F(o.near_mean)+'</span></button>';
+  }).join('');
+ }
+ const action={'98008':sectionEvents,'84010':rearEvents,'93001':turnChips,'91000':brakeEvents}[key];
+ pair.forEach((t,j)=>{
+  $('events'+j).innerHTML='<div class="anchorhead '+classes[j]+'">'+labels[j]+' 版</div>'+action(t,j);
+ });
+}
+function dataPoint(t,arm){
+ const i=syncIndex(arm);
+ if(i==null)return {i:null,r:null,id:-1};
+ const r=t.frames[i];
+ let id=key==='84010'?r[10]:r[8];
+ if(key==='98008'){
+   const e=t.moves.find(e=>e.frame-16<=i && i<=e.settled_frame+5);
+   id=e?e.actor:-1;
+   if(selected && selected.arm===arm && Math.abs(selected.i-i)<=25)id=selected.actor;
+ }
+ const near=r[12];let ds=null;
+ for(let j=0;j<near.length;j+=3)if(near[j]===id){ds=near[j+1]/100;break;}
+ return {i,r,id,ds};
+}
+function sizeCanvas(el){
+ const w=Math.round(el.clientWidth),h=Math.round(el.clientHeight),dpr=Math.min(2,window.devicePixelRatio||1);
+ const pw=Math.round(w*dpr),ph=Math.round(h*dpr);
+ if(el.width!==pw||el.height!==ph){el.width=pw;el.height=ph;}
+ const c=el.getContext('2d');
+ c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,w,h);
+ return {c,w,h};
+}
+function txt(c,text,x,y,color,size=12,align='center',weight=500){
+ c.fillStyle=color;c.font=weight+' '+size+'px system-ui,"Microsoft YaHei",sans-serif';
+ c.textAlign=align;c.textBaseline='middle';c.fillText(text,x,y);
+}
+function line(c,x,y,x2,y2,color,width=1,dash=[]){
+ c.beginPath();c.strokeStyle=color;c.lineWidth=width;c.setLineDash(dash);
+ c.moveTo(x,y);c.lineTo(x2,y2);c.stroke();c.setLineDash([]);
+}
+function box(c,x,y,w,h,r,col){
+ const d=Math.min(r,w/2,h/2);
+ c.fillStyle=col;c.beginPath();c.roundRect(x,y,w,h,d);c.fill();
+}
+function drawRoad(j,point,depth){
+ const {c,w,h}=sizeCanvas($('road'+j));
+ const {r,id}=point;
+ c.fillStyle='#20374b';c.fillRect(0,0,w,h);
+ if(!r){txt(c,'无对应记录',w/2,h/2,'#cbd7de',13);return;}
+ const slim=w<420,top=8,bottom=h-21,lane=(bottom-top)/3,left=slim?20:24;
+ const inner=w-left-6,cx=left+inner/2,scale=inner/(depth*2),xx=ds=>cx+ds*scale,yy=y=>top+lane*(.5+y/350);
+ for(let k=0;k<3;k++){
+   c.fillStyle=k%2?'#28435a':'#253e54';c.fillRect(left,top+k*lane,inner,lane);
+   txt(c,'L'+(k+1),left/2,yy(350*k),'#a3bac8',slim?9:10);
+ }
+ for(let k=0;k<=3;k++){
+   const y=top+lane*k,dash=k===1||k===2;
+   if(dash)c.lineDashOffset=-((r[0]*scale)%20);
+   line(c,left,y,w-6,y,dash?'#7790a3':'#acbec9',dash?1:1.3,dash?[8,12]:[]);c.lineDashOffset=0;
+ }
+ const ticks=depth>75?[-120,-60,0,60,120]:[-60,-30,0,30,60];
+ for(const dx of ticks){
+   const x=xx(dx);
+   if(Math.abs(dx)===60&&key==='98008')line(c,x,top,x,bottom,'#b4cfda',1.2,[3,3]);
+   line(c,x,bottom+2,x,bottom+5,'#7896a5');
+   txt(c,dx===0?'0 m':(dx>0?'+':'')+dx,x,h-8,'#bbd0dc',slim?9:10);
+ }
+ const drawCar=(ds,y,actor,focus,ego=false)=>{
+   const x=xx(ds),py=yy(y);
+   const width=clamp(scale*5,slim?12:15,24),height=clamp(lane*.42,10,16),dx=x-width/2,dy=py-height/2;
+   const col=ego?'#36dbba':focus?'#ff876c':'#f6c47c';
+   if(key==='98008'&&!focus&&Math.abs(ds)>60)c.globalAlpha=.55;
+   if(focus||ego)box(c,dx-2,dy-2,width+4,height+4,4,ego?'#39d8b935':'#ff84694d');
+   box(c,dx,dy,width,height,3,col);
+   if(!focus){
+     box(c,dx+width*.68,dy+1.8,Math.max(1.5,width*.14),height-3.6,1,'#284259');
+     box(c,dx+width*.12,dy+2,Math.max(1,width*.09),height-4,1,'#304758');
+   }
+   c.fillStyle='#fff6d2';c.fillRect(x+width/2-1.4,dy+1,1.4,2.6);c.fillRect(x+width/2-1.4,dy+height-3.6,1.4,2.6);
+   if(ego)txt(c,'›',x-1,py-.7,'#10374c',slim?11:14,'center',800);
+   else if(focus)txt(c,''+actor,x-.3,py,'#152e40',width<16?8:10,'center',700);
+   c.globalAlpha=1;
+ };
+ const nearby=r[12];let marked=null;
+ for(let k=0;k<nearby.length;k+=3){
+   const ds=nearby[k+1]/100;
+   if(Math.abs(ds)>depth-2)continue;
+   if(nearby[k]===id)marked=[ds,nearby[k+2],nearby[k]];
+   else drawCar(ds,nearby[k+2],nearby[k],false);
+ }
+ if(marked)drawCar(...marked,true);
+ drawCar(0,r[2],-1,false,true);
+}
+function extent(){
+ const t=active(),x=xAt(t,idx),end=maxX(t);
+ const radius=timeMode?({'98008':50,'84010':18,'93001':11,'91000':2.5}[key]):({'98008':450,'84010':160,'93001':100,'91000':38}[key]);
+ const lo=full?0:clamp(x-radius,0,Math.max(0,end-2*radius));
+ return [lo,full?end:Math.min(end,lo+2*radius)];
+}
+function fieldLabel(v){
+ if(v==null)return '—';
+ if(variable==='target')return 'L'+v;
+ if(variable==='lane')return 'L'+F(v,2);
+ return V(v,fields[variable][3],fields[variable][1]);
+}
+function updateCache(){
+ cache=pair.map(t=>t.frames.map((_,i)=>valueAt(t,i)));
+}
+function drawPlot(points){
+ const {c,w,h}=sizeCanvas($('plot'));
+ const [lo,hi]=extent(),small=w<505;
+ const left=small?35:43,right=w-(small?20:32),top=17,bot=h-26,focus=xAt(active(),idx);
+ range={left,right,lo,hi};const x=v=>left+(v-lo)/(hi-lo)*(right-left);
+ let bottom=0,upper=0;
+ const blocks=pair.map((t,j)=>{
+   const start=Math.max(0,nearest(t,lo)-1),end=Math.min(t.frames.length-1,nearest(t,hi)+1);
+   for(let i=start;i<=end;i++){
+     const v=cache[j][i];if(v==null)continue;
+     upper=Math.max(upper,v);bottom=Math.min(bottom,v);
+   }
+   return [start,end];
+ });
+ let yLabels,places=0;
+ const lanes=variable==='target'||variable==='lane';
+ if(lanes){
+   bottom=.75;upper=3.25;yLabels=[1,2,3];
+ }else if(variable==='pedal'){
+   upper=Math.max(.1,Math.ceil(upper*10)/10);bottom=Math.min(-.1,Math.floor(bottom*10)/10);
+   places=1;
+   yLabels=Array.from({length:Math.round((upper-bottom)*10)+1},(_,j)=>bottom+j/10);
+   if(yLabels.length>7)yLabels=yLabels.filter(y=>Math.round(y*10)%2===0);
+ }else{
+   let unit=1;
+   if(upper>180)unit=50;
+   else if(upper>80)unit=25;
+   else if(upper>35)unit=10;
+   else if(upper>19)unit=5;
+   else if(upper>10)unit=3;
+   else if(upper>6)unit=2;
+   upper=Math.max(unit,Math.ceil(upper/unit)*unit);
+   yLabels=Array.from({length:Math.round(upper/unit)+1},(_,j)=>j*unit);
+ }
+ const y=v=>lanes?top+(v-bottom)/(upper-bottom)*(bot-top):bot-(v-bottom)/(upper-bottom)*(bot-top);
+ const band=(a,b,col)=>{
+   const l=x(Math.max(a,lo)),r=x(Math.min(b,hi));
+   if(r>l){c.fillStyle=col;c.fillRect(l,top,r-l,bot-top);}
+ };
+ if(key==='98008'){
+   const t=active();
+   if(t.bounds[2]!=null)band(xAt(t,t.bounds[2]),hi,'#eaf6f2');
+ }else if(key==='84010'){
+   for(const [a,b] of active().prepare)band(xAt(active(),a),xAt(active(),b),'#fff3dc');
+ }else if(key==='93001'){
+   for(const [a,b,,,kind] of active().turns)band(xAt(active(),a),b==null?hi:xAt(active(),b),kind==='abort'?'#ffe8df':'#e8f1f6');
+ }
+ for(const v of yLabels){
+   const z=y(v);line(c,left,z,right,z,Math.abs(v)<.001?'#b9cbd6':'#d7e3e8',1);
+   txt(c,lanes?'L'+v:F(Math.abs(v)<.001?0:v,places),left-7,z,'#537084',11,'right');
+ }
+ const num=small?3:6;
+ for(let i=0;i<=num;i++){
+   const v=lo+(hi-lo)*i/num;
+   const label=timeMode?F(v,full?0:1)+' s':full?F(v/1000,2)+' km':F(v,0)+' m';
+   line(c,x(v),top,x(v),bot,'#d4e2e8',1,[2,4]);
+   txt(c,label,x(v),bot+14,'#576f83',small?10:11,i===num?'right':!i?'left':'center');
+ }
+ c.save();c.beginPath();c.rect(left,top-6,right-left,bot-top+12);c.clip();
+ for(const j of [1,0]){
+   const t=pair[j],[a,b]=blocks[j];let previous=null;
+   c.beginPath();c.strokeStyle=colors[j];c.lineWidth=j?2.4:1.7;c.setLineDash(j?[]:[5,4]);c.lineJoin='round';
+   const dots=[];
+   for(let i=a;i<=b;i++){
+     const v=cache[j][i];
+     if(v==null){previous=null;continue;}
+     const xx=x(xAt(t,i)),yy=y(v);
+     if(previous===null)c.moveTo(xx,yy);
+     else{
+       if(['near','target','moves'].includes(variable))c.lineTo(xx,previous);
+       c.lineTo(xx,yy);
+     }
+     if(previous==null&&(i===b||cache[j][i+1]==null))dots.push([xx,yy]);
+     previous=yy;
+   }
+   c.stroke();c.setLineDash([]);
+   for(const [xx,yy] of dots){c.fillStyle=colors[j];c.beginPath();c.arc(xx,yy,1.7,0,Math.PI*2);c.fill();}
+   if(key==='98008'){
+     for(const move of t.moves){
+       const pos=x(xAt(t,move.frame));if(pos<left||pos>right)continue;
+       const py=top+2+j*8;
+       box(c,pos-2.5,py-2.5,5,5,2.5,colors[j]);
+     }
+   }
+ }
+ line(c,x(focus),top-4,x(focus),bot+1,'#375a71',1.3);
+ c.restore();
+ points.forEach(({r,i},j)=>{
+   if(!r||cache[j][i]==null)return;
+   const pos=clamp(x(xAt(pair[j],i)),left,right);
+   c.beginPath();c.arc(pos,y(cache[j][i]),j===base?4.8:3.6,0,Math.PI*2);
+   c.fillStyle=colors[j];c.fill();c.strokeStyle='#fff';c.lineWidth=1.6;c.stroke();
+ });
+}
+function render(){
+ const points=pair.map(dataPoint);
+ const depth=key==='98008'&&points.some(p=>p.ds!=null&&Math.abs(p.ds)>60)?150:68;
+ points.forEach((point,j)=>{
+   drawRoad(j,point,depth);
+   const {r,i}=point;
+   $('info'+j).textContent=r?'第 '+i+' 帧 · '+F(i/10)+' s · '+km(r[0]):'超出记录时长';
+   let data=[];
+   if(r){
+     data=[['驾驶状态',phase(r)],['车速 · km/h',F(r[1])]];
+     if(key==='98008')data.push(['近车 · 辆',r[6]]);
+     if(key==='84010')data.push(['后车净空 · m',F(r[9],2)]);
+     if(key==='93001')data.push(['目标车道','L'+r[3]]);
+     if(key==='91000')data.push(['踏板指令',F(r[4],3)]);
+   }else data=[['驾驶状态','—'],['车速 · km/h','—'],['当前读数','—']];
+   $('live'+j).innerHTML=data.map(([label,v])=>'<div><small>'+label+'</small><b>'+v+'</b></div>').join('');
+ });
+ $('readout').innerHTML=points.map(({r,id,ds,i},j)=>{
+   let body='';
+   if(r){
+     if(key==='98008'){
+       body=id<0?'此时无有效变道':('#'+id+' · '+nearName(ds)+(ds!=null&&Math.abs(ds)>60?' · 范围外越线':''));
+     }else if(key==='84010'){
+       body=id<0?'无符合条件的后车':('#'+id+' · 净空 '+V(r[9],2,'m'));
+     }else if(key==='93001'){
+       body='目标 L'+r[3]+' · 实测 L'+F(1+r[2]/350,2);
+     }else{
+       body=r[11]==null?'该帧不计入制动统计':'制动加加速度 '+V(r[11],2,'m/s³');
+     }
+   }else body='无对应帧';
+   return '<span><b class="'+classes[j]+'">'+labels[j]+'</b>'+body+'</span>';
+ }).join('');
+ const summary=points.map(({r,i},j)=>'<b class="'+classes[j]+'"><i class="linekey '+(j?'':'before')+'"></i>'+labels[j]+' '+fieldLabel(r?cache[j][i]:null)+'</b>').join('');
+ $('axisName').innerHTML='<span>'+fields[variable][0]+'</span>'+summary;
+ drawPlot(points);
+ const total=active().frames.length;
+ $('seek').max=total-1;$('seek').value=idx;
+ $('prev').disabled=idx===0;$('next').disabled=idx===total-1;$('arm').value=base;
+ $('rightEdge').textContent=V((total-1)/10,1,'s');
+ $('pos').textContent=(timeMode?V(idx/10,1,'s'):km(active().frames[idx][0]))+' · 第 '+idx+' 帧';
+ $('seek').setAttribute('aria-valuetext',$('pos').textContent);
+ $('zoom').textContent=full?'查看局部':'查看全程';
+ $('zoom').setAttribute('aria-pressed',String(full));
+ if(key==='98008'){
+   const third=active().bounds.findLastIndex(i=>i!=null&&i<=idx);
+   if(third!==section){section=third;eventLists();}
+   document.querySelectorAll('[data-section]').forEach(b=>b.classList.toggle('focus',+b.dataset.section===third));
+ }
+ document.querySelectorAll('.chip').forEach(b=>{
+   b.classList.toggle('active',+b.dataset.arm===base&&+b.dataset.i===idx);
+ });
+}
+function pause(){
+ playing=false;cancelAnimationFrame(rafId);$('play').textContent='▶ 播放';
+}
+function seek(i,arm=base,actor=null){
+ pause();base=arm;idx=clamp(i,0,active().frames.length-1);
+ if(actor!=null)selected={arm,i:idx,actor};
+ else if(selected&&(selected.arm!==arm||Math.abs(selected.i-idx)>25))selected=null;
+ render();
+}
+function playFrame(now){
+ if(!playing)return;
+ const i=startFrame+Math.floor(Math.max(0,now-clock)*Number($('rate').value)/100);
+ if(i!==idx){
+   idx=Math.min(i,active().frames.length-1);
+   render();
+   if(idx===active().frames.length-1){pause();return;}
+ }
+ rafId=requestAnimationFrame(playFrame);
+}
+function play(){
+ if(playing){pause();return;}
+ if(idx===active().frames.length-1){idx=0;render();}
+ playing=true;clock=performance.now();startFrame=idx;$('play').textContent='Ⅱ 暂停';
+ rafId=requestAnimationFrame(playFrame);
+}
+function setCase(next){
+ pause();key=next;pair=cases[key];base=0;full=false;selected=null;
+ for(const t of pair){
+   if(!t.progress){
+     let station=0;
+     t.progress=t.frames.map(r=>(station=Math.max(station,r[0])));
+   }
+ }
+ const [title,scene,label,events,context]=names[key];
+ $('title').textContent=title;
+ $('subtitle').textContent=key+'　'+scene+' · '+km(pair[0].finish)+' · 10 Hz · '+(pair[0].lagged?'延迟感知':'即时感知');
+ $('actorLabel').textContent=label;$('eventTitle').textContent=events;
+ $('context').textContent=context+' '+({
+   '98008':'曲线上方圆点表示有效变道，浅绿底为当前基准的末段。俯视图中的竖虚线标出前后 60 米边界。',
+   '84010':'浅黄色区域为当前基准的并线准备阶段。',
+   '93001':'淡蓝色区域为当前基准的变道过程，橙色区域为后来撤销的尝试。',
+   '91000':'点击下方两版的峰值按钮可跳至各自的峰值帧。'
+ })[key];
+ document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.key===key)));
+ timeMode=key==='91000';$('mode').value=timeMode?'t':'s';
+ $('variable').innerHTML=defaults[key].map(v=>'<option value="'+v+'">'+fields[v][0]+'</option>').join('');
+ variable=defaults[key][0];
+ mount();showMetrics();eventLists();updateCache();
+ let start=0,actor=null;
+ if(key==='98008'){
+   const m=pair[1].moves.find(x=>x.third===2);
+   base=1;start=m?m.frame:(pair[1].bounds[2]??0);actor=m?m.actor:null;
+ }else if(key==='84010')start=pair[0].prepAt??pair[0].rearAt??0;
+ else if(key==='93001')start=pair[0].turns.find(x=>x[4]==='abort')?.[1]??pair[0].turns[0]?.[0]??0;
+ else start=pair[0].peak??0;
+ seek(start,base,actor);
+}
+function scrollPlayer(){
+ if($('player').getBoundingClientRect().top<-35)$('player').scrollIntoView({block:'start'});
+}
+document.querySelector('nav').onclick=e=>{
+ const b=e.target.closest('[data-key]');if(b)setCase(b.dataset.key);
+};
+$('events').onclick=e=>{
+ const button=e.target.closest('button');if(!button)return;
+ full=false;
+ if(button.hasAttribute('data-section')){
+   seek(active().bounds[+button.dataset.section]??0);
+ }else if(button.classList.contains('chip')){
+   const d=button.dataset;
+   seek(+d.i,+d.arm,d.actor==null?null:+d.actor);
+ }
+ scrollPlayer();
+};
+$('variable').onchange=e=>{variable=e.target.value;updateCache();render();};
+$('mode').onchange=e=>{timeMode=e.target.value==='t';render();};
+$('zoom').onclick=()=>{full=!full;render();};
+$('arm').onchange=e=>{
+ const j=+e.target.value;
+ seek(syncIndex(j)??(pair[j].frames.length-1),j);
+};
+$('rate').onchange=()=>{if(playing){clock=performance.now();startFrame=idx;}};
+$('seek').oninput=e=>seek(+e.target.value);
+$('play').onclick=play;
+$('prev').onclick=()=>seek(idx-1);
+$('next').onclick=()=>seek(idx+1);
+document.addEventListener('keydown',e=>{
+ if(e.target.closest('input,select,button,summary,.scroll')||e.metaKey||e.ctrlKey||e.altKey)return;
+ if(['ArrowLeft','ArrowRight',' '].includes(e.key)){
+   e.preventDefault();if(e.key===' ')play();else seek(idx+(e.key==='ArrowRight'?1:-1));
+ }
+});
+function chartSeek(e){
+ const r=$('plot').getBoundingClientRect();
+ const {left,right,lo,hi}=dragging;
+ const fraction=clamp((e.clientX-r.left-left)/(right-left),0,1);
+ seek(nearest(active(),lo+(hi-lo)*fraction));
+}
+$('plot').onpointerdown=e=>{
+ if(e.button!==0)return;
+ dragging=range;$('plot').setPointerCapture(e.pointerId);chartSeek(e);
+};
+$('plot').onpointermove=e=>{if(dragging)chartSeek(e);};
+$('plot').onpointerup=$('plot').onpointercancel=()=>{dragging=false;};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();});
+window.addEventListener('resize',()=>{if(pair)render();});
+const groups={
+ 'blind-long':'独立盲测 · 长路',
+ 'blind-short':'独立盲测 · 切入',
+ 'fixed-long':'固定回归 · 长路',
+ 'fixed-short':'固定回归 · 切入'
+};
+const shortcomings={
+ clean:'碰撞或异常中止检查',traffic:'车流运行',route:'行驶里程',tracking:'跟踪精度',gap:'最小净空',
+ settled:'结束姿态',comfort:'舒适度',navigation:'导航目标',passing:'超车',continuity:'连续性',
+ within_pavement:'路面边界',density:'周车密度',interaction:'周车交互',sustained_density:'持续密度',
+ middle_move:'中段周车变道',final_move:'末段周车变道',distinct_drivers:'变道车辆数',
+ cutins:'切入',contest:'抢道',close_entry:'近距离切入',clearance_2m:'2 m 净空',brake:'制动',
+ retention:'停稳保持',launch:'起步',cycles:'跟停次数'
+};
+const summaryGroup=r=>(r.blind?'blind':'fixed')+(r.short?'-short':'-long');
+const ordered=Object.keys(groups).flatMap(g=>results.filter(r=>summaryGroup(r)===g));
+function passCount(rows,arm='o'){
+ const scores=rows.map(t=>t[arm]).filter(Boolean);
+ return scores.filter(t=>t.ok).length+' / '+scores.length;
+}
+function setupSummary(){
+ const blind=results.filter(t=>t.blind),fixed=results.filter(t=>!t.blind);
+ $('totals').textContent='O 版通过　固定回归 '+passCount(fixed)+'　独立盲测 '+passCount(blind);
+ $('group').innerHTML='<option value="all">全部场景 · '+results.length+' 条</option>'+Object.entries(groups)
+   .map(([k,v])=>'<option value="'+k+'">'+v+' · '+passCount(results.filter(r=>summaryGroup(r)===k))+' 通过</option>').join('');
+ $('summaryNote').textContent='表中从左到右为 N 版和 O 版。独立切入盲测仅运行 O 版。选择「独立盲测 · 长路」可将基线切换为使用 O 版车流的 N 版规划器。各版道路和初始车辆相同，行驶后车流会随驾驶决策变化。场景编号带下划线时可点击回放。';
+}
+function renderSummary(){
+ const group=$('group').value,text=$('search').value.trim();
+ $('against').hidden=group!=='blind-long';
+ const arm=$('against').hidden?'n':$('against').value;
+ const rows=ordered.filter(r=>(group==='all'||summaryGroup(r)===group)&&r.id.includes(text)&&
+   (!$('failed').checked||!r.o.ok||r[arm]?.ok===false));
+ const before=arm==='n'?'N':'N 配 O 车流';
+ const table=$('scoreTable');
+ const cols=[
+   ['用时 · s',t=>F(t.time)],['最小净空 · m',t=>F(t.gap,2)],['最小后向净空 · m',t=>F(t.rear,2)],
+   ['制动峰值 · m/s³',t=>F(t.peak,2)],['制动均值 · m/s³',t=>F(t.mean,3)],
+   ['完成变道',t=>t.changes],['撤销变道',t=>t.aborts],['里程 · km',t=>F(t.distance,3)]
+ ];
+ table.tHead.innerHTML='<tr>'+['编号','分组',before,'O',...cols.map(c=>c[0])].map(v=>'<th scope="col">'+v+'</th>').join('')+'</tr>';
+ const status=t=>!t?'—':t.ok?'通过':'<span class="warn">未通过 · '+(t.issues.map(k=>shortcomings[k]||'其他').join('、')||'其他')+'</span>';
+ table.tBodies[0].innerHTML=rows.map(r=>{
+   const first=r[arm],second=r.o;
+   const id=Object.hasOwn(cases,r.id)?'<button data-route="'+r.id+'">'+r.id+'</button>':r.id;
+   const cells=cols.map(([,f])=>'<span class="n">'+(first?f(first):'—')+'</span> → <b class="o">'+f(second)+'</b>');
+   return '<tr>'+[id,groups[summaryGroup(r)],status(first),status(second),...cells].map(v=>'<td>'+v+'</td>').join('')+'</tr>';
+ }).join('');
+ $('resultCount').textContent=rows.length?'显示 '+rows.length+' 条　'+(rows.some(t=>t[arm])?before+' 通过 '+passCount(rows,arm)+'　':'')+'O 通过 '+passCount(rows):'没有符合条件的记录';
+ document.querySelector('.scroll').scrollTop=0;
+}
+$('openBatch').onclick=()=>{
+ pause();$('batch').open=true;$('batch').scrollIntoView({block:'start'});
+};
+$('scoreTable').onclick=e=>{
+ const b=e.target.closest('[data-route]');
+ if(b){setCase(b.dataset.route);window.scrollTo(0,0);}
+};
+$('group').onchange=$('against').onchange=$('failed').onchange=$('search').oninput=renderSummary;
+setCase('98008');setupSummary();renderSummary();
+</script>
+</body></html>

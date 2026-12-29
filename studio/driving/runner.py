@@ -4,6 +4,7 @@ import argparse
 import json
 from pathlib import Path
 from simulation import drive, settings
+from interaction_metrics import summarize, coverage
 
 
 def publish(path, value):
@@ -106,11 +107,18 @@ def run(folder):
     sink = Recorder(folder)
     d = drive(req["seed"], params, sink)
     sink.flush()
-    result = dict(version="R2.3-G", request=req, metrics=d["metrics"], **sink.meta)
+    if req["km"]:
+        inter = summarize(d)
+        d["metrics"]["traffic"] = dict(
+            thirds=inter["thirds"],
+            actors=inter["late_actors"],
+            coverage=coverage(inter),
+        )
+    result = dict(version="R2.3-O", request=req, metrics=d["metrics"], **sink.meta)
     publish(folder / "drive.json", dict(**result, frames=sink.frames))
     publish(
         folder / "finished.json",
-        dict(version="R2.3-G", request=req, metrics=d["metrics"], chunks=sink.chunk),
+        dict(version="R2.3-O", request=req, metrics=d["metrics"], chunks=sink.chunk),
     )
 
 

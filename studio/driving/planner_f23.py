@@ -47,6 +47,8 @@ def opening(v, cap, current, forecast):
 
 
 class TrafficPlanner(FlatInput):
+    navigation_reserve = 0.0
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         route = self.road.route if self.road else {}
@@ -167,7 +169,7 @@ class TrafficPlanner(FlatInput):
                 score, limit, slack = best[b]
                 best[b] = (max(score, best[a][0]), limit, slack)
         if self.goal is not None and not constrained and not moving:
-            left = self.deadline - s
+            left = self.deadline - s - self.navigation_reserve
             count = abs(self.goal - a)
             if count == 0 and left < max(245, 26 * v):
                 block.update(range(self.n))

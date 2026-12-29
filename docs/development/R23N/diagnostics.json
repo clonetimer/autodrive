@@ -1,0 +1,3591 @@
+{
+  "93004": {
+    "m": {
+      "holds": [
+        {
+          "begin": 123,
+          "end": 189,
+          "first": 164,
+          "drift_m": 0.0418701171875,
+          "peak_speed": 0.18063148856415837,
+          "ok": true,
+          "peak_jerk": 11.08703613314308,
+          "peak_frame": 127,
+          "mean_jerk": 1.6715490585469959,
+          "braking_samples": 64,
+          "settling": {
+            "peak_jerk": 0.8580684660377647,
+            "peak_frame": 156,
+            "mean_jerk": 0.21212740731513277,
+            "braking_samples": 11
+          }
+        }
+      ],
+      "empty_s": 0.0,
+      "longest_empty_s": 0.0,
+      "final_mean_cars": 13.802375809935205,
+      "max_lead_over_group_m": 0,
+      "frames": 8185,
+      "events": [
+        [
+          986,
+          "start",
+          1,
+          0,
+          9.791420181583803
+        ],
+        [
+          1029,
+          "complete",
+          1,
+          0,
+          0.0
+        ],
+        [
+          1455,
+          "start",
+          0,
+          1,
+          11.181903045636336
+        ],
+        [
+          1496,
+          "complete",
+          0,
+          1,
+          0.0
+        ],
+        [
+          1660,
+          "start",
+          1,
+          2,
+          21.916310873644647
+        ],
+        [
+          1701,
+          "complete",
+          1,
+          2,
+          0.0
+        ],
+        [
+          1774,
+          "start",
+          2,
+          1,
+          23.466453409215646
+        ],
+        [
+          1815,
+          "complete",
+          2,
+          1,
+          0.0
+        ],
+        [
+          2621,
+          "start",
+          1,
+          0,
+          14.40679209500756
+        ],
+        [
+          2662,
+          "complete",
+          1,
+          0,
+          0.0
+        ],
+        [
+          3699,
+          "start",
+          0,
+          1,
+          23.47449249270477
+        ],
+        [
+          3741,
+          "complete",
+          0,
+          1,
+          0.0
+        ],
+        [
+          6409,
+          "start",
+          1,
+          0,
+          26.75707330127061
+        ],
+        [
+          6428,
+          "abort",
+          1,
+          0,
+          68.73889588714229
+        ],
+        [
+          6462,
+          "recovered",
+          1,
+          1,
+          0.0
+        ],
+        [
+          7109,
+          "start",
+          1,
+          0,
+          0.0
+        ],
+        [
+          7159,
+          "complete",
+          1,
+          0,
+          0.0
+        ]
+      ],
+      "entries": [
+        {
+          "frame": 986,
+          "from": 1,
+          "to": 0,
+          "approach": [],
+          "shared_destination": [],
+          "L_contested_at_start": false,
+          "station_m": 817.63,
+          "guided": false,
+          "horizon_preferred": false,
+          "delay_m": 13.2,
+          "follow_loss_ticks": 110
+        },
+        {
+          "frame": 1455,
+          "from": 0,
+          "to": 1,
+          "approach": [],
+          "shared_destination": [],
+          "L_contested_at_start": false,
+          "station_m": 1229.12,
+          "guided": false,
+          "horizon_preferred": false,
+          "delay_m": 11.72,
+          "follow_loss_ticks": 108
+        },
+        {
+          "frame": 1660,
+          "from": 1,
+          "to": 2,
+          "approach": [],
+          "shared_destination": [],
+          "L_contested_at_start": false,
+          "station_m": 1417.41,
+          "guided": false,
+          "horizon_preferred": false,
+          "delay_m": 12.3,
+          "follow_loss_ticks": 66
+        },
+        {
+          "frame": 1774,
+          "from": 2,
+          "to": 1,
+          "approach": [],
+          "shared_destination": [],
+          "L_contested_at_start": false,
+          "station_m": 1500.7,
+          "guided": false,
+          "horizon_preferred": false,
+          "delay_m": 0.51,
+          "follow_loss_ticks": 2
+        },
+        {
+          "frame": 2621,
+          "from": 1,
+          "to": 0,
+          "approach": [],
+          "shared_destination": [],
+          "L_contested_at_start": false,
+          "station_m": 2208.37,
+          "guided": false,
+          "horizon_preferred": false,
+          "delay_m": 44.3,
+          "follow_loss_ticks": 225
+        },
+        {
+          "frame": 3699,
+          "from": 0,
+          "to": 1,
+          "approach": [],
+          "shared_destination": [],
+          "L_contested_at_start": false,
+          "station_m": 3086.64,
+          "guided": false,
+          "horizon_preferred": false,
+          "delay_m": 37.65,
+          "follow_loss_ticks": 212
+        },
+        {
+          "frame": 6409,
+          "from": 1,
+          "to": 0,
+          "approach": [],
+          "shared_destination": [],
+          "L_contested_at_start": false,
+          "station_m": 5366.07,
+          "guided": false,
+          "horizon_preferred": false,
+          "delay_m": 24.02,
+          "follow_loss_ticks": 214
+        },
+        {
+          "frame": 7109,
+          "from": 1,
+          "to": 0,
+          "approach": [],
+          "shared_destination": [],
+          "L_contested_at_start": false,
+          "station_m": 5987.41,
+          "guided": true,
+          "horizon_preferred": false,
+          "delay_m": 18.88,
+          "follow_loss_ticks": 139
+        }
+      ],
+      "interventions": {
+        "feedforward": 341
+      },
+      "follow_seconds": 532.0,
+      "first_pass_s": {
+        "1000": 117.0,
+        "2000": 235.6,
+        "3000": 358.8,
+        "4000": 476.6,
+        "5000": 595.5,
+        "6000": 712.4
+      },
+      "quick_returns": [
+        [
+          1701,
+          1774
+        ]
+      ],
+      "comfort": {
+        "brake_samples": 1208,
+        "mean_abs": 1.1459688163907797,
+        "peak_abs": 11.567798604464308,
+        "abs_integral": 138.4330330200061,
+        "over_5": 47,
+        "over_5_per_min": 3.4453268173488087
+      }
+    },
+    "n": {
+      "holds": [
+        {
+          "begin": 123,
+          "end": 189,
+          "first": 164,
+          "drift_m": 0.0418701171875,
+          "peak_speed": 0.18063148856415837,
+          "ok": true,
+          "peak_jerk": 11.08703613314308,
+          "peak_frame": 127,
+          "mean_jerk": 1.6715490585469959,
+          "braking_samples": 64,
+          "settling": {
+            "peak_jerk": 0.8580684660377647,
+            "peak_frame": 156,
+            "mean_jerk": 0.21212740731513277,
+            "braking_samples": 11
+          }
+        }
+      ],
+      "empty_s": 0.0,
+      "longest_empty_s": 0.0,
+      "final_mean_cars": 11.407140405080673,
+      "max_lead_over_group_m": 0,
+      "frames": 8252,
+      "events": [
+        [
+          986,
+          "start",
+          1,
+          0,
+          9.791420181583803
+        ],
+        [
+          1029,
+          "complete",
+          1,
+          0,
+          0.0
+        ],
+        [
+          1455,
+          "start",
+          0,
+          1,
+          11.181903045636336
+        ],
+        [
+          1496,
+          "complete",
+          0,
+          1,
+          0.0
+        ],
+        [
+          1684,
+          "start",
+          1,
+          2,
+          21.780763659166766
+        ],
+        [
+          1700,
+          "abort",
+          1,
+          2,
+          22.289222062373554
+        ],
+        [
+          1737,
+          "recovered",
+          1,
+          1,
+          0.0
+        ],
+        [
+          7567,
+          "start",
+          1,
+          0,
+          0.0
+        ],
+        [
+          7610,
+          "complete",
+          1,
+          0,
+          0.0
+        ]
+      ],
+      "entries": [
+        {
+          "frame": 986,
+          "from": 1,
+          "to": 0,
+          "approach": [],
+          "shared_destination": [],
+          "L_contested_at_start": false,
+          "station_m": 817.63,
+          "guided": false,
+          "horizon_preferred": false
+        },
+        {
+          "frame": 1455,
+          "from": 0,
+          "to": 1,
+          "approach": [],
+          "shared_destination": [],
+          "L_contested_at_start": false,
+          "station_m": 1229.12,
+          "guided": false,
+          "horizon_preferred": false
+        },
+        {
+          "frame": 1684,
+          "from": 1,
+          "to": 2,
+          "approach": [],
+          "shared_destination": [],
+          "L_contested_at_start": false,
+          "station_m": 1435.49,
+          "guided": false,
+          "horizon_preferred": false
+        },
+        {
+          "frame": 7567,
+          "from": 1,
+          "to": 0,
+          "approach": [],
+          "shared_destination": [],
+          "L_contested_at_start": false,
+          "station_m": 6234.25,
+          "guided": true,
+          "horizon_preferred": false
+        }
+      ],
+      "interventions": {
+        "feedforward": 375,
+        "recent_change": 132,
+        "detour": 102
+      },
+      "follow_seconds": 547.6,
+      "first_pass_s": {
+        "1000": 117.0,
+        "2000": 235.9,
+        "3000": 355.6,
+        "4000": 468.4,
+        "5000": 589.2,
+        "6000": 712.3
+      },
+      "quick_returns": [],
+      "comfort": {
+        "brake_samples": 1032,
+        "mean_abs": 1.348720546163766,
+        "peak_abs": 11.08703613314308,
+        "abs_integral": 139.18796036410066,
+        "over_5": 41,
+        "over_5_per_min": 2.9810954920019386
+      }
+    }
+  },
+  "96003": {
+    "m": {
+      "holds": [],
+      "empty_s": 0.0,
+      "longest_empty_s": 0.0,
+      "final_mean_cars": 8.276684225117826,
+      "max_lead_over_group_m": 0,
+      "frames": 10756,
+      "events": [
+        [
+          13,
+          "start",
+          1,
+          2,
+          26.932822090503507
+        ],
+        [
+          68,
+          "complete",
+          1,
+          2,
+          0.0
+        ],
+        [
+          1115,
+          "start",
+          2,
+          1,
+          17.83989293747297
+        ],
+        [
+          1157,
+          "complete",
+          2,
+          1,
+          0.0
+        ],
+        [
+          1499,
+          "start",
+          1,
+          2,
+          16.795179283348517
+        ],
+        [
+          1544,
+          "complete",
+          1,
+          2,
+          0.0
+        ],
+        [
+          5095,
+          "start",
+          2,
+          1,
+          24.815187200785466
+        ],
+        [
+          5133,
+          "complete",
+          2,
+          1,
+          0.0
+        ],
+        [
+          5966,
+          "start",
+          1,
+          2,
+          23.410844690199042
+        ],
+        [
+          6016,
+          "complete",
+          1,
+          2,
+          0.0
+        ],
+        [
+          6831,
+          "start",
+          2,
+          1,
+          21.670403761133123
+        ],
+        [
+          6869,
+          "complete",
+          2,
+          1,
+          0.0
+        ],
+        [
+          7029,
+          "start",
+          1,
+          2,
+          22.972459595313808
+        ],
+        [
+          7073,
+          "complete",
+          1,
+          2,
+          0.0
+        ],
+        [
+          7250,
+          "start",
+          2,
+          1,
+          25.99274117247934
+        ],
+        [
+          7290,
+          "complete",
+          2,
+          1,
+          0.0
+        ],
+        [
+          7586,
+          "start",
+          1,
+          2,
+          25.464095942524963
+        ],
+        [
+          7633,
+          "complete",
+          1,
+          2,
+          0.0
+        ],
+        [
+          7983,
+          "start",
+          2,
+          1,
+          21.658313865323578
+        ],
+        [
+          8022,
+          "complete",
+          2,
+          1,
+          0.0
+        ],
+        [
+          8123,
+          "start",
+          1,
+          2,
+          12.909187132706009
+        ],
+        [
+          8168,
+          "complete",
+          1,
+          2,
+          0.0
+        ],
+        [
+          8403,
+          "start",
+          2,
+          1,
+          24.21134993442318
+        ],
+        [
+          8451,
+          "complete",
+          2,
+          1,
+          0.0
+        ],
+        [
+          9876,
+          "start",
+          1,
+          0,
+          0.0
+        ],
+        [
+          9926,
+          "complete",
+          1,
+          0,
+          0.0
+        ]
+      ],
+      "entries": [
+        {
+          "frame": 13,
+          "from": 1,
+          "to": 2,
+          "approach": [],
+          "shared_destination": [],
+          "L_contested_at_start": false,
+          "station_m": 10.54,
+          "guided": false,
+          "horizon_preferred": false,
+          "delay_m": 0.0,
+          "follow_loss_ticks": 0
+        },
+        {
+          "frame": 1115,
+          "from": 2,
+          "to": 1,
+          "approach": [],
+          "shared_destination": [],
+          "L_contested_at_start": false,
+          "station_m": 1033.04,
+          "guided": false,
+          "horizon_preferred": false,
+          "delay_m": 27.0,
+          "follow_loss_ticks": 128
+        },
+        {
+          "frame": 1499,
+          "from": 1,
+          "to": 2,
+          "approach": [],
+          "shared_destination": [],
+          "L_contested_at_start": false,
+          "station_m": 1399.71,
+          "guided": false,
+          "horizon_preferred": false,
+          "delay_m": 0.0,
+          "follow_loss_ticks": 0
+        },
+        {
+          "frame": 5095,
+          "from": 2,
+          "to": 1,
+          "approach": [],
+          "shared_destination": [],
+          "L_contested_at_start": false,
+          "station_m": 4376.43,
+          "guided": false,
+          "horizon_preferred": false,
+          "delay_m": 14.16,
+          "follow_loss_ticks": 53
+        },
+        {
+          "frame": 5966,
+          "from": 1,
+          "to": 2,
+          "approach": [],
+          "shared_destination": [],
+          "L_contested_at_start": false,
+          "station_m": 5093.1,
+          "guided": false,
+          "horizon_preferred": false,
+          "delay_m": 13.34,
+          "follow_loss_ticks": 65
+        },
+        {
+          "frame": 6831,
+          "from": 2,
+          "to": 1,
+          "approach": [],
+          "shared_destination": [],
+          "L_contested_at_start": false,
+          "station_m": 5781.31,
+          "guided": false,
+          "horizon_preferred": false,
+          "delay_m": 30.5,
+          "follow_loss_ticks": 121
+        },
+        {
+          "frame": 7029,
+          "from": 1,
+          "to": 2,
+          "approach": [],
+          "shared_destination": [],
+          "L_contested_at_start": false,
+          "station_m": 5964.15,
+          "guided": false,
+          "horizon_preferred": false,
+          "delay_m": 4.1,
+          "follow_loss_ticks": 26
+        },
+        {
+          "frame": 7250,
+          "from": 2,
+          "to": 1,
+          "approach": [],
+          "shared_destination": [],
+          "L_contested_at_start": false,
+          "station_m": 6152.99,
+          "guided": false,
+          "horizon_preferred": false,
+          "delay_m": 0.0,
+          "follow_loss_ticks": 0
+        },
+        {
+          "frame": 7586,
+          "from": 1,
+          "to": 2,
+          "approach": [],
+          "shared_destination": [],
+          "L_contested_at_start": false,
+          "station_m": 6445.85,
+          "guided": false,
+          "horizon_preferred": false,
+          "delay_m": 9.49,
+          "follow_loss_ticks": 43
+        },
+        {
+          "frame": 7983,
+          "from": 2,
+          "to": 1,
+          "approach": [],
+          "shared_destination": [],
+          "L_contested_at_start": false,
+          "station_m": 6747.21,
+          "guided": false,
+          "horizon_preferred": false,
+          "delay_m": 28.0,
+          "follow_loss_ticks": 104
+        },
+        {
+          "frame": 8123,
+          "from": 1,
+          "to": 2,
+          "approach": [],
+          "shared_destination": [],
+          "L_contested_at_start": false,
+          "station_m": 6875.75,
+          "guided": false,
+          "horizon_preferred": false,
+          "delay_m": 0.01,
+          "follow_loss_ticks": 15
+        },
+        {
+          "frame": 8403,
+          "from": 2,
+          "to": 1,
+          "approach": [],
+          "shared_destination": [],
+          "L_contested_at_start": false,
+          "station_m": 7117.24,
+          "guided": false,
+          "horizon_preferred": false,
+          "delay_m": 10.75,
+          "follow_loss_ticks": 76
+        },
+        {
+          "frame": 9876,
+          "from": 1,
+          "to": 0,
+          "approach": [],
+          "shared_destination": [],
+          "L_contested_at_start": false,
+          "station_m": 8340.2,
+          "guided": true,
+          "horizon_preferred": false,
+          "delay_m": 0.0,
+          "follow_loss_ticks": 8
+        }
+      ],
+      "interventions": {
+        "lower_transition_cap": 39,
+        "feedforward": 629
+      },
+      "follow_seconds": 480.5,
+      "first_pass_s": {
+        "1000": 107.6,
+        "2000": 222.6,
+        "3000": 340.8,
+        "4000": 464.5,
+        "5000": 587.1,
+        "6000": 707.7,
+        "7000": 825.8,
+        "8000": 943.6,
+        "9000": 1063.0
+      },
+      "quick_returns": [
+        [
+          8022,
+          8123
+        ]
+      ],
+      "comfort": {
+        "brake_samples": 2144,
+        "mean_abs": 0.6393652951498774,
+        "peak_abs": 7.482854279412798,
+        "abs_integral": 137.07991928013374,
+        "over_5": 20,
+        "over_5_per_min": 1.1156563778356268
+      }
+    },
+    "n": {
+      "holds": [],
+      "empty_s": 0.0,
+      "longest_empty_s": 0.0,
+      "final_mean_cars": 8.372157515252358,
+      "max_lead_over_group_m": 0,
+      "frames": 10756,
+      "events": [
+        [
+          13,
+          "start",
+          1,
+          2,
+          26.932822090503507
+        ],
+        [
+          68,
+          "complete",
+          1,
+          2,
+          0.0
+        ],
+        [
+          1115,
+          "start",
+          2,
+          1,
+          17.83989293747297
+        ],
+        [
+          1157,
+          "complete",
+          2,
+          1,
+          0.0
+        ],
+        [
+          1499,
+          "start",
+          1,
+          2,
+          16.795179283348517
+        ],
+        [
+          1544,
+          "complete",
+          1,
+          2,
+          0.0
+        ],
+        [
+          5095,
+          "start",
+          2,
+          1,
+          24.815187200785466
+        ],
+        [
+          5133,
+          "complete",
+          2,
+          1,
+          0.0
+        ],
+        [
+          5966,
+          "start",
+          1,
+          2,
+          23.410844690199042
+        ],
+        [
+          6016,
+          "complete",
+          1,
+          2,
+          0.0
+        ],
+        [
+          6831,
+          "start",
+          2,
+          1,
+          21.670403761133123
+        ],
+        [
+          6869,
+          "complete",
+          2,
+          1,
+          0.0
+        ],
+        [
+          7031,
+          "start",
+          1,
+          2,
+          22.99181421301543
+        ],
+        [
+          7075,
+          "complete",
+          1,
+          2,
+          0.0
+        ],
+        [
+          8403,
+          "start",
+          2,
+          1,
+          24.2114439523211
+        ],
+        [
+          8451,
+          "complete",
+          2,
+          1,
+          0.0
+        ],
+        [
+          9876,
+          "start",
+          1,
+          0,
+          0.0
+        ],
+        [
+          9926,
+          "complete",
+          1,
+          0,
+          0.0
+        ]
+      ],
+      "entries": [
+        {
+          "frame": 13,
+          "from": 1,
+          "to": 2,
+          "approach": [],
+          "shared_destination": [],
+          "L_contested_at_start": false,
+          "station_m": 10.54,
+          "guided": false,
+          "horizon_preferred": false
+        },
+        {
+          "frame": 1115,
+          "from": 2,
+          "to": 1,
+          "approach": [],
+          "shared_destination": [],
+          "L_contested_at_start": false,
+          "station_m": 1033.04,
+          "guided": false,
+          "horizon_preferred": false
+        },
+        {
+          "frame": 1499,
+          "from": 1,
+          "to": 2,
+          "approach": [],
+          "shared_destination": [],
+          "L_contested_at_start": false,
+          "station_m": 1399.71,
+          "guided": false,
+          "horizon_preferred": false
+        },
+        {
+          "frame": 5095,
+          "from": 2,
+          "to": 1,
+          "approach": [],
+          "shared_destination": [],
+          "L_contested_at_start": false,
+          "station_m": 4376.43,
+          "guided": false,
+          "horizon_preferred": false
+        },
+        {
+          "frame": 5966,
+          "from": 1,
+          "to": 2,
+          "approach": [],
+          "shared_destination": [],
+          "L_contested_at_start": false,
+          "station_m": 5093.1,
+          "guided": false,
+          "horizon_preferred": false
+        },
+        {
+          "frame": 6831,
+          "from": 2,
+          "to": 1,
+          "approach": [],
+          "shared_destination": [],
+          "L_contested_at_start": false,
+          "station_m": 5781.31,
+          "guided": false,
+          "horizon_preferred": false
+        },
+        {
+          "frame": 7031,
+          "from": 1,
+          "to": 2,
+          "approach": [],
+          "shared_destination": [],
+          "L_contested_at_start": false,
+          "station_m": 5965.68,
+          "guided": false,
+          "horizon_preferred": false
+        },
+        {
+          "frame": 8403,
+          "from": 2,
+          "to": 1,
+          "approach": [],
+          "shared_destination": [],
+          "L_contested_at_start": false,
+          "station_m": 7117.24,
+          "guided": false,
+          "horizon_preferred": false
+        },
+        {
+          "frame": 9876,
+          "from": 1,
+          "to": 0,
+          "approach": [],
+          "shared_destination": [],
+          "L_contested_at_start": false,
+          "station_m": 8340.2,
+          "guided": true,
+          "horizon_preferred": false
+        }
+      ],
+      "interventions": {
+        "lower_transition_cap": 39,
+        "feedforward": 688,
+        "shared_opening": 235,
+        "recent_change": 258
+      },
+      "follow_seconds": 491.5,
+      "first_pass_s": {
+        "1000": 107.6,
+        "2000": 222.6,
+        "3000": 340.8,
+        "4000": 464.5,
+        "5000": 587.1,
+        "6000": 707.8,
+        "7000": 825.6,
+        "8000": 943.6,
+        "9000": 1063.0
+      },
+      "quick_returns": [],
+      "comfort": {
+        "brake_samples": 2046,
+        "mean_abs": 0.639487812109293,
+        "peak_abs": 7.483045504166874,
+        "abs_integral": 130.83920635756118,
+        "over_5": 22,
+        "over_5_per_min": 1.2272220156191893
+      }
+    }
+  },
+  "91000": {
+    "m": {
+      "holds": [
+        {
+          "begin": 68,
+          "end": 139,
+          "first": 85,
+          "drift_m": 0.0164794921875,
+          "peak_speed": 0.09679782390596547,
+          "ok": true,
+          "peak_jerk": 13.668060302760754,
+          "peak_frame": 68,
+          "mean_jerk": 1.1118888920140546,
+          "braking_samples": 72,
+          "settling": {
+            "peak_jerk": 7.711738906528373,
+            "peak_frame": 86,
+            "mean_jerk": 4.260184548166152,
+            "braking_samples": 11
+          }
+        },
+        {
+          "begin": 252,
+          "end": 323,
+          "first": 268,
+          "drift_m": 0.024169921875,
+          "peak_speed": 0.13958227634587014,
+          "ok": true,
+          "peak_jerk": 13.668060303729757,
+          "peak_frame": 252,
+          "mean_jerk": 1.1629721104990134,
+          "braking_samples": 72,
+          "settling": {
+            "peak_jerk": 5.584642657292951,
+            "peak_frame": 270,
+            "mean_jerk": 3.460736657378578,
+            "braking_samples": 11
+          }
+        },
+        {
+          "begin": 429,
+          "end": 504,
+          "first": 446,
+          "drift_m": 0.043212890625,
+          "peak_speed": 0.18734532594714762,
+          "ok": true,
+          "peak_jerk": 13.66806030344998,
+          "peak_frame": 430,
+          "mean_jerk": 1.090174472011828,
+          "braking_samples": 76,
+          "settling": {
+            "peak_jerk": 5.028309649473737,
+            "peak_frame": 448,
+            "mean_jerk": 3.1078985277758924,
+            "braking_samples": 11
+          }
+        }
+      ],
+      "empty_s": 0.0,
+      "longest_empty_s": 0.0,
+      "final_mean_cars": 9.140746213520503,
+      "max_lead_over_group_m": 0,
+      "frames": 8025,
+      "events": [
+        [
+          957,
+          "start",
+          1,
+          2,
+          11.659480023096336
+        ],
+        [
+          1000,
+          "complete",
+          1,
+          2,
+          0.0
+        ],
+        [
+          4619,
+          "start",
+          2,
+          1,
+          18.852789420074146
+        ],
+        [
+          4660,
+          "complete",
+          2,
+          1,
+          0.0
+        ],
+        [
+          4745,
+          "start",
+          1,
+          2,
+          25.79471087827207
+        ],
+        [
+          4786,
+          "complete",
+          1,
+          2,
+          0.0
+        ]
+      ],
+      "entries": [
+        {
+          "frame": 957,
+          "from": 1,
+          "to": 2,
+          "approach": [],
+          "shared_destination": [],
+          "L_contested_at_start": false,
+          "station_m": 557.19,
+          "guided": false,
+          "horizon_preferred": false,
+          "delay_m": 7.73,
+          "follow_loss_ticks": 136
+        },
+        {
+          "frame": 4619,
+          "from": 2,
+          "to": 1,
+          "approach": [],
+          "shared_destination": [],
+          "L_contested_at_start": false,
+          "station_m": 3899.64,
+          "guided": false,
+          "horizon_preferred": false,
+          "delay_m": 10.64,
+          "follow_loss_ticks": 108
+        },
+        {
+          "frame": 4745,
+          "from": 1,
+          "to": 2,
+          "approach": [],
+          "shared_destination": [],
+          "L_contested_at_start": false,
+          "station_m": 4005.16,
+          "guided": false,
+          "horizon_preferred": false,
+          "delay_m": 1.46,
+          "follow_loss_ticks": 5
+        }
+      ],
+      "interventions": {
+        "stop_preview_release": 3,
+        "finishing": 19,
+        "feedforward": 408,
+        "lower_transition_cap": 4
+      },
+      "follow_seconds": 371.3,
+      "first_pass_s": {
+        "1000": 140.2,
+        "2000": 239.2,
+        "3000": 351.7,
+        "4000": 473.8,
+        "5000": 591.6,
+        "6000": 712.8
+      },
+      "quick_returns": [
+        [
+          4660,
+          4745
+        ]
+      ],
+      "comfort": {
+        "brake_samples": 769,
+        "mean_abs": 1.4749465374690576,
+        "peak_abs": 13.66812051607429,
+        "abs_integral": 113.42338873137044,
+        "over_5": 42,
+        "over_5_per_min": 3.1401869158878504
+      },
+      "stop_windows": [
+        {
+          "begin": 68,
+          "end": 139,
+          "samples": 56,
+          "throttle": 0,
+          "pulse": null
+        },
+        {
+          "begin": 252,
+          "end": 323,
+          "samples": 59,
+          "throttle": 0,
+          "pulse": null
+        },
+        {
+          "begin": 429,
+          "end": 504,
+          "samples": 62,
+          "throttle": 0,
+          "pulse": null
+        }
+      ],
+      "launch_s": [
+        1.8,
+        1.8,
+        1.7
+      ]
+    },
+    "n": {
+      "holds": [
+        {
+          "begin": 68,
+          "end": 139,
+          "first": 85,
+          "drift_m": 0.0164794921875,
+          "peak_speed": 0.09679782390596547,
+          "ok": true,
+          "peak_jerk": 13.668060302760754,
+          "peak_frame": 68,
+          "mean_jerk": 1.1566107927857665,
+          "braking_samples": 71,
+          "settling": {
+            "peak_jerk": 6.935232504985671,
+            "peak_frame": 86,
+            "mean_jerk": 4.598692655604535,
+            "braking_samples": 10
+          }
+        },
+        {
+          "begin": 252,
+          "end": 323,
+          "first": 267,
+          "drift_m": 0.0384521484375,
+          "peak_speed": 0.18644672632296339,
+          "ok": true,
+          "peak_jerk": 13.668060304283802,
+          "peak_frame": 253,
+          "mean_jerk": 1.1547279366198877,
+          "braking_samples": 72,
+          "settling": {
+            "peak_jerk": 4.946565627834789,
+            "peak_frame": 263,
+            "mean_jerk": 3.549357755479755,
+            "braking_samples": 11
+          }
+        },
+        {
+          "begin": 429,
+          "end": 504,
+          "first": 446,
+          "drift_m": 0.029296875,
+          "peak_speed": 0.15630155801773649,
+          "ok": true,
+          "peak_jerk": 13.668060304020369,
+          "peak_frame": 430,
+          "mean_jerk": 1.0914424772344176,
+          "braking_samples": 76,
+          "settling": {
+            "peak_jerk": 8.713909705796167,
+            "peak_frame": 448,
+            "mean_jerk": 3.442953021917668,
+            "braking_samples": 11
+          }
+        }
+      ],
+      "empty_s": 0.0,
+      "longest_empty_s": 0.0,
+      "final_mean_cars": 11.878231547396028,
+      "max_lead_over_group_m": 0,
+      "frames": 7943,
+      "events": [
+        [
+          957,
+          "start",
+          1,
+          2,
+          11.667827178032553
+        ],
+        [
+          1000,
+          "complete",
+          1,
+          2,
+          0.0
+        ]
+      ],
+      "entries": [
+        {
+          "frame": 957,
+          "from": 1,
+          "to": 2,
+          "approach": [],
+          "shared_destination": [],
+          "L_contested_at_start": false,
+          "station_m": 557.2,
+          "guided": false,
+          "horizon_preferred": false
+        }
+      ],
+      "interventions": {
+        "stop_preview_release": 3,
+        "unloading": 10,
+        "feedforward": 253,
+        "shared_opening": 21
+      },
+      "follow_seconds": 508.4,
+      "first_pass_s": {
+        "1000": 140.2,
+        "2000": 238.0,
+        "3000": 347.7,
+        "4000": 464.0,
+        "5000": 580.7,
+        "6000": 698.0
+      },
+      "quick_returns": [],
+      "comfort": {
+        "brake_samples": 610,
+        "mean_abs": 1.5901064615499194,
+        "peak_abs": 14.967157361609829,
+        "abs_integral": 96.99649415454503,
+        "over_5": 40,
+        "over_5_per_min": 3.0215283897771625
+      },
+      "stop_windows": [
+        {
+          "begin": 68,
+          "end": 139,
+          "samples": 56,
+          "throttle": 0,
+          "pulse": null
+        },
+        {
+          "begin": 252,
+          "end": 323,
+          "samples": 59,
+          "throttle": 0,
+          "pulse": null
+        },
+        {
+          "begin": 429,
+          "end": 504,
+          "samples": 62,
+          "throttle": 0,
+          "pulse": null
+        }
+      ],
+      "launch_s": [
+        1.6,
+        1.6,
+        1.5
+      ]
+    }
+  },
+  "96001": {
+    "m": {
+      "holds": [
+        {
+          "begin": 67,
+          "end": 141,
+          "first": 122,
+          "drift_m": 0.0380859375,
+          "peak_speed": 0.1778174489763702,
+          "ok": true,
+          "peak_jerk": 11.386108398540618,
+          "peak_frame": 67,
+          "mean_jerk": 1.5698262406262509,
+          "braking_samples": 44,
+          "settling": {
+            "peak_jerk": 5.5938720703777705,
+            "peak_frame": 114,
+            "mean_jerk": 1.1847964911841737,
+            "braking_samples": 11
+          }
+        },
+        {
+          "begin": 255,
+          "end": 332,
+          "first": 300,
+          "drift_m": 0.0274658203125,
+          "peak_speed": 0.14302496612251853,
+          "ok": true,
+          "peak_jerk": 11.385726928646456,
+          "peak_frame": 255,
+          "mean_jerk": 1.2677444556179307,
+          "braking_samples": 59,
+          "settling": {
+            "peak_jerk": 7.083744462768151,
+            "peak_frame": 302,
+            "mean_jerk": 0.9005944922437222,
+            "braking_samples": 11
+          }
+        },
+        {
+          "begin": 440,
+          "end": 509,
+          "first": 454,
+          "drift_m": 0.0384521484375,
+          "peak_speed": 0.19201803207619964,
+          "ok": true,
+          "peak_jerk": 11.386108398740014,
+          "peak_frame": 440,
+          "mean_jerk": 0.9840210867414302,
+          "braking_samples": 70,
+          "settling": {
+            "peak_jerk": 4.120635986577401,
+            "peak_frame": 451,
+            "mean_jerk": 3.331587457346707,
+            "braking_samples": 11
+          }
+        }
+      ],
+      "empty_s": 0.0,
+      "longest_empty_s": 0.0,
+      "final_mean_cars": 9.491152679474217,
+      "max_lead_over_group_m": 0,
+      "frames": 11693,
+      "events": [
+        [
+          913,
+          "start",
+          1,
+          2,
+          15.76782428703173
+        ],
+        [
+          955,
+          "complete",
+          1,
+          2,
+          0.0
+        ],
+        [
+          3365,
+          "start",
+          2,
+          1,
+          23.39663843093515
+        ],
+        [
+          3403,
+          "complete",
+          2,
+          1,
+          0.0
+        ],
+        [
+          6029,
+          "start",
+          1,
+          2,
+          27.948535011945395
+        ],
+        [
+          6071,
+          "complete",
+          1,
+          2,
+          0.0
+        ]
+      ],
+      "entries": [
+        {
+          "frame": 913,
+          "from": 1,
+          "to": 2,
+          "approach": [],
+          "shared_destination": [],
+          "L_contested_at_start": false,
+          "station_m": 478.33,
+          "guided": false,
+          "horizon_preferred": false,
+          "delay_m": 30.62,
+          "follow_loss_ticks": 240
+        },
+        {
+          "frame": 3365,
+          "from": 2,
+          "to": 1,
+          "approach": [],
+          "shared_destination": [],
+          "L_contested_at_start": false,
+          "station_m": 2827.49,
+          "guided": false,
+          "horizon_preferred": false,
+          "delay_m": 12.13,
+          "follow_loss_ticks": 66
+        },
+        {
+          "frame": 6029,
+          "from": 1,
+          "to": 2,
+          "approach": [],
+          "shared_destination": [],
+          "L_contested_at_start": false,
+          "station_m": 5140.05,
+          "guided": false,
+          "horizon_preferred": false,
+          "delay_m": 21.32,
+          "follow_loss_ticks": 165
+        }
+      ],
+      "interventions": {
+        "coasting": 49,
+        "feedforward": 609,
+        "lower_transition_cap": 3,
+        "horizon_candidates": 14
+      },
+      "follow_seconds": 774.5,
+      "first_pass_s": {
+        "1000": 144.5,
+        "2000": 246.8,
+        "3000": 356.0,
+        "4000": 473.2,
+        "5000": 584.8,
+        "6000": 701.1,
+        "7000": 822.0,
+        "8000": 943.7,
+        "9000": 1062.1
+      },
+      "quick_returns": [],
+      "comfort": {
+        "brake_samples": 878,
+        "mean_abs": 0.9245109257290959,
+        "peak_abs": 11.388506613423566,
+        "abs_integral": 81.1720592790146,
+        "over_5": 24,
+        "over_5_per_min": 1.2315060292482682
+      },
+      "stop_windows": [
+        {
+          "begin": 67,
+          "end": 141,
+          "samples": 60,
+          "throttle": 0.13,
+          "pulse": 111
+        },
+        {
+          "begin": 255,
+          "end": 332,
+          "samples": 63,
+          "throttle": 0,
+          "pulse": null
+        },
+        {
+          "begin": 440,
+          "end": 509,
+          "samples": 57,
+          "throttle": 0,
+          "pulse": null
+        }
+      ],
+      "launch_s": [
+        1.6,
+        1.6,
+        1.6
+      ],
+      "prebrake_window": {
+        "frames": [
+          4887,
+          4900
+        ],
+        "min_pedal": -0.36,
+        "min_speed_mps": 6.891893874141617,
+        "start_m": 4147.5515880132325,
+        "abs_integral": 7.6307236356330765
+      }
+    },
+    "n": {
+      "holds": [
+        {
+          "begin": 67,
+          "end": 141,
+          "first": 122,
+          "drift_m": 0.0380859375,
+          "peak_speed": 0.1778174489763702,
+          "ok": true,
+          "peak_jerk": 11.386108398540618,
+          "peak_frame": 67,
+          "mean_jerk": 1.5698262406262509,
+          "braking_samples": 44,
+          "settling": {
+            "peak_jerk": 5.5938720703777705,
+            "peak_frame": 114,
+            "mean_jerk": 1.1847964911841737,
+            "braking_samples": 11
+          }
+        },
+        {
+          "begin": 255,
+          "end": 332,
+          "first": 300,
+          "drift_m": 0.0274658203125,
+          "peak_speed": 0.14302496612251853,
+          "ok": true,
+          "peak_jerk": 11.385726928646456,
+          "peak_frame": 255,
+          "mean_jerk": 1.2677444556179307,
+          "braking_samples": 59,
+          "settling": {
+            "peak_jerk": 7.083744462768151,
+            "peak_frame": 302,
+            "mean_jerk": 0.9005944922437222,
+            "braking_samples": 11
+          }
+        },
+        {
+          "begin": 440,
+          "end": 509,
+          "first": 454,
+          "drift_m": 0.0384521484375,
+          "peak_speed": 0.19201803207619964,
+          "ok": true,
+          "peak_jerk": 11.386108398740014,
+          "peak_frame": 440,
+          "mean_jerk": 0.9840210867414302,
+          "braking_samples": 70,
+          "settling": {
+            "peak_jerk": 4.120635986577401,
+            "peak_frame": 451,
+            "mean_jerk": 3.331587457346707,
+            "braking_samples": 11
+          }
+        }
+      ],
+      "empty_s": 0.0,
+      "longest_empty_s": 0.0,
+      "final_mean_cars": 9.491152679474217,
+      "max_lead_over_group_m": 0,
+      "frames": 11693,
+      "events": [
+        [
+          913,
+          "start",
+          1,
+          2,
+          15.76782428703173
+        ],
+        [
+          955,
+          "complete",
+          1,
+          2,
+          0.0
+        ],
+        [
+          3365,
+          "start",
+          2,
+          1,
+          23.39663843093515
+        ],
+        [
+          3403,
+          "complete",
+          2,
+          1,
+          0.0
+        ],
+        [
+          6029,
+          "start",
+          1,
+          2,
+          27.948534909608952
+        ],
+        [
+          6071,
+          "complete",
+          1,
+          2,
+          0.0
+        ]
+      ],
+      "entries": [
+        {
+          "frame": 913,
+          "from": 1,
+          "to": 2,
+          "approach": [],
+          "shared_destination": [],
+          "L_contested_at_start": false,
+          "station_m": 478.33,
+          "guided": false,
+          "horizon_preferred": false
+        },
+        {
+          "frame": 3365,
+          "from": 2,
+          "to": 1,
+          "approach": [],
+          "shared_destination": [],
+          "L_contested_at_start": false,
+          "station_m": 2827.49,
+          "guided": false,
+          "horizon_preferred": false
+        },
+        {
+          "frame": 6029,
+          "from": 1,
+          "to": 2,
+          "approach": [],
+          "shared_destination": [],
+          "L_contested_at_start": false,
+          "station_m": 5140.05,
+          "guided": false,
+          "horizon_preferred": false
+        }
+      ],
+      "interventions": {
+        "feedforward": 614,
+        "lower_transition_cap": 3,
+        "recent_change": 13,
+        "light_preview": 1
+      },
+      "follow_seconds": 775.6,
+      "first_pass_s": {
+        "1000": 144.5,
+        "2000": 246.8,
+        "3000": 356.0,
+        "4000": 473.2,
+        "5000": 584.8,
+        "6000": 701.1,
+        "7000": 822.0,
+        "8000": 943.7,
+        "9000": 1062.1
+      },
+      "quick_returns": [],
+      "comfort": {
+        "brake_samples": 874,
+        "mean_abs": 0.8610195868408048,
+        "peak_abs": 11.386108398924932,
+        "abs_integral": 75.25311188988626,
+        "over_5": 20,
+        "over_5_per_min": 1.0262550243735569
+      },
+      "stop_windows": [
+        {
+          "begin": 67,
+          "end": 141,
+          "samples": 60,
+          "throttle": 0.13,
+          "pulse": 111
+        },
+        {
+          "begin": 255,
+          "end": 332,
+          "samples": 63,
+          "throttle": 0,
+          "pulse": null
+        },
+        {
+          "begin": 440,
+          "end": 509,
+          "samples": 57,
+          "throttle": 0,
+          "pulse": null
+        }
+      ],
+      "launch_s": [
+        1.6,
+        1.6,
+        1.6
+      ],
+      "prebrake_window": {
+        "frames": [
+          4887,
+          4900
+        ],
+        "min_pedal": -0.08625745213075989,
+        "min_speed_mps": 9.786002677994881,
+        "start_m": 4147.5515880132325,
+        "abs_integral": 1.7709045926444134
+      }
+    }
+  },
+  "90001": {
+    "m": {
+      "holds": [],
+      "empty_s": 0.0,
+      "longest_empty_s": 0.0,
+      "final_mean_cars": 4.180013458950202,
+      "max_lead_over_group_m": 24.64325873423968,
+      "frames": 9907,
+      "events": [
+        [
+          13,
+          "start",
+          1,
+          2,
+          25.459563093397506
+        ],
+        [
+          59,
+          "complete",
+          1,
+          2,
+          0.0
+        ],
+        [
+          979,
+          "start",
+          2,
+          1,
+          13.178905609643778
+        ],
+        [
+          1023,
+          "complete",
+          2,
+          1,
+          0.0
+        ],
+        [
+          7198,
+          "start",
+          1,
+          2,
+          8.102169395278352
+        ],
+        [
+          7243,
+          "complete",
+          1,
+          2,
+          0.0
+        ],
+        [
+          8839,
+          "start",
+          2,
+          1,
+          0.0
+        ],
+        [
+          8884,
+          "complete",
+          2,
+          1,
+          0.0
+        ],
+        [
+          8945,
+          "start",
+          1,
+          0,
+          0.0
+        ],
+        [
+          8990,
+          "complete",
+          1,
+          0,
+          0.0
+        ]
+      ],
+      "entries": [
+        {
+          "frame": 13,
+          "from": 1,
+          "to": 2,
+          "approach": [],
+          "shared_destination": [],
+          "L_contested_at_start": false,
+          "station_m": 10.58,
+          "guided": false,
+          "horizon_preferred": false,
+          "delay_m": 0.0,
+          "follow_loss_ticks": 0
+        },
+        {
+          "frame": 979,
+          "from": 2,
+          "to": 1,
+          "approach": [],
+          "shared_destination": [],
+          "L_contested_at_start": false,
+          "station_m": 932.71,
+          "guided": false,
+          "horizon_preferred": false,
+          "delay_m": 33.14,
+          "follow_loss_ticks": 240
+        },
+        {
+          "frame": 7198,
+          "from": 1,
+          "to": 2,
+          "approach": [],
+          "shared_destination": [],
+          "L_contested_at_start": false,
+          "station_m": 6136.24,
+          "guided": false,
+          "horizon_preferred": true,
+          "delay_m": 21.6,
+          "follow_loss_ticks": 240
+        },
+        {
+          "frame": 8839,
+          "from": 2,
+          "to": 1,
+          "approach": [],
+          "shared_destination": [],
+          "L_contested_at_start": false,
+          "station_m": 7790.88,
+          "guided": true,
+          "horizon_preferred": false,
+          "delay_m": 0.0,
+          "follow_loss_ticks": 0
+        },
+        {
+          "frame": 8945,
+          "from": 1,
+          "to": 0,
+          "approach": [],
+          "shared_destination": [],
+          "L_contested_at_start": false,
+          "station_m": 7895.57,
+          "guided": true,
+          "horizon_preferred": false,
+          "delay_m": 0.0,
+          "follow_loss_ticks": 0
+        }
+      ],
+      "interventions": {
+        "lower_transition_cap": 3,
+        "feedforward": 273,
+        "horizon_candidates": 81
+      },
+      "follow_seconds": 597.2,
+      "first_pass_s": {
+        "1000": 105.5,
+        "2000": 221.8,
+        "3000": 341.5,
+        "4000": 461.7,
+        "5000": 584.9,
+        "6000": 704.4,
+        "7000": 807.2,
+        "8000": 905.0
+      },
+      "quick_returns": [],
+      "comfort": {
+        "brake_samples": 564,
+        "mean_abs": 1.9353771348903694,
+        "peak_abs": 11.352874047382322,
+        "abs_integral": 109.15527040781694,
+        "over_5": 38,
+        "over_5_per_min": 2.3014030483496515
+      }
+    },
+    "n": {
+      "holds": [],
+      "empty_s": 0.0,
+      "longest_empty_s": 0.0,
+      "final_mean_cars": 4.180013458950202,
+      "max_lead_over_group_m": 24.64325873423968,
+      "frames": 9907,
+      "events": [
+        [
+          13,
+          "start",
+          1,
+          2,
+          25.459563093397506
+        ],
+        [
+          59,
+          "complete",
+          1,
+          2,
+          0.0
+        ],
+        [
+          979,
+          "start",
+          2,
+          1,
+          13.178905609643778
+        ],
+        [
+          1023,
+          "complete",
+          2,
+          1,
+          0.0
+        ],
+        [
+          7198,
+          "start",
+          1,
+          2,
+          8.102169395278352
+        ],
+        [
+          7243,
+          "complete",
+          1,
+          2,
+          0.0
+        ],
+        [
+          8839,
+          "start",
+          2,
+          1,
+          0.0
+        ],
+        [
+          8884,
+          "complete",
+          2,
+          1,
+          0.0
+        ],
+        [
+          8945,
+          "start",
+          1,
+          0,
+          0.0
+        ],
+        [
+          8990,
+          "complete",
+          1,
+          0,
+          0.0
+        ]
+      ],
+      "entries": [
+        {
+          "frame": 13,
+          "from": 1,
+          "to": 2,
+          "approach": [],
+          "shared_destination": [],
+          "L_contested_at_start": false,
+          "station_m": 10.58,
+          "guided": false,
+          "horizon_preferred": false
+        },
+        {
+          "frame": 979,
+          "from": 2,
+          "to": 1,
+          "approach": [],
+          "shared_destination": [],
+          "L_contested_at_start": false,
+          "station_m": 932.71,
+          "guided": false,
+          "horizon_preferred": false
+        },
+        {
+          "frame": 7198,
+          "from": 1,
+          "to": 2,
+          "approach": [],
+          "shared_destination": [],
+          "L_contested_at_start": false,
+          "station_m": 6136.24,
+          "guided": false,
+          "horizon_preferred": true
+        },
+        {
+          "frame": 8839,
+          "from": 2,
+          "to": 1,
+          "approach": [],
+          "shared_destination": [],
+          "L_contested_at_start": false,
+          "station_m": 7790.88,
+          "guided": true,
+          "horizon_preferred": false
+        },
+        {
+          "frame": 8945,
+          "from": 1,
+          "to": 0,
+          "approach": [],
+          "shared_destination": [],
+          "L_contested_at_start": false,
+          "station_m": 7895.57,
+          "guided": true,
+          "horizon_preferred": false
+        }
+      ],
+      "interventions": {
+        "lower_transition_cap": 3,
+        "feedforward": 273,
+        "recent_change": 28
+      },
+      "follow_seconds": 597.2,
+      "first_pass_s": {
+        "1000": 105.5,
+        "2000": 221.8,
+        "3000": 341.5,
+        "4000": 461.7,
+        "5000": 584.9,
+        "6000": 704.4,
+        "7000": 807.2,
+        "8000": 905.0
+      },
+      "quick_returns": [],
+      "comfort": {
+        "brake_samples": 564,
+        "mean_abs": 1.9353771348903694,
+        "peak_abs": 11.352874047382322,
+        "abs_integral": 109.15527040781694,
+        "over_5": 38,
+        "over_5_per_min": 2.3014030483496515
+      }
+    }
+  },
+  "85002": {
+    "m": {
+      "holds": [],
+      "empty_s": 0.0,
+      "longest_empty_s": 0.0,
+      "final_mean_cars": 12.20939947780679,
+      "max_lead_over_group_m": 0,
+      "frames": 11529,
+      "events": [
+        [
+          291,
+          "start",
+          1,
+          2,
+          32.04763243245121
+        ],
+        [
+          332,
+          "complete",
+          1,
+          2,
+          0.0
+        ],
+        [
+          1866,
+          "start",
+          2,
+          1,
+          11.336035575210232
+        ],
+        [
+          1907,
+          "complete",
+          2,
+          1,
+          0.0
+        ],
+        [
+          2077,
+          "start",
+          1,
+          0,
+          10.65154644885962
+        ],
+        [
+          2117,
+          "complete",
+          1,
+          0,
+          0.0
+        ],
+        [
+          4238,
+          "start",
+          0,
+          1,
+          27.241285202393712
+        ],
+        [
+          4282,
+          "complete",
+          0,
+          1,
+          0.0
+        ],
+        [
+          4325,
+          "start",
+          1,
+          0,
+          18.724050939029752
+        ],
+        [
+          4366,
+          "complete",
+          1,
+          0,
+          0.0
+        ],
+        [
+          7422,
+          "start",
+          0,
+          1,
+          21.16424252676064
+        ],
+        [
+          7464,
+          "complete",
+          0,
+          1,
+          0.0
+        ],
+        [
+          7619,
+          "start",
+          1,
+          0,
+          22.742396067488542
+        ],
+        [
+          7667,
+          "complete",
+          1,
+          0,
+          0.0
+        ]
+      ],
+      "entries": [
+        {
+          "frame": 291,
+          "from": 1,
+          "to": 2,
+          "approach": [],
+          "shared_destination": [],
+          "L_contested_at_start": false,
+          "station_m": 164.52,
+          "guided": false,
+          "horizon_preferred": false,
+          "delay_m": 0.0,
+          "follow_loss_ticks": 0
+        },
+        {
+          "frame": 1866,
+          "from": 2,
+          "to": 1,
+          "approach": [],
+          "shared_destination": [],
+          "L_contested_at_start": false,
+          "station_m": 1627.68,
+          "guided": false,
+          "horizon_preferred": false,
+          "delay_m": 0.46,
+          "follow_loss_ticks": 9
+        },
+        {
+          "frame": 2077,
+          "from": 1,
+          "to": 0,
+          "approach": [],
+          "shared_destination": [],
+          "L_contested_at_start": false,
+          "station_m": 1834.13,
+          "guided": false,
+          "horizon_preferred": false,
+          "delay_m": 0.32,
+          "follow_loss_ticks": 3
+        },
+        {
+          "frame": 4238,
+          "from": 0,
+          "to": 1,
+          "approach": [],
+          "shared_destination": [],
+          "L_contested_at_start": false,
+          "station_m": 3637.87,
+          "guided": false,
+          "horizon_preferred": false,
+          "delay_m": 11.16,
+          "follow_loss_ticks": 69
+        },
+        {
+          "frame": 4325,
+          "from": 1,
+          "to": 0,
+          "approach": [],
+          "shared_destination": [],
+          "L_contested_at_start": false,
+          "station_m": 3693.21,
+          "guided": false,
+          "horizon_preferred": false,
+          "delay_m": 6.59,
+          "follow_loss_ticks": 24
+        },
+        {
+          "frame": 7422,
+          "from": 0,
+          "to": 1,
+          "approach": [],
+          "shared_destination": [],
+          "L_contested_at_start": false,
+          "station_m": 6275.93,
+          "guided": false,
+          "horizon_preferred": false,
+          "delay_m": 20.55,
+          "follow_loss_ticks": 87
+        },
+        {
+          "frame": 7619,
+          "from": 1,
+          "to": 0,
+          "approach": [],
+          "shared_destination": [],
+          "L_contested_at_start": false,
+          "station_m": 6457.95,
+          "guided": false,
+          "horizon_preferred": false,
+          "delay_m": 0.7,
+          "follow_loss_ticks": 19
+        }
+      ],
+      "interventions": {
+        "feedforward": 613,
+        "lower_transition_cap": 5
+      },
+      "follow_seconds": 613.9,
+      "first_pass_s": {
+        "1000": 121.6,
+        "2000": 228.2,
+        "3000": 345.5,
+        "4000": 465.3,
+        "5000": 587.0,
+        "6000": 708.4,
+        "7000": 823.6,
+        "8000": 939.3,
+        "9000": 1056.8
+      },
+      "quick_returns": [
+        [
+          4282,
+          4325
+        ]
+      ],
+      "comfort": {
+        "brake_samples": 1913,
+        "mean_abs": 0.4362385185061525,
+        "peak_abs": 7.159643783571568,
+        "abs_integral": 83.45242859022709,
+        "over_5": 12,
+        "over_5_per_min": 0.6245120999219359
+      }
+    },
+    "n": {
+      "holds": [],
+      "empty_s": 0.0,
+      "longest_empty_s": 0.0,
+      "final_mean_cars": 12.210925248301098,
+      "max_lead_over_group_m": 0,
+      "frames": 11529,
+      "events": [
+        [
+          291,
+          "start",
+          1,
+          2,
+          32.04763243245121
+        ],
+        [
+          332,
+          "complete",
+          1,
+          2,
+          0.0
+        ],
+        [
+          1866,
+          "start",
+          2,
+          1,
+          11.336035575210232
+        ],
+        [
+          1907,
+          "complete",
+          2,
+          1,
+          0.0
+        ],
+        [
+          2077,
+          "start",
+          1,
+          0,
+          10.65154644885962
+        ],
+        [
+          2117,
+          "complete",
+          1,
+          0,
+          0.0
+        ],
+        [
+          4238,
+          "start",
+          0,
+          1,
+          27.241285202393712
+        ],
+        [
+          4282,
+          "complete",
+          0,
+          1,
+          0.0
+        ],
+        [
+          4434,
+          "start",
+          1,
+          0,
+          22.58606638345495
+        ],
+        [
+          4477,
+          "complete",
+          1,
+          0,
+          0.0
+        ],
+        [
+          7422,
+          "start",
+          0,
+          1,
+          21.164245542009297
+        ],
+        [
+          7464,
+          "complete",
+          0,
+          1,
+          0.0
+        ],
+        [
+          7631,
+          "start",
+          1,
+          0,
+          25.84406616529658
+        ],
+        [
+          7677,
+          "complete",
+          1,
+          0,
+          0.0
+        ]
+      ],
+      "entries": [
+        {
+          "frame": 291,
+          "from": 1,
+          "to": 2,
+          "approach": [],
+          "shared_destination": [],
+          "L_contested_at_start": false,
+          "station_m": 164.52,
+          "guided": false,
+          "horizon_preferred": false
+        },
+        {
+          "frame": 1866,
+          "from": 2,
+          "to": 1,
+          "approach": [],
+          "shared_destination": [],
+          "L_contested_at_start": false,
+          "station_m": 1627.68,
+          "guided": false,
+          "horizon_preferred": false
+        },
+        {
+          "frame": 2077,
+          "from": 1,
+          "to": 0,
+          "approach": [],
+          "shared_destination": [],
+          "L_contested_at_start": false,
+          "station_m": 1834.13,
+          "guided": false,
+          "horizon_preferred": false
+        },
+        {
+          "frame": 4238,
+          "from": 0,
+          "to": 1,
+          "approach": [],
+          "shared_destination": [],
+          "L_contested_at_start": false,
+          "station_m": 3637.87,
+          "guided": false,
+          "horizon_preferred": false
+        },
+        {
+          "frame": 4434,
+          "from": 1,
+          "to": 0,
+          "approach": [],
+          "shared_destination": [],
+          "L_contested_at_start": false,
+          "station_m": 3775.12,
+          "guided": false,
+          "horizon_preferred": false
+        },
+        {
+          "frame": 7422,
+          "from": 0,
+          "to": 1,
+          "approach": [],
+          "shared_destination": [],
+          "L_contested_at_start": false,
+          "station_m": 6275.93,
+          "guided": false,
+          "horizon_preferred": false
+        },
+        {
+          "frame": 7631,
+          "from": 1,
+          "to": 0,
+          "approach": [],
+          "shared_destination": [],
+          "L_contested_at_start": false,
+          "station_m": 6467.62,
+          "guided": false,
+          "horizon_preferred": false
+        }
+      ],
+      "interventions": {
+        "feedforward": 613,
+        "recent_change": 275,
+        "shared_opening": 23,
+        "detour": 166,
+        "lower_transition_cap": 4
+      },
+      "follow_seconds": 613.8,
+      "first_pass_s": {
+        "1000": 121.6,
+        "2000": 228.2,
+        "3000": 345.5,
+        "4000": 467.2,
+        "5000": 587.0,
+        "6000": 708.4,
+        "7000": 823.6,
+        "8000": 939.3,
+        "9000": 1056.8
+      },
+      "quick_returns": [],
+      "comfort": {
+        "brake_samples": 1910,
+        "mean_abs": 0.4366583852463828,
+        "peak_abs": 7.159643783571568,
+        "abs_integral": 83.40175158205892,
+        "over_5": 12,
+        "over_5_per_min": 0.6245120999219359
+      }
+    }
+  },
+  "84010": {
+    "m": {
+      "holds": [],
+      "empty_s": 0.0,
+      "longest_empty_s": 0.0,
+      "final_mean_cars": 10.88821268417681,
+      "max_lead_over_group_m": 0,
+      "frames": 9487,
+      "events": [
+        [
+          288,
+          "start",
+          1,
+          2,
+          32.58758866067798
+        ],
+        [
+          328,
+          "complete",
+          1,
+          2,
+          0.0
+        ],
+        [
+          1740,
+          "start",
+          2,
+          1,
+          25.829190025584214
+        ],
+        [
+          1782,
+          "complete",
+          2,
+          1,
+          0.0
+        ],
+        [
+          1967,
+          "start",
+          1,
+          0,
+          27.55978307885951
+        ],
+        [
+          2010,
+          "complete",
+          1,
+          0,
+          0.0
+        ],
+        [
+          3382,
+          "start",
+          0,
+          1,
+          27.748965031472206
+        ],
+        [
+          3422,
+          "complete",
+          0,
+          1,
+          0.0
+        ],
+        [
+          4180,
+          "start",
+          1,
+          0,
+          18.383551514978436
+        ],
+        [
+          4220,
+          "complete",
+          1,
+          0,
+          0.0
+        ],
+        [
+          4277,
+          "start",
+          0,
+          1,
+          6.539127370404145
+        ],
+        [
+          4319,
+          "complete",
+          0,
+          1,
+          0.0
+        ],
+        [
+          5941,
+          "start",
+          1,
+          2,
+          18.46255244505447
+        ],
+        [
+          5983,
+          "complete",
+          1,
+          2,
+          0.0
+        ]
+      ],
+      "entries": [
+        {
+          "frame": 288,
+          "from": 1,
+          "to": 2,
+          "approach": [],
+          "shared_destination": [],
+          "L_contested_at_start": false,
+          "station_m": 160.61,
+          "guided": false,
+          "horizon_preferred": false,
+          "delay_m": 0.0,
+          "follow_loss_ticks": 0
+        },
+        {
+          "frame": 1740,
+          "from": 2,
+          "to": 1,
+          "approach": [],
+          "shared_destination": [],
+          "L_contested_at_start": false,
+          "station_m": 1515.83,
+          "guided": false,
+          "horizon_preferred": false,
+          "delay_m": 23.55,
+          "follow_loss_ticks": 118
+        },
+        {
+          "frame": 1967,
+          "from": 1,
+          "to": 0,
+          "approach": [],
+          "shared_destination": [],
+          "L_contested_at_start": false,
+          "station_m": 1712.79,
+          "guided": false,
+          "horizon_preferred": false,
+          "delay_m": 2.48,
+          "follow_loss_ticks": 19
+        },
+        {
+          "frame": 3382,
+          "from": 0,
+          "to": 1,
+          "approach": [],
+          "shared_destination": [],
+          "L_contested_at_start": false,
+          "station_m": 2913.19,
+          "guided": false,
+          "horizon_preferred": false,
+          "delay_m": 10.0,
+          "follow_loss_ticks": 116
+        },
+        {
+          "frame": 4180,
+          "from": 1,
+          "to": 0,
+          "approach": [],
+          "shared_destination": [],
+          "L_contested_at_start": false,
+          "station_m": 3560.15,
+          "guided": false,
+          "horizon_preferred": false,
+          "delay_m": 24.26,
+          "follow_loss_ticks": 96
+        },
+        {
+          "frame": 4277,
+          "from": 0,
+          "to": 1,
+          "approach": [],
+          "shared_destination": [],
+          "L_contested_at_start": false,
+          "station_m": 3649.75,
+          "guided": false,
+          "horizon_preferred": false,
+          "delay_m": 0.0,
+          "follow_loss_ticks": 0
+        },
+        {
+          "frame": 5941,
+          "from": 1,
+          "to": 2,
+          "approach": [],
+          "shared_destination": [],
+          "L_contested_at_start": false,
+          "station_m": 5026.6,
+          "guided": false,
+          "horizon_preferred": false,
+          "delay_m": 21.91,
+          "follow_loss_ticks": 185
+        }
+      ],
+      "interventions": {
+        "feedforward": 431
+      },
+      "follow_seconds": 504.6,
+      "first_pass_s": {
+        "1000": 116.0,
+        "2000": 227.5,
+        "3000": 348.6,
+        "4000": 468.5,
+        "5000": 590.5,
+        "6000": 697.5,
+        "7000": 817.7,
+        "8000": 934.6
+      },
+      "quick_returns": [
+        [
+          4220,
+          4277
+        ]
+      ],
+      "comfort": {
+        "brake_samples": 1645,
+        "mean_abs": 0.5148805911599112,
+        "peak_abs": 6.5231839973858285,
+        "abs_integral": 84.69785724580548,
+        "over_5": 15,
+        "over_5_per_min": 0.9486665963950669
+      }
+    },
+    "n": {
+      "holds": [],
+      "empty_s": 0.0,
+      "longest_empty_s": 0.0,
+      "final_mean_cars": 10.536111111111111,
+      "max_lead_over_group_m": 0,
+      "frames": 9567,
+      "events": [
+        [
+          288,
+          "start",
+          1,
+          2,
+          32.58758866067798
+        ],
+        [
+          328,
+          "complete",
+          1,
+          2,
+          0.0
+        ],
+        [
+          1740,
+          "start",
+          2,
+          1,
+          25.829189907324785
+        ],
+        [
+          1782,
+          "complete",
+          2,
+          1,
+          0.0
+        ],
+        [
+          1967,
+          "start",
+          1,
+          0,
+          27.559776162451755
+        ],
+        [
+          2010,
+          "complete",
+          1,
+          0,
+          0.0
+        ],
+        [
+          3382,
+          "start",
+          0,
+          1,
+          27.74896404889623
+        ],
+        [
+          3422,
+          "complete",
+          0,
+          1,
+          0.0
+        ],
+        [
+          4180,
+          "start",
+          1,
+          0,
+          18.383527841453372
+        ],
+        [
+          4220,
+          "complete",
+          1,
+          0,
+          0.0
+        ],
+        [
+          5261,
+          "start",
+          0,
+          1,
+          27.431176120160472
+        ],
+        [
+          5302,
+          "complete",
+          0,
+          1,
+          0.0
+        ],
+        [
+          7325,
+          "start",
+          1,
+          0,
+          17.992318340213032
+        ],
+        [
+          7363,
+          "complete",
+          1,
+          0,
+          0.0
+        ],
+        [
+          8461,
+          "start",
+          0,
+          1,
+          0.0
+        ],
+        [
+          8506,
+          "complete",
+          0,
+          1,
+          0.0
+        ],
+        [
+          8810,
+          "start",
+          1,
+          2,
+          0.0
+        ],
+        [
+          8858,
+          "complete",
+          1,
+          2,
+          0.0
+        ]
+      ],
+      "entries": [
+        {
+          "frame": 288,
+          "from": 1,
+          "to": 2,
+          "approach": [],
+          "shared_destination": [],
+          "L_contested_at_start": false,
+          "station_m": 160.61,
+          "guided": false,
+          "horizon_preferred": false
+        },
+        {
+          "frame": 1740,
+          "from": 2,
+          "to": 1,
+          "approach": [],
+          "shared_destination": [],
+          "L_contested_at_start": false,
+          "station_m": 1515.83,
+          "guided": false,
+          "horizon_preferred": false
+        },
+        {
+          "frame": 1967,
+          "from": 1,
+          "to": 0,
+          "approach": [],
+          "shared_destination": [],
+          "L_contested_at_start": false,
+          "station_m": 1712.79,
+          "guided": false,
+          "horizon_preferred": false
+        },
+        {
+          "frame": 3382,
+          "from": 0,
+          "to": 1,
+          "approach": [],
+          "shared_destination": [],
+          "L_contested_at_start": false,
+          "station_m": 2913.19,
+          "guided": false,
+          "horizon_preferred": false
+        },
+        {
+          "frame": 4180,
+          "from": 1,
+          "to": 0,
+          "approach": [],
+          "shared_destination": [],
+          "L_contested_at_start": false,
+          "station_m": 3560.15,
+          "guided": false,
+          "horizon_preferred": false
+        },
+        {
+          "frame": 5261,
+          "from": 0,
+          "to": 1,
+          "approach": [],
+          "shared_destination": [],
+          "L_contested_at_start": false,
+          "station_m": 4460.16,
+          "guided": false,
+          "horizon_preferred": false
+        },
+        {
+          "frame": 7325,
+          "from": 1,
+          "to": 0,
+          "approach": [],
+          "shared_destination": [],
+          "L_contested_at_start": false,
+          "station_m": 6221.89,
+          "guided": false,
+          "horizon_preferred": false
+        },
+        {
+          "frame": 8461,
+          "from": 0,
+          "to": 1,
+          "approach": [],
+          "shared_destination": [],
+          "L_contested_at_start": false,
+          "station_m": 7121.62,
+          "guided": true,
+          "horizon_preferred": false
+        },
+        {
+          "frame": 8810,
+          "from": 1,
+          "to": 2,
+          "approach": [],
+          "shared_destination": [],
+          "L_contested_at_start": false,
+          "station_m": 7416.79,
+          "guided": true,
+          "horizon_preferred": false
+        }
+      ],
+      "interventions": {
+        "feedforward": 388,
+        "light_preview": 1,
+        "detour": 45,
+        "recent_change": 188,
+        "shared_opening": 37
+      },
+      "follow_seconds": 487.1,
+      "first_pass_s": {
+        "1000": 116.0,
+        "2000": 227.5,
+        "3000": 348.6,
+        "4000": 470.9,
+        "5000": 585.4,
+        "6000": 701.5,
+        "7000": 823.0,
+        "8000": 945.4
+      },
+      "quick_returns": [],
+      "comfort": {
+        "brake_samples": 1914,
+        "mean_abs": 0.6485136725336387,
+        "peak_abs": 6.523602894357694,
+        "abs_integral": 124.12551692293835,
+        "over_5": 23,
+        "over_5_per_min": 1.4424584509250549
+      }
+    }
+  },
+  "93001": {
+    "m": {
+      "holds": [
+        {
+          "begin": 64,
+          "end": 134,
+          "first": 105,
+          "drift_m": 0.041259765625,
+          "peak_speed": 0.19740429520651762,
+          "ok": true,
+          "peak_jerk": 6.997585296630571,
+          "peak_frame": 96,
+          "mean_jerk": 1.8157123277703426,
+          "braking_samples": 54,
+          "settling": {
+            "peak_jerk": 5.546605214511623,
+            "peak_frame": 107,
+            "mean_jerk": 1.1634047058508228,
+            "braking_samples": 11
+          }
+        },
+        {
+          "begin": 249,
+          "end": 317,
+          "first": 265,
+          "drift_m": 0.04083251953125,
+          "peak_speed": 0.19325995445299002,
+          "ok": true,
+          "peak_jerk": 5.641184747266069,
+          "peak_frame": 267,
+          "mean_jerk": 0.6606226706160412,
+          "braking_samples": 69,
+          "settling": {
+            "peak_jerk": 5.641184747266069,
+            "peak_frame": 267,
+            "mean_jerk": 2.653838253849918,
+            "braking_samples": 11
+          }
+        },
+        {
+          "begin": 432,
+          "end": 515,
+          "first": 444,
+          "drift_m": 0.036865234375,
+          "peak_speed": 0.17641340606011224,
+          "ok": true,
+          "peak_jerk": 5.954637242064678,
+          "peak_frame": 446,
+          "mean_jerk": 0.5562255259279918,
+          "braking_samples": 84,
+          "settling": {
+            "peak_jerk": 5.954637242064678,
+            "peak_frame": 446,
+            "mean_jerk": 3.9945725381509933,
+            "braking_samples": 11
+          }
+        }
+      ],
+      "empty_s": 0.0,
+      "longest_empty_s": 0.0,
+      "final_mean_cars": 10.125509609784508,
+      "max_lead_over_group_m": 0,
+      "frames": 10302,
+      "events": [
+        [
+          941,
+          "start",
+          1,
+          2,
+          7.023171797270976
+        ],
+        [
+          984,
+          "complete",
+          1,
+          2,
+          0.0
+        ],
+        [
+          6673,
+          "start",
+          2,
+          1,
+          23.905193236080223
+        ],
+        [
+          6715,
+          "complete",
+          2,
+          1,
+          0.0
+        ],
+        [
+          7322,
+          "start",
+          1,
+          2,
+          20.624363271884533
+        ],
+        [
+          7363,
+          "complete",
+          1,
+          2,
+          0.0
+        ],
+        [
+          7460,
+          "start",
+          2,
+          1,
+          13.811002459692162
+        ],
+        [
+          7504,
+          "complete",
+          2,
+          1,
+          0.0
+        ]
+      ],
+      "entries": [
+        {
+          "frame": 941,
+          "from": 1,
+          "to": 2,
+          "approach": [],
+          "shared_destination": [],
+          "L_contested_at_start": false,
+          "station_m": 518.6,
+          "guided": false,
+          "horizon_preferred": false,
+          "delay_m": 11.68,
+          "follow_loss_ticks": 151
+        },
+        {
+          "frame": 6673,
+          "from": 2,
+          "to": 1,
+          "approach": [],
+          "shared_destination": [],
+          "L_contested_at_start": false,
+          "station_m": 5674.05,
+          "guided": false,
+          "horizon_preferred": false,
+          "delay_m": 36.78,
+          "follow_loss_ticks": 157
+        },
+        {
+          "frame": 7322,
+          "from": 1,
+          "to": 2,
+          "approach": [],
+          "shared_destination": [],
+          "L_contested_at_start": false,
+          "station_m": 6207.05,
+          "guided": false,
+          "horizon_preferred": false,
+          "delay_m": 51.04,
+          "follow_loss_ticks": 235
+        },
+        {
+          "frame": 7460,
+          "from": 2,
+          "to": 1,
+          "approach": [],
+          "shared_destination": [],
+          "L_contested_at_start": false,
+          "station_m": 6336.66,
+          "guided": false,
+          "horizon_preferred": false,
+          "delay_m": 0.0,
+          "follow_loss_ticks": 0
+        }
+      ],
+      "interventions": {
+        "coasting": 21,
+        "stop_preview_release": 3,
+        "finishing": 13,
+        "feedforward": 882,
+        "lower_transition_cap": 11
+      },
+      "follow_seconds": 538.6,
+      "first_pass_s": {
+        "1000": 142.1,
+        "2000": 240.3,
+        "3000": 343.4,
+        "4000": 458.1,
+        "5000": 582.6,
+        "6000": 705.3,
+        "7000": 823.0,
+        "8000": 938.6
+      },
+      "quick_returns": [
+        [
+          7363,
+          7460
+        ]
+      ],
+      "comfort": {
+        "brake_samples": 935,
+        "mean_abs": 0.9338895002050708,
+        "peak_abs": 13.299620346590046,
+        "abs_integral": 87.31866826917427,
+        "over_5": 36,
+        "over_5_per_min": 2.09668025626092
+      }
+    },
+    "n": {
+      "holds": [
+        {
+          "begin": 64,
+          "end": 134,
+          "first": 105,
+          "drift_m": 0.041259765625,
+          "peak_speed": 0.19740429520651762,
+          "ok": true,
+          "peak_jerk": 6.997585296630571,
+          "peak_frame": 96,
+          "mean_jerk": 1.8157123277703426,
+          "braking_samples": 54,
+          "settling": {
+            "peak_jerk": 5.546605214511623,
+            "peak_frame": 107,
+            "mean_jerk": 1.1634047058508228,
+            "braking_samples": 11
+          }
+        },
+        {
+          "begin": 249,
+          "end": 317,
+          "first": 265,
+          "drift_m": 0.04083251953125,
+          "peak_speed": 0.19325995445299002,
+          "ok": true,
+          "peak_jerk": 5.641184747266069,
+          "peak_frame": 267,
+          "mean_jerk": 0.6606226706160412,
+          "braking_samples": 69,
+          "settling": {
+            "peak_jerk": 5.641184747266069,
+            "peak_frame": 267,
+            "mean_jerk": 2.653838253849918,
+            "braking_samples": 11
+          }
+        },
+        {
+          "begin": 432,
+          "end": 515,
+          "first": 444,
+          "drift_m": 0.0401611328125,
+          "peak_speed": 0.1477657102741798,
+          "ok": true,
+          "peak_jerk": 6.754270288189112,
+          "peak_frame": 446,
+          "mean_jerk": 0.5808810900687691,
+          "braking_samples": 84,
+          "settling": {
+            "peak_jerk": 6.754270288189112,
+            "peak_frame": 446,
+            "mean_jerk": 4.143204599992334,
+            "braking_samples": 11
+          }
+        }
+      ],
+      "empty_s": 0.0,
+      "longest_empty_s": 0.0,
+      "final_mean_cars": 8.16154949784792,
+      "max_lead_over_group_m": 0,
+      "frames": 10353,
+      "events": [
+        [
+          941,
+          "start",
+          1,
+          2,
+          7.09765473191311
+        ],
+        [
+          984,
+          "complete",
+          1,
+          2,
+          0.0
+        ],
+        [
+          6673,
+          "start",
+          2,
+          1,
+          23.905122670619335
+        ],
+        [
+          6715,
+          "complete",
+          2,
+          1,
+          0.0
+        ],
+        [
+          7322,
+          "start",
+          1,
+          2,
+          20.6243784474686
+        ],
+        [
+          7363,
+          "complete",
+          1,
+          2,
+          0.0
+        ],
+        [
+          9444,
+          "start",
+          2,
+          1,
+          19.789101856945358
+        ],
+        [
+          9463,
+          "abort",
+          2,
+          1,
+          22.454996285436124
+        ],
+        [
+          9499,
+          "recovered",
+          2,
+          2,
+          0.0
+        ],
+        [
+          10100,
+          "start",
+          2,
+          1,
+          21.35440620198716
+        ],
+        [
+          10142,
+          "complete",
+          2,
+          1,
+          0.0
+        ]
+      ],
+      "entries": [
+        {
+          "frame": 941,
+          "from": 1,
+          "to": 2,
+          "approach": [],
+          "shared_destination": [],
+          "L_contested_at_start": false,
+          "station_m": 518.69,
+          "guided": false,
+          "horizon_preferred": false
+        },
+        {
+          "frame": 6673,
+          "from": 2,
+          "to": 1,
+          "approach": [],
+          "shared_destination": [],
+          "L_contested_at_start": false,
+          "station_m": 5674.05,
+          "guided": false,
+          "horizon_preferred": false
+        },
+        {
+          "frame": 7322,
+          "from": 1,
+          "to": 2,
+          "approach": [],
+          "shared_destination": [],
+          "L_contested_at_start": false,
+          "station_m": 6207.05,
+          "guided": false,
+          "horizon_preferred": false
+        },
+        {
+          "frame": 9444,
+          "from": 2,
+          "to": 1,
+          "approach": [],
+          "shared_destination": [],
+          "L_contested_at_start": false,
+          "station_m": 8006.98,
+          "guided": false,
+          "horizon_preferred": false
+        },
+        {
+          "frame": 10100,
+          "from": 2,
+          "to": 1,
+          "approach": [],
+          "shared_destination": [],
+          "L_contested_at_start": false,
+          "station_m": 8517.0,
+          "guided": false,
+          "horizon_preferred": false
+        }
+      ],
+      "interventions": {
+        "stop_preview_release": 3,
+        "unloading": 4,
+        "feedforward": 800,
+        "shared_opening": 92,
+        "recent_change": 143
+      },
+      "follow_seconds": 507.1,
+      "first_pass_s": {
+        "1000": 142.1,
+        "2000": 240.3,
+        "3000": 343.4,
+        "4000": 458.1,
+        "5000": 582.6,
+        "6000": 705.3,
+        "7000": 823.3,
+        "8000": 943.5
+      },
+      "quick_returns": [],
+      "comfort": {
+        "brake_samples": 894,
+        "mean_abs": 0.9890077186423457,
+        "peak_abs": 13.299685975077935,
+        "abs_integral": 88.41729004662568,
+        "over_5": 38,
+        "over_5_per_min": 2.2022602144306
+      }
+    }
+  }
+}

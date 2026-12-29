@@ -1,0 +1,1208 @@
+{
+  "82003": {
+    "j": {
+      "holds": [
+        {
+          "begin": 52,
+          "end": 132,
+          "first": 89,
+          "drift_m": 0.0506591796875,
+          "peak_speed": 0.19618678092961975,
+          "ok": true,
+          "peak_jerk": 5.745506286596491,
+          "peak_frame": 69,
+          "mean_jerk": 1.0053313647753974,
+          "braking_samples": 81,
+          "settling": {
+            "peak_jerk": 0.6814479827905062,
+            "peak_frame": 81,
+            "mean_jerk": 0.13087462972834263,
+            "braking_samples": 11
+          }
+        },
+        {
+          "begin": 235,
+          "end": 316,
+          "first": 267,
+          "drift_m": 0.04693603515625,
+          "peak_speed": 0.1869871914388015,
+          "ok": true,
+          "peak_jerk": 7.2479724883891095,
+          "peak_frame": 237,
+          "mean_jerk": 0.7527814956631423,
+          "braking_samples": 82,
+          "settling": {
+            "peak_jerk": 0.6696224212658031,
+            "peak_frame": 259,
+            "mean_jerk": 0.11982020329761832,
+            "braking_samples": 11
+          }
+        },
+        {
+          "begin": 416,
+          "end": 487,
+          "first": 445,
+          "drift_m": 0.04718017578125,
+          "peak_speed": 0.16256567835812472,
+          "ok": true,
+          "peak_jerk": 9.281539916975312,
+          "peak_frame": 419,
+          "mean_jerk": 0.8973183661355616,
+          "braking_samples": 71,
+          "settling": {
+            "peak_jerk": 0.8994589559682764,
+            "peak_frame": 447,
+            "mean_jerk": 0.17462822355007987,
+            "braking_samples": 11
+          }
+        }
+      ],
+      "empty_s": 0.0,
+      "longest_empty_s": 0.0,
+      "final_mean_cars": 8.01100352112676,
+      "max_lead_over_group_m": 0,
+      "frames": 6896,
+      "events": [
+        [
+          2906,
+          "start",
+          1,
+          0,
+          8.930367943987903
+        ],
+        [
+          2949,
+          "complete",
+          1,
+          0,
+          0.0
+        ],
+        [
+          5534,
+          "start",
+          0,
+          1,
+          22.67321503537268
+        ],
+        [
+          5575,
+          "complete",
+          0,
+          1,
+          0.0
+        ],
+        [
+          5627,
+          "start",
+          1,
+          2,
+          7.353632028692829
+        ],
+        [
+          5669,
+          "complete",
+          1,
+          2,
+          0.0
+        ],
+        [
+          5819,
+          "start",
+          2,
+          1,
+          28.458952222575576
+        ],
+        [
+          5829,
+          "abort",
+          2,
+          1,
+          28.471079771743064
+        ],
+        [
+          5860,
+          "recovered",
+          2,
+          2,
+          0.0
+        ],
+        [
+          5962,
+          "start",
+          2,
+          1,
+          23.15682340348391
+        ],
+        [
+          6004,
+          "complete",
+          2,
+          1,
+          0.0
+        ],
+        [
+          6034,
+          "start",
+          1,
+          0,
+          8.140757572371484
+        ],
+        [
+          6076,
+          "complete",
+          1,
+          0,
+          0.0
+        ]
+      ]
+    },
+    "k": {
+      "holds": [
+        {
+          "begin": 52,
+          "end": 132,
+          "first": 89,
+          "drift_m": 0.0506591796875,
+          "peak_speed": 0.19618678092961975,
+          "ok": true,
+          "peak_jerk": 5.745506286596491,
+          "peak_frame": 69,
+          "mean_jerk": 1.0053313647753974,
+          "braking_samples": 81,
+          "settling": {
+            "peak_jerk": 0.6814479827905062,
+            "peak_frame": 81,
+            "mean_jerk": 0.13087462972834263,
+            "braking_samples": 11
+          }
+        },
+        {
+          "begin": 235,
+          "end": 316,
+          "first": 270,
+          "drift_m": 0.0318603515625,
+          "peak_speed": 0.1470722258090973,
+          "ok": true,
+          "peak_jerk": 7.2479724883891095,
+          "peak_frame": 237,
+          "mean_jerk": 0.8802748694132541,
+          "braking_samples": 82,
+          "settling": {
+            "peak_jerk": 3.9981475099985193,
+            "peak_frame": 272,
+            "mean_jerk": 0.4395198246306071,
+            "braking_samples": 11
+          }
+        },
+        {
+          "begin": 416,
+          "end": 487,
+          "first": 446,
+          "drift_m": 0.0411376953125,
+          "peak_speed": 0.17250895500184818,
+          "ok": true,
+          "peak_jerk": 9.281539917031445,
+          "peak_frame": 418,
+          "mean_jerk": 0.8985962299031216,
+          "braking_samples": 71,
+          "settling": {
+            "peak_jerk": 0.6523132324311565,
+            "peak_frame": 438,
+            "mean_jerk": 0.10364514521841223,
+            "braking_samples": 11
+          }
+        }
+      ],
+      "empty_s": 0.0,
+      "longest_empty_s": 0.0,
+      "final_mean_cars": 9.15,
+      "max_lead_over_group_m": 0,
+      "frames": 6792,
+      "events": [
+        [
+          2906,
+          "start",
+          1,
+          0,
+          8.9305350793435
+        ],
+        [
+          2949,
+          "complete",
+          1,
+          0,
+          0.0
+        ],
+        [
+          3788,
+          "start",
+          0,
+          1,
+          18.864928285279177
+        ],
+        [
+          3834,
+          "complete",
+          0,
+          1,
+          0.0
+        ]
+      ]
+    }
+  },
+  "88005": {
+    "j": {
+      "holds": [],
+      "empty_s": 0.0,
+      "longest_empty_s": 0.0,
+      "final_mean_cars": 10.165145985401459,
+      "max_lead_over_group_m": 0,
+      "frames": 9661,
+      "events": [
+        [
+          13,
+          "start",
+          1,
+          2,
+          27.38918986168963
+        ],
+        [
+          59,
+          "complete",
+          1,
+          2,
+          0.0
+        ],
+        [
+          936,
+          "start",
+          2,
+          1,
+          28.708529245936827
+        ],
+        [
+          976,
+          "complete",
+          2,
+          1,
+          0.0
+        ],
+        [
+          3569,
+          "start",
+          1,
+          2,
+          26.981418600665464
+        ],
+        [
+          3585,
+          "abort",
+          1,
+          2,
+          29.130317502270202
+        ],
+        [
+          3622,
+          "recovered",
+          1,
+          1,
+          0.0
+        ],
+        [
+          4159,
+          "start",
+          1,
+          2,
+          17.132539050902395
+        ],
+        [
+          4162,
+          "abort",
+          1,
+          2,
+          2.5385068011645586
+        ],
+        [
+          4188,
+          "recovered",
+          1,
+          1,
+          0.0
+        ],
+        [
+          6054,
+          "start",
+          1,
+          2,
+          27.487692806735353
+        ],
+        [
+          6068,
+          "abort",
+          1,
+          2,
+          28.69328169852983
+        ],
+        [
+          6105,
+          "recovered",
+          1,
+          1,
+          0.0
+        ],
+        [
+          8744,
+          "start",
+          1,
+          0,
+          0.0
+        ],
+        [
+          8793,
+          "complete",
+          1,
+          0,
+          0.0
+        ]
+      ]
+    },
+    "k": {
+      "holds": [],
+      "empty_s": 0.0,
+      "longest_empty_s": 0.0,
+      "final_mean_cars": 8.921289123024481,
+      "max_lead_over_group_m": 0,
+      "frames": 9617,
+      "events": [
+        [
+          13,
+          "start",
+          1,
+          2,
+          27.38918986168963
+        ],
+        [
+          59,
+          "complete",
+          1,
+          2,
+          0.0
+        ],
+        [
+          936,
+          "start",
+          2,
+          1,
+          28.708529245936827
+        ],
+        [
+          976,
+          "complete",
+          2,
+          1,
+          0.0
+        ],
+        [
+          6735,
+          "start",
+          1,
+          0,
+          28.451274855069883
+        ],
+        [
+          6785,
+          "complete",
+          1,
+          0,
+          0.0
+        ]
+      ]
+    }
+  },
+  "88007": {
+    "j": {
+      "holds": [
+        {
+          "begin": 71,
+          "end": 142,
+          "first": 87,
+          "drift_m": 0.0224609375,
+          "peak_speed": 0.08317422866839624,
+          "ok": true,
+          "peak_jerk": 40.03181457517893,
+          "peak_frame": 87,
+          "mean_jerk": 1.2944175192889298,
+          "braking_samples": 71,
+          "settling": {
+            "peak_jerk": 40.03181457517893,
+            "peak_frame": 87,
+            "mean_jerk": 3.6392558705022156,
+            "braking_samples": 11
+          }
+        },
+        {
+          "begin": 239,
+          "end": 318,
+          "first": 255,
+          "drift_m": 0.033447265625,
+          "peak_speed": 0.05414820089955858,
+          "ok": true,
+          "peak_jerk": 40.03181345757046,
+          "peak_frame": 255,
+          "mean_jerk": 1.1676448433000313,
+          "braking_samples": 79,
+          "settling": {
+            "peak_jerk": 40.03181345757046,
+            "peak_frame": 255,
+            "mean_jerk": 4.100400819160768,
+            "braking_samples": 11
+          }
+        },
+        {
+          "begin": 414,
+          "end": 482,
+          "first": 431,
+          "drift_m": 0.0159912109375,
+          "peak_speed": 0.059422496706347756,
+          "ok": true,
+          "peak_jerk": 40.03181420267814,
+          "peak_frame": 431,
+          "mean_jerk": 1.3517857611503514,
+          "braking_samples": 68,
+          "settling": {
+            "peak_jerk": 40.03181420267814,
+            "peak_frame": 431,
+            "mean_jerk": 3.639256039812713,
+            "braking_samples": 11
+          }
+        }
+      ],
+      "empty_s": 0.0,
+      "longest_empty_s": 0.0,
+      "final_mean_cars": 12.59591952394446,
+      "max_lead_over_group_m": 21.63677978515625,
+      "frames": 10472,
+      "events": [
+        [
+          922,
+          "start",
+          1,
+          2,
+          13.554502028256096
+        ],
+        [
+          965,
+          "complete",
+          1,
+          2,
+          0.0
+        ],
+        [
+          6351,
+          "start",
+          2,
+          1,
+          25.380428513546768
+        ],
+        [
+          6392,
+          "complete",
+          2,
+          1,
+          0.0
+        ],
+        [
+          10101,
+          "start",
+          1,
+          0,
+          25.183648426575758
+        ],
+        [
+          10145,
+          "complete",
+          1,
+          0,
+          0.0
+        ]
+      ]
+    },
+    "k": {
+      "holds": [
+        {
+          "begin": 71,
+          "end": 142,
+          "first": 101,
+          "drift_m": 0.0286865234375,
+          "peak_speed": 0.14826598763469384,
+          "ok": true,
+          "peak_jerk": 11.676025390643296,
+          "peak_frame": 73,
+          "mean_jerk": 1.467057170588094,
+          "braking_samples": 71,
+          "settling": {
+            "peak_jerk": 7.005566358570617,
+            "peak_frame": 103,
+            "mean_jerk": 0.9351941672243924,
+            "braking_samples": 11
+          }
+        },
+        {
+          "begin": 239,
+          "end": 318,
+          "first": 267,
+          "drift_m": 0.02783203125,
+          "peak_speed": 0.14532199501991275,
+          "ok": true,
+          "peak_jerk": 11.675834655761719,
+          "peak_frame": 246,
+          "mean_jerk": 1.193097922249615,
+          "braking_samples": 79,
+          "settling": {
+            "peak_jerk": 7.624073140323836,
+            "peak_frame": 269,
+            "mean_jerk": 0.9865799918783454,
+            "braking_samples": 11
+          }
+        },
+        {
+          "begin": 414,
+          "end": 482,
+          "first": 445,
+          "drift_m": 0.0267333984375,
+          "peak_speed": 0.14160081744195516,
+          "ok": true,
+          "peak_jerk": 9.118652343733213,
+          "peak_frame": 417,
+          "mean_jerk": 1.532495936716873,
+          "braking_samples": 68,
+          "settling": {
+            "peak_jerk": 8.119675703346834,
+            "peak_frame": 447,
+            "mean_jerk": 1.0255139151774035,
+            "braking_samples": 11
+          }
+        }
+      ],
+      "empty_s": 0.0,
+      "longest_empty_s": 0.0,
+      "final_mean_cars": 12.9294675216058,
+      "max_lead_over_group_m": 0,
+      "frames": 10530,
+      "events": [
+        [
+          922,
+          "start",
+          1,
+          2,
+          13.555348618129614
+        ],
+        [
+          965,
+          "complete",
+          1,
+          2,
+          0.0
+        ],
+        [
+          6351,
+          "start",
+          2,
+          1,
+          25.380428877374296
+        ],
+        [
+          6392,
+          "complete",
+          2,
+          1,
+          0.0
+        ]
+      ]
+    }
+  },
+  "90001": {
+    "j": {
+      "holds": [],
+      "empty_s": 211.6,
+      "longest_empty_s": 211.6,
+      "final_mean_cars": 1.9259383378016086,
+      "max_lead_over_group_m": 153.19783730813197,
+      "frames": 9919,
+      "events": [
+        [
+          13,
+          "start",
+          1,
+          2,
+          24.324195021500202
+        ],
+        [
+          59,
+          "complete",
+          1,
+          2,
+          0.0
+        ],
+        [
+          979,
+          "start",
+          2,
+          1,
+          12.518774451510126
+        ],
+        [
+          1023,
+          "complete",
+          2,
+          1,
+          0.0
+        ],
+        [
+          7222,
+          "start",
+          1,
+          2,
+          15.697837028399121
+        ],
+        [
+          7275,
+          "complete",
+          1,
+          2,
+          0.0
+        ],
+        [
+          8916,
+          "start",
+          2,
+          1,
+          0.0
+        ],
+        [
+          8962,
+          "complete",
+          2,
+          1,
+          0.0
+        ],
+        [
+          8990,
+          "start",
+          1,
+          0,
+          0.0
+        ],
+        [
+          9035,
+          "complete",
+          1,
+          0,
+          0.0
+        ]
+      ]
+    },
+    "k": {
+      "holds": [],
+      "empty_s": 0.0,
+      "longest_empty_s": 0.0,
+      "final_mean_cars": 4.531344284277573,
+      "max_lead_over_group_m": 24.622832506304803,
+      "frames": 9918,
+      "events": [
+        [
+          13,
+          "start",
+          1,
+          2,
+          24.324195021500202
+        ],
+        [
+          59,
+          "complete",
+          1,
+          2,
+          0.0
+        ],
+        [
+          979,
+          "start",
+          2,
+          1,
+          12.544662214511249
+        ],
+        [
+          1023,
+          "complete",
+          2,
+          1,
+          0.0
+        ],
+        [
+          7222,
+          "start",
+          1,
+          2,
+          15.697994626000323
+        ],
+        [
+          7275,
+          "complete",
+          1,
+          2,
+          0.0
+        ],
+        [
+          8839,
+          "start",
+          2,
+          1,
+          0.0
+        ],
+        [
+          8884,
+          "complete",
+          2,
+          1,
+          0.0
+        ],
+        [
+          8912,
+          "start",
+          1,
+          0,
+          0.0
+        ],
+        [
+          8930,
+          "abort",
+          1,
+          0,
+          0.0
+        ],
+        [
+          8965,
+          "recovered",
+          1,
+          1,
+          0.0
+        ],
+        [
+          8995,
+          "start",
+          1,
+          0,
+          0.0
+        ],
+        [
+          9040,
+          "complete",
+          1,
+          0,
+          0.0
+        ]
+      ]
+    },
+    "J-ego_K-traffic": {
+      "same_rows": true,
+      "same_events": true,
+      "holds": [],
+      "empty_s": 0.0,
+      "longest_empty_s": 0.0,
+      "final_mean_cars": 4.531344284277573,
+      "max_lead_over_group_m": 24.622832506304803,
+      "frames": 9918,
+      "events": [
+        [
+          13,
+          "start",
+          1,
+          2,
+          24.324195021500202
+        ],
+        [
+          59,
+          "complete",
+          1,
+          2,
+          0.0
+        ],
+        [
+          979,
+          "start",
+          2,
+          1,
+          12.544662214511249
+        ],
+        [
+          1023,
+          "complete",
+          2,
+          1,
+          0.0
+        ],
+        [
+          7222,
+          "start",
+          1,
+          2,
+          15.697994626000323
+        ],
+        [
+          7275,
+          "complete",
+          1,
+          2,
+          0.0
+        ],
+        [
+          8839,
+          "start",
+          2,
+          1,
+          0.0
+        ],
+        [
+          8884,
+          "complete",
+          2,
+          1,
+          0.0
+        ],
+        [
+          8912,
+          "start",
+          1,
+          0,
+          0.0
+        ],
+        [
+          8930,
+          "abort",
+          1,
+          0,
+          0.0
+        ],
+        [
+          8965,
+          "recovered",
+          1,
+          1,
+          0.0
+        ],
+        [
+          8995,
+          "start",
+          1,
+          0,
+          0.0
+        ],
+        [
+          9040,
+          "complete",
+          1,
+          0,
+          0.0
+        ]
+      ]
+    },
+    "K-ego_J-traffic": {
+      "same_rows": true,
+      "same_events": true,
+      "holds": [],
+      "empty_s": 211.6,
+      "longest_empty_s": 211.6,
+      "final_mean_cars": 1.9259383378016086,
+      "max_lead_over_group_m": 153.19783730813197,
+      "frames": 9919,
+      "events": [
+        [
+          13,
+          "start",
+          1,
+          2,
+          24.324195021500202
+        ],
+        [
+          59,
+          "complete",
+          1,
+          2,
+          0.0
+        ],
+        [
+          979,
+          "start",
+          2,
+          1,
+          12.518774451510126
+        ],
+        [
+          1023,
+          "complete",
+          2,
+          1,
+          0.0
+        ],
+        [
+          7222,
+          "start",
+          1,
+          2,
+          15.697837028399121
+        ],
+        [
+          7275,
+          "complete",
+          1,
+          2,
+          0.0
+        ],
+        [
+          8916,
+          "start",
+          2,
+          1,
+          0.0
+        ],
+        [
+          8962,
+          "complete",
+          2,
+          1,
+          0.0
+        ],
+        [
+          8990,
+          "start",
+          1,
+          0,
+          0.0
+        ],
+        [
+          9035,
+          "complete",
+          1,
+          0,
+          0.0
+        ]
+      ]
+    }
+  },
+  "90003": {
+    "j": {
+      "holds": [
+        {
+          "begin": 53,
+          "end": 132,
+          "first": 101,
+          "drift_m": 0.0567626953125,
+          "peak_speed": 0.18100331723791424,
+          "ok": true,
+          "peak_jerk": 6.422042846522924,
+          "peak_frame": 56,
+          "mean_jerk": 0.7192608723757217,
+          "braking_samples": 79,
+          "settling": {
+            "peak_jerk": 1.4901198636119162e-05,
+            "peak_frame": 93,
+            "mean_jerk": 2.980258857880487e-06,
+            "braking_samples": 11
+          }
+        },
+        {
+          "begin": 230,
+          "end": 304,
+          "first": 274,
+          "drift_m": 0.04766845703125,
+          "peak_speed": 0.1627858132137514,
+          "ok": true,
+          "peak_jerk": 6.4216613770713415,
+          "peak_frame": 234,
+          "mean_jerk": 0.662432837545246,
+          "braking_samples": 74,
+          "settling": {
+            "peak_jerk": 7.450605940539923e-06,
+            "peak_frame": 272,
+            "mean_jerk": 1.8965272826934862e-06,
+            "braking_samples": 11
+          }
+        },
+        {
+          "begin": 412,
+          "end": 483,
+          "first": 461,
+          "drift_m": 0.04742431640625,
+          "peak_speed": 0.16222994029655177,
+          "ok": true,
+          "peak_jerk": 7.03353881858666,
+          "peak_frame": 414,
+          "mean_jerk": 0.6897621014388271,
+          "braking_samples": 71,
+          "settling": {
+            "peak_jerk": 7.4505977248895405e-06,
+            "peak_frame": 459,
+            "mean_jerk": 1.8965146666236812e-06,
+            "braking_samples": 11
+          }
+        }
+      ],
+      "empty_s": 0.0,
+      "longest_empty_s": 0.0,
+      "final_mean_cars": 10.819351230425056,
+      "max_lead_over_group_m": 0,
+      "frames": 10659,
+      "events": [
+        [
+          992,
+          "start",
+          1,
+          2,
+          14.017460852835896
+        ],
+        [
+          1036,
+          "complete",
+          1,
+          2,
+          0.0
+        ],
+        [
+          1155,
+          "start",
+          2,
+          1,
+          19.228814251563385
+        ],
+        [
+          1201,
+          "complete",
+          2,
+          1,
+          0.0
+        ],
+        [
+          3504,
+          "start",
+          1,
+          2,
+          22.146332563808187
+        ],
+        [
+          3548,
+          "complete",
+          1,
+          2,
+          0.0
+        ]
+      ]
+    },
+    "k": {
+      "holds": [
+        {
+          "begin": 53,
+          "end": 132,
+          "first": 101,
+          "drift_m": 0.0567626953125,
+          "peak_speed": 0.18100331723791424,
+          "ok": true,
+          "peak_jerk": 6.422042846522924,
+          "peak_frame": 56,
+          "mean_jerk": 0.7192608723757217,
+          "braking_samples": 79,
+          "settling": {
+            "peak_jerk": 1.4901198636119162e-05,
+            "peak_frame": 93,
+            "mean_jerk": 2.980258857880487e-06,
+            "braking_samples": 11
+          }
+        },
+        {
+          "begin": 230,
+          "end": 304,
+          "first": 276,
+          "drift_m": 0.05059814453125,
+          "peak_speed": 0.16856350004831083,
+          "ok": true,
+          "peak_jerk": 6.4216613770713415,
+          "peak_frame": 234,
+          "mean_jerk": 0.6858253011687457,
+          "braking_samples": 74,
+          "settling": {
+            "peak_jerk": 1.0430831384744543e-05,
+            "peak_frame": 274,
+            "mean_jerk": 2.4383862634086935e-06,
+            "braking_samples": 11
+          }
+        },
+        {
+          "begin": 412,
+          "end": 483,
+          "first": 461,
+          "drift_m": 0.05902099609375,
+          "peak_speed": 0.1850760877143174,
+          "ok": true,
+          "peak_jerk": 7.033538818570317,
+          "peak_frame": 414,
+          "mean_jerk": 0.720185794367722,
+          "braking_samples": 71,
+          "settling": {
+            "peak_jerk": 1.78814163420693e-05,
+            "peak_frame": 453,
+            "mean_jerk": 3.2511762281351895e-06,
+            "braking_samples": 11
+          }
+        }
+      ],
+      "empty_s": 0.0,
+      "longest_empty_s": 0.0,
+      "final_mean_cars": 10.819351230425056,
+      "max_lead_over_group_m": 0,
+      "frames": 10659,
+      "events": [
+        [
+          992,
+          "start",
+          1,
+          2,
+          14.013591109092943
+        ],
+        [
+          1036,
+          "complete",
+          1,
+          2,
+          0.0
+        ],
+        [
+          1155,
+          "start",
+          2,
+          1,
+          19.228673464276884
+        ],
+        [
+          1201,
+          "complete",
+          2,
+          1,
+          0.0
+        ],
+        [
+          3504,
+          "start",
+          1,
+          2,
+          22.145510608448035
+        ],
+        [
+          3548,
+          "complete",
+          1,
+          2,
+          0.0
+        ]
+      ]
+    }
+  }
+}

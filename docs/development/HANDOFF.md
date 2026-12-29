@@ -1,5 +1,57 @@
 # AutoDrive — Next-Conversation Handoff
 
+## R2.3-O · Local traffic interaction and driving quality · 2026-12-27
+
+[Results](R23O/README.md) and [reproduction](R23O/REPRODUCE.md). Local default uses IntegratedPlanner with O traffic on long roads and J ShortPlanner on short roads. G preview unchanged. Keep reinforcement learning paused.
+
+Final regression passed 38 long and 40 short. Both fixed versions and the 98009 retry pilot are archived. Long-road blind passed 12/12, confirmed against N on K and N on O traffic. Four-case crossover attributes 98008 to traffic alone. All three new nearby moves happened behind ego. Investigate front interactions. Rear gap on 84010 grew to 7.36 m. 93001 completed four changes without aborting. 91000 peak braking jerk fell to 13.68 m/s³. Fixed aborts fell from 8 to 5 with +0.3 s total, but braking samples above 5 m/s³ rose by 30. Inspect 98003, 98010, 98009 and 100010 next.
+
+Short holdout passed 15/16. Preserve 101007 settled=false and nonzero verify exit. A voluntary change began 2.22 m from the finish. The unmodified N replay matched exactly. The separate tools/studio_o/terminal.py study passed 56/56 disclosed and 16/16 supplemental paired tests. Only 101007 changed. Add directed near-finish tests including required merges before integrating. Exclude 100000–100011, 101000–101015 and 102000–102015 with all corresponding traffic and geometry from future draws.
+
+## R2.3-N · Local driving stability and braking · 2026-12-26
+
+[Results](R23N/README.md) and [reproduction](R23N/REPRODUCE.md). Studio now selects StablePlanner on long roads and keeps K traffic and the short J planner. Keep reinforcement learning paused. The public G preview is unchanged. Local candidate only.
+
+Fixed regression passed 50/50. The paired long-road holdout passed 11/12 for both arms. The short holdout passed 16/16. Keep the original score and nonzero verify status for 98008. Both cars finished and the traces were identical. All 12 observed final-third boundary crossings occurred 69.82 to 125.83 m behind ego, outside the 60 m interaction radius. Address local traffic diversity without targeting the metric. Add 98000–98011 and 99000–99015 to future exclusions and draw new inputs.
+
+Sub-15-second returns decreased from 9 to 0 on fixed roads and 3 to 0 on blind roads. Travel time increased by 6.9 and 1.7 s respectively. 91000 recovered 8.2 s while peak braking jerk rose to 14.97 m/s³. 96001 reduced mean braking jerk by 6.87%. Investigate 84010 rear clearance, the 93001 abort, 98004 braking exposure and 98006 lost time before promotion. Keep the trial with repeated stationary release out of Studio.
+
+## R2.3-M · Local long-horizon planning · 2026-12-26
+
+[Results](R23M/README.md) and [reproduction](R23M/REPRODUCE.md). The Studio long-road default uses HorizonPlanner with K traffic. Short drives retain ShortPlanner. Keep RL paused. G remains the public preview. For a manual review of 93004 jump to frame 6428 in the M replay.
+
+All 18 fixed long and 12 fixed short routes passed. Fixed long drives saved 63.1 s, largely from 90001. The final third of 90001 retained 4.18 nearby cars on average, close to the coverage floor. Both earlier candidates failed 88005 coverage. All 8 paired blind long roads and 12 independent short drives passed. Two blind roads were faster by 11.4 s in total. Six were unchanged. Blind lane-change aborts fell from 4 to 3 while quick returns rose from 1 to 2. Mean absolute braking jerk increased 5.24%. Review 96001 braking concentration, 96003 and 93004 reversals, and the 8.2 s loss on 91000 before promotion. Retain 96000–96007 and 97000–97011 as disclosed, add them to the historical exclusion list, and use a fresh holdout.
+
+## R2.3-L · Local multi-horizon control · 2026-12-26
+
+[Results](R23L/README.md) and [reproduction](R23L/REPRODUCE.md). The default local long route uses PredictivePlanner with K traffic. Short scenarios retain ShortPlanner. G remains published. Keep reinforcement learning paused. The separate FinalApproach study is not active in Studio.
+
+Known 14/14 long and 12/12 short. Independent holdout 8/8 long and 12/12 short. 91003 reduced aborts from 3 to 0. 91000 reduced peak braking jerk from 39.66 to 14.97 m/s³ but reapplied throttle before final rest. The supplemental stop study suppressed these pulses on 91000. 91006 saved 10.5 s downstream, attributable on this sample to the changed queue stop via responsive traffic. Across fixed long routes L lost 39.8 s, including +63.5 s on 90001 after 6 km and +10.4 s on 82003. Paired blind routes saved 20.5 s total, with three slower. Recheck these two regressions, 93001 braking and 93004 repeated aborts before promotion. Preserve all original results. Treat 93000–93007, 94000–94011 and 95000–95003 as disclosed in future work.
+
+## R2.3-K · Local traffic, braking and efficiency · 2026-12-26
+
+[Results](R23K/README.md) and [reproduction](R23K/REPRODUCE.md). Local Studio defaults to K. Keep RL paused and the G preview unchanged. The 22 known regressions and 20 independently drawn routes passed. The 8 random long roads were also run with J traffic and planner, then with J planner on K traffic. Do not count these controls as additional blind cases.
+
+88005 completed 3 changes without an abort. 88007 peak brake jerk fell to 11.68 m/s³, at a 5.8 s cost. For 90001, crossing both controllers and traffic models attributed the improved final coverage to the traffic model. The full K system saved 1.6 s across the blind roads, but under matched traffic the K planner cost 3.5 s. Investigate 91006 lost progress after 2 km, 91003 three rear risk vetoes, and 91000 residual stopping jerk. Maintain the prior thresholds and draw a fresh cohort after changes.
+
+## R2.3-J · Local traffic risk and comfort · 2026-12-26
+
+[Results and reproduction](R23J/README.md). Studio uses J locally. The published G preview is unchanged and RL remains paused. All 18 known regressions passed. In 87010 the minimum clearance rose to 3.27 m. 86004 and 86005 each finished 5 changes without cancellation. The six known long routes cost 25.1 s extra, including 12.4 s on 84010 and 10.4 s on 82003.
+
+Keep both random batches. First draw 20/20, subsequent paired draw 3/4 for J. In 90001 the last third had only 1.93 nearby cars on average and no settled nearby change, despite completion and navigation. Investigate traffic persistence independently of ego speed. Review 88005 rear acceleration and 88007 low-speed stopping. The optional experiment fixed both in replay but added an abort on 84010 and cost 63.4 s on 90001. Do not promote it or count disclosed routes as unseen.
+
+## R2.3-I · Local navigation trials · 2026-12-25
+
+[Reproduction and limits](R23I/README.md). Long routes now use CorridorPlanner. Keep the G release unchanged and RL paused. The two disclosed failures 85002 and 84010 now pass. All five paired runs, six new routes and twelve targeted short close-entry trials passed. Keep the original H failures. Use unseen routes for subsequent decisions. Investigate 87010 clearance (1.26 m), cancellations on 86004/86005 and the 82004 time regression.
+
+## Studio R2.3-H local candidate · 2026-12-25
+
+[Results and limits](R23H/README.md) · [Reproduction](R23H/REPRODUCE.md). Development-only branch. G preview stays published unchanged. Reinforcement learning remains paused.
+
+- Paired G cases 6/6, stress 4/4. In 82003, middle and last thirds now contain 7 and 6 settled nearby changes from 7 distinct vehicles in total. Only one is a front entry into the ego lane.
+- Frozen H blind batch 13/14. All 14 reached the end and met the interaction criteria. Case 84010 missed its navigation deadline by 113 m. Preserve its failure, even if later code passes that case. The isolated route-budget candidate reached the target 263 m early on the known case but passed only 3/4 new routes. In 85002 it could not finish the second required change after three cancellations. Keep the trial separate from the default planner and the original blind score.
+- The six paired routes took 3.2% longer in aggregate. Evaluate navigation reliability, safe front entries at shorter gaps, and the cost of slower traffic before a new release. Draw a fresh independent cohort for any new claim.
+
 ## Studio R2.3-G Windows preview · 2026-12-25
 
 See [closed-loop results and limits](R23G/README.md). The default local page uses the independent MetaDrive planner. No model training. Keep the original unobserved interaction in 82003 in all reports. Future tuning needs a fresh holdout.

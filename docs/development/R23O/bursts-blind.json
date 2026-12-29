@@ -1,0 +1,736 @@
+{
+  "pairs": {
+    "100000": {
+      "n": {
+        "runs": 8,
+        "longest": 4,
+        "peak": [
+          423,
+          3,
+          425,
+          7.161331176777175
+        ],
+        "phases": {
+          "brake": 18
+        },
+        "direction": {
+          "falling_acceleration": 18
+        },
+        "over_5": 18
+      },
+      "matched": {
+        "runs": 8,
+        "longest": 4,
+        "peak": [
+          423,
+          3,
+          425,
+          7.161331176777175
+        ],
+        "phases": {
+          "brake": 18
+        },
+        "direction": {
+          "falling_acceleration": 18
+        },
+        "over_5": 18
+      },
+      "o": {
+        "runs": 8,
+        "longest": 4,
+        "peak": [
+          423,
+          3,
+          425,
+          7.161331176777175
+        ],
+        "phases": {
+          "brake": 18
+        },
+        "direction": {
+          "falling_acceleration": 18
+        },
+        "over_5": 18
+      }
+    },
+    "100001": {
+      "n": {
+        "runs": 10,
+        "longest": 6,
+        "peak": [
+          6109,
+          3,
+          6110,
+          11.0509572102103
+        ],
+        "phases": {
+          "brake": 20,
+          "follow": 1,
+          "hold": 2
+        },
+        "direction": {
+          "falling_acceleration": 21,
+          "rising_acceleration": 2
+        },
+        "over_5": 23
+      },
+      "matched": {
+        "runs": 10,
+        "longest": 6,
+        "peak": [
+          6109,
+          3,
+          6110,
+          11.0509572102103
+        ],
+        "phases": {
+          "brake": 20,
+          "follow": 1,
+          "hold": 2
+        },
+        "direction": {
+          "falling_acceleration": 21,
+          "rising_acceleration": 2
+        },
+        "over_5": 23
+      },
+      "o": {
+        "runs": 10,
+        "longest": 6,
+        "peak": [
+          6109,
+          3,
+          6110,
+          11.0509572102103
+        ],
+        "phases": {
+          "brake": 20,
+          "follow": 1,
+          "hold": 2
+        },
+        "direction": {
+          "falling_acceleration": 21,
+          "rising_acceleration": 2
+        },
+        "over_5": 23
+      }
+    },
+    "100002": {
+      "n": {
+        "runs": 9,
+        "longest": 5,
+        "peak": [
+          7267,
+          2,
+          7267,
+          5.999755856492506
+        ],
+        "phases": {
+          "brake": 6,
+          "prepare": 15
+        },
+        "direction": {
+          "falling_acceleration": 21
+        },
+        "over_5": 21
+      },
+      "matched": {
+        "runs": 9,
+        "longest": 5,
+        "peak": [
+          7267,
+          2,
+          7267,
+          5.999755856492506
+        ],
+        "phases": {
+          "brake": 6,
+          "prepare": 15
+        },
+        "direction": {
+          "falling_acceleration": 21
+        },
+        "over_5": 21
+      },
+      "o": {
+        "runs": 7,
+        "longest": 3,
+        "peak": [
+          7245,
+          1,
+          7245,
+          7.4325561548521435
+        ],
+        "phases": {
+          "brake": 5,
+          "prepare": 11
+        },
+        "direction": {
+          "falling_acceleration": 16
+        },
+        "over_5": 16
+      }
+    },
+    "100003": {
+      "n": {
+        "runs": 61,
+        "longest": 4,
+        "peak": [
+          4497,
+          3,
+          4497,
+          13.006210380392336
+        ],
+        "phases": {
+          "brake": 85,
+          "change": 1,
+          "follow": 1,
+          "prepare": 17
+        },
+        "direction": {
+          "falling_acceleration": 104
+        },
+        "over_5": 104
+      },
+      "matched": {
+        "runs": 61,
+        "longest": 4,
+        "peak": [
+          4497,
+          3,
+          4497,
+          13.006210380392336
+        ],
+        "phases": {
+          "brake": 85,
+          "change": 1,
+          "follow": 1,
+          "prepare": 17
+        },
+        "direction": {
+          "falling_acceleration": 104
+        },
+        "over_5": 104
+      },
+      "o": {
+        "runs": 56,
+        "longest": 4,
+        "peak": [
+          4497,
+          3,
+          4497,
+          13.006210380392336
+        ],
+        "phases": {
+          "brake": 85,
+          "follow": 1,
+          "prepare": 9
+        },
+        "direction": {
+          "falling_acceleration": 95
+        },
+        "over_5": 95
+      }
+    },
+    "100004": {
+      "n": {
+        "runs": 12,
+        "longest": 5,
+        "peak": [
+          115,
+          5,
+          118,
+          11.985778809263703
+        ],
+        "phases": {
+          "brake": 16,
+          "change": 1,
+          "hold": 1,
+          "prepare": 5
+        },
+        "direction": {
+          "falling_acceleration": 22,
+          "rising_acceleration": 1
+        },
+        "over_5": 23
+      },
+      "matched": {
+        "runs": 12,
+        "longest": 5,
+        "peak": [
+          115,
+          5,
+          118,
+          11.985778809263703
+        ],
+        "phases": {
+          "brake": 16,
+          "change": 1,
+          "hold": 1,
+          "prepare": 5
+        },
+        "direction": {
+          "falling_acceleration": 22,
+          "rising_acceleration": 1
+        },
+        "over_5": 23
+      },
+      "o": {
+        "runs": 9,
+        "longest": 5,
+        "peak": [
+          115,
+          5,
+          118,
+          11.985778809263703
+        ],
+        "phases": {
+          "brake": 16,
+          "hold": 1,
+          "prepare": 6
+        },
+        "direction": {
+          "falling_acceleration": 22,
+          "rising_acceleration": 1
+        },
+        "over_5": 23
+      }
+    },
+    "100005": {
+      "n": {
+        "runs": 7,
+        "longest": 4,
+        "peak": [
+          1601,
+          3,
+          1603,
+          9.874041928190813
+        ],
+        "phases": {
+          "brake": 20
+        },
+        "direction": {
+          "falling_acceleration": 20
+        },
+        "over_5": 20
+      },
+      "matched": {
+        "runs": 7,
+        "longest": 4,
+        "peak": [
+          1601,
+          3,
+          1603,
+          9.874041928190813
+        ],
+        "phases": {
+          "brake": 20
+        },
+        "direction": {
+          "falling_acceleration": 20
+        },
+        "over_5": 20
+      },
+      "o": {
+        "runs": 7,
+        "longest": 4,
+        "peak": [
+          1601,
+          3,
+          1603,
+          9.874041928190813
+        ],
+        "phases": {
+          "brake": 20
+        },
+        "direction": {
+          "falling_acceleration": 20
+        },
+        "over_5": 20
+      }
+    },
+    "100006": {
+      "n": {
+        "runs": 8,
+        "longest": 3,
+        "peak": [
+          419,
+          3,
+          420,
+          10.78910827629862
+        ],
+        "phases": {
+          "brake": 17,
+          "hold": 1
+        },
+        "direction": {
+          "falling_acceleration": 17,
+          "rising_acceleration": 1
+        },
+        "over_5": 18
+      },
+      "matched": {
+        "runs": 8,
+        "longest": 3,
+        "peak": [
+          419,
+          3,
+          420,
+          10.78910827629862
+        ],
+        "phases": {
+          "brake": 17,
+          "hold": 1
+        },
+        "direction": {
+          "falling_acceleration": 17,
+          "rising_acceleration": 1
+        },
+        "over_5": 18
+      },
+      "o": {
+        "runs": 8,
+        "longest": 3,
+        "peak": [
+          419,
+          3,
+          420,
+          10.78910827629862
+        ],
+        "phases": {
+          "brake": 17,
+          "hold": 1
+        },
+        "direction": {
+          "falling_acceleration": 17,
+          "rising_acceleration": 1
+        },
+        "over_5": 18
+      }
+    },
+    "100007": {
+      "n": {
+        "runs": 7,
+        "longest": 3,
+        "peak": [
+          58,
+          3,
+          59,
+          7.5477600099326025
+        ],
+        "phases": {
+          "brake": 15
+        },
+        "direction": {
+          "falling_acceleration": 15
+        },
+        "over_5": 15
+      },
+      "matched": {
+        "runs": 7,
+        "longest": 3,
+        "peak": [
+          58,
+          3,
+          59,
+          7.5477600099326025
+        ],
+        "phases": {
+          "brake": 15
+        },
+        "direction": {
+          "falling_acceleration": 15
+        },
+        "over_5": 15
+      },
+      "o": {
+        "runs": 7,
+        "longest": 3,
+        "peak": [
+          58,
+          3,
+          59,
+          7.5477600099326025
+        ],
+        "phases": {
+          "brake": 15
+        },
+        "direction": {
+          "falling_acceleration": 15
+        },
+        "over_5": 15
+      }
+    },
+    "100008": {
+      "n": {
+        "runs": 3,
+        "longest": 3,
+        "peak": [
+          1582,
+          2,
+          1583,
+          7.842101235817989
+        ],
+        "phases": {
+          "brake": 6
+        },
+        "direction": {
+          "falling_acceleration": 6
+        },
+        "over_5": 6
+      },
+      "matched": {
+        "runs": 3,
+        "longest": 3,
+        "peak": [
+          1582,
+          2,
+          1583,
+          7.842101235817989
+        ],
+        "phases": {
+          "brake": 6
+        },
+        "direction": {
+          "falling_acceleration": 6
+        },
+        "over_5": 6
+      },
+      "o": {
+        "runs": 4,
+        "longest": 3,
+        "peak": [
+          1582,
+          2,
+          1583,
+          7.842101235817989
+        ],
+        "phases": {
+          "brake": 9
+        },
+        "direction": {
+          "falling_acceleration": 9
+        },
+        "over_5": 9
+      }
+    },
+    "100009": {
+      "n": {
+        "runs": 1,
+        "longest": 4,
+        "peak": [
+          5732,
+          4,
+          5734,
+          6.229400634741822
+        ],
+        "phases": {
+          "brake": 4
+        },
+        "direction": {
+          "falling_acceleration": 4
+        },
+        "over_5": 4
+      },
+      "matched": {
+        "runs": 1,
+        "longest": 4,
+        "peak": [
+          5732,
+          4,
+          5734,
+          6.229400634741822
+        ],
+        "phases": {
+          "brake": 4
+        },
+        "direction": {
+          "falling_acceleration": 4
+        },
+        "over_5": 4
+      },
+      "o": {
+        "runs": 1,
+        "longest": 4,
+        "peak": [
+          5732,
+          4,
+          5734,
+          6.229400634741822
+        ],
+        "phases": {
+          "brake": 4
+        },
+        "direction": {
+          "falling_acceleration": 4
+        },
+        "over_5": 4
+      }
+    },
+    "100010": {
+      "n": {
+        "runs": 8,
+        "longest": 4,
+        "peak": [
+          3259,
+          3,
+          3261,
+          9.642695984905991
+        ],
+        "phases": {
+          "brake": 17,
+          "change": 1,
+          "prepare": 1
+        },
+        "direction": {
+          "falling_acceleration": 19
+        },
+        "over_5": 19
+      },
+      "matched": {
+        "runs": 8,
+        "longest": 4,
+        "peak": [
+          3259,
+          3,
+          3261,
+          9.642695984905991
+        ],
+        "phases": {
+          "brake": 17,
+          "change": 1,
+          "prepare": 1
+        },
+        "direction": {
+          "falling_acceleration": 19
+        },
+        "over_5": 19
+      },
+      "o": {
+        "runs": 8,
+        "longest": 4,
+        "peak": [
+          3259,
+          3,
+          3261,
+          9.642695984905991
+        ],
+        "phases": {
+          "brake": 14,
+          "change": 1,
+          "prepare": 3
+        },
+        "direction": {
+          "falling_acceleration": 18
+        },
+        "over_5": 18
+      }
+    },
+    "100011": {
+      "n": {
+        "runs": 7,
+        "longest": 4,
+        "peak": [
+          110,
+          4,
+          112,
+          9.231567382891015
+        ],
+        "phases": {
+          "brake": 19,
+          "follow": 1
+        },
+        "direction": {
+          "falling_acceleration": 20
+        },
+        "over_5": 20
+      },
+      "matched": {
+        "runs": 7,
+        "longest": 4,
+        "peak": [
+          110,
+          4,
+          112,
+          9.231567382891015
+        ],
+        "phases": {
+          "brake": 19,
+          "follow": 1
+        },
+        "direction": {
+          "falling_acceleration": 20
+        },
+        "over_5": 20
+      },
+      "o": {
+        "runs": 7,
+        "longest": 4,
+        "peak": [
+          110,
+          4,
+          112,
+          9.231567382891015
+        ],
+        "phases": {
+          "brake": 19,
+          "follow": 1
+        },
+        "direction": {
+          "falling_acceleration": 20
+        },
+        "over_5": 20
+      }
+    }
+  },
+  "totals": {
+    "n": {
+      "phases": {
+        "brake": 243,
+        "follow": 3,
+        "hold": 4,
+        "prepare": 38,
+        "change": 3
+      },
+      "direction": {
+        "falling_acceleration": 287,
+        "rising_acceleration": 4
+      },
+      "runs": 141,
+      "longest": 6,
+      "over_5": 291
+    },
+    "matched": {
+      "phases": {
+        "brake": 243,
+        "follow": 3,
+        "hold": 4,
+        "prepare": 38,
+        "change": 3
+      },
+      "direction": {
+        "falling_acceleration": 287,
+        "rising_acceleration": 4
+      },
+      "runs": 141,
+      "longest": 6,
+      "over_5": 291
+    },
+    "o": {
+      "phases": {
+        "brake": 242,
+        "follow": 3,
+        "hold": 4,
+        "prepare": 29,
+        "change": 1
+      },
+      "direction": {
+        "falling_acceleration": 275,
+        "rising_acceleration": 4
+      },
+      "runs": 132,
+      "longest": 6,
+      "over_5": 279
+    }
+  }
+}

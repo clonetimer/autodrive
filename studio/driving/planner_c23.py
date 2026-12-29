@@ -201,6 +201,9 @@ class Cruise(Rolling):
         )
         return lanes, ref
 
+    def acceleration(self, goal, v):
+        return clip((goal - v) * 1.35, -4, 1.7)
+
     def control(self, goal, v, cars, lanes, enter):
         emergency = False
         for l in lanes:
@@ -212,7 +215,7 @@ class Cruise(Rolling):
                 goal = min(goal, max(v, u + 0.32 * (g - 3 - 1.35 * v)))
             if g < 2 + max(0, v * v - u * u) / 8:
                 emergency = True
-        acc = clip((goal - v) * 1.35, -4, 1.7)
+        acc = self.acceleration(goal, v)
         incursion = self.preview > 0 or self.lane in enter
         if self.preview and self.lane not in enter:
             acc = min(acc, -3.6)
